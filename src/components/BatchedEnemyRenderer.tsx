@@ -1,9 +1,9 @@
 import { useCallback } from "react";
 import { useSessionStore } from "@/store/sessionStore";
-import { useXpOrbsStore } from "@/store/gameStore";
 import { getPlayerPositionSnapshot } from "@/store/gameStoreAccess";
 import { getEnemyManager } from "@/simulation/enemyManager";
 import { getGameplayContext } from "@/simulation/gameplayContext";
+import { getXpOrbManager } from "@/simulation/xpOrbManager";
 import { buildEnemyDeathRewards } from "@/utils/entities/enemyLifecycle";
 import { useBatchedInstancing } from "@/hooks/rendering/useBatchedInstancing";
 import { InstancedSprite } from "./InstancedSprite";
@@ -37,10 +37,10 @@ function toBatchable(
  * Processes death events for rewards (XP, gold, kills).
  */
 export const BatchedEnemyRenderer = () => {
-  const addXpOrb = useXpOrbsStore((state) => state.addXpOrb);
   const addKill = useSessionStore((state) => state.addKill);
 
   const enemyManager = getEnemyManager();
+  const xpOrbManager = getXpOrbManager();
   const tickContext = getGameplayContext().getEnemyTickContext();
 
   const getBatches = useCallback(
@@ -53,7 +53,7 @@ export const BatchedEnemyRenderer = () => {
           position: ev.position,
           xpValue: ev.xpDrop,
         });
-        addXpOrb(rewards.xpOrb);
+        xpOrbManager.addOrb(rewards.xpOrb);
         if (rewards.killIncrement > 0) {
           addKill();
         }
@@ -66,7 +66,7 @@ export const BatchedEnemyRenderer = () => {
       });
       return batchEntitiesByTexture(batchableEntities);
     },
-    [enemyManager, tickContext, addXpOrb, addKill],
+    [enemyManager, xpOrbManager, tickContext, addKill],
   );
 
   const { batchKeys, batchDataRef, spriteSyncRefs } =

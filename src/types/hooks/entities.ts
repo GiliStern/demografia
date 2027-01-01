@@ -5,12 +5,7 @@ import type {
   IntersectionEnterPayload,
   IntersectionExitPayload,
 } from "@react-three/rapier";
-import type {
-  EnemyId,
-  EnemyUserData,
-  PlayerUserData,
-  XpOrbUserData,
-} from "../../types";
+import type { EnemyId, EnemyUserData, PlayerUserData } from "../../types";
 
 // ===========================
 // Enemy Behavior Hook Types
@@ -42,21 +37,4 @@ export interface UsePlayerBehaviorReturn {
   playerUserData: PlayerUserData;
   handleIntersection: (payload: IntersectionEnterPayload) => void;
   handleIntersectionExit: (payload: IntersectionExitPayload) => void;
-}
-
-// ===========================
-// XP Orb Behavior Hook Types
-// ===========================
-
-export interface UseXpOrbBehaviorParams {
-  id: string;
-  position: [number, number, number];
-  xpValue: number;
-}
-
-export interface UseXpOrbBehaviorReturn {
-  rigidBody: RefObject<RapierRigidBody>;
-  isAttracted: boolean;
-  xpOrbUserData: XpOrbUserData;
-  handleIntersection: IntersectionEnterHandler;
 }

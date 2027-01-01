@@ -87,13 +87,6 @@ export interface XpOrbData {
   xpValue: number;
 }
 
-export interface XpOrbsStore {
-  xpOrbsMap: Map<string, XpOrbData>;
-  addXpOrb: (orb: XpOrbData) => void;
-  removeXpOrb: (id: string) => void;
-  resetXpOrbs: () => void;
-}
-
 export interface FloorPickupInstance {
   id: string;
   position: { x: number; y: number };
@@ -140,28 +133,7 @@ export interface GameSlice extends CoreGameState {
   ) => void;
 }
 
-export interface FloatingDamageEntry {
-  id: string;
-  x: number;
-  y: number;
-  damage: number;
-  createdAt: number;
-}
-
-export interface FloatingDamageStore {
-  floatingDamageEntries: FloatingDamageEntry[];
-  addFloatingDamage: (x: number, y: number, damage: number) => void;
-  removeFloatingDamage: (id: string) => void;
-  /** Drops every entry created before `minCreatedAt` in a single store update. */
-  removeFloatingDamageBefore: (minCreatedAt: number) => void;
-  clearFloatingDamage: () => void;
-}
-
-export type GameStore = ViewportStore &
-  XpOrbsStore &
-  ProjectilesStore &
-  FloatingDamageStore &
-  FloorPickupsStore;
+export type GameStore = ViewportStore & ProjectilesStore & FloorPickupsStore;
 
 export type StoreCreator<StoreState> = StateCreator<
   GameStore,

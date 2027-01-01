@@ -4,6 +4,7 @@ import { usePlayerStore } from "./playerStore";
 import { useSessionStore } from "./sessionStore";
 import { useWeaponsStore } from "./weaponsStore";
 import { resetEnemyManager } from "@/simulation/enemyManager";
+import { getXpOrbManager, resetXpOrbManager } from "@/simulation/xpOrbManager";
 import { buildEnemyDeathRewards } from "@/utils/entities/enemyLifecycle";
 import {
   CharacterId,
@@ -16,7 +17,7 @@ import {
 const resetStore = () => {
   resetEnemyManager();
   useGameStore.getState().clearProjectiles();
-  useGameStore.getState().resetXpOrbs();
+  resetXpOrbManager();
   useGameStore.setState(useGameStore.getInitialState(), true);
   usePlayerStore.setState(usePlayerStore.getInitialState(), true);
   useSessionStore.setState(useSessionStore.getInitialState(), true);
@@ -183,14 +184,14 @@ describe("enemy death rewards flow", () => {
       createOrbId: () => "xp-death-test",
     });
 
-    useGameStore.getState().addXpOrb(rewards.xpOrb);
+    getXpOrbManager().addOrb(rewards.xpOrb);
     if (rewards.killIncrement > 0) {
       useSessionStore.getState().addKill();
     }
 
-    const gameState = useGameStore.getState();
-    expect(gameState.xpOrbsMap.has("xp-death-test")).toBe(true);
-    expect(gameState.xpOrbsMap.get("xp-death-test")?.xpValue).toBe(25);
+    const orb = getXpOrbManager().getOrb("xp-death-test");
+    expect(orb?.xpValue).toBe(25);
+    expect(orb?.position).toEqual({ x: 10, y: 5 });
 
     const sessionState = useSessionStore.getState();
     expect(sessionState.gold).toBe(0);
@@ -238,28 +239,6 @@ describe("per-frame store writes", () => {
     useGameStore.getState().updateViewportBounds({ ...bounds, width: 30, halfWidth: 15 });
     expect(notifications).toBe(2);
     expect(useGameStore.getState().viewportBounds?.width).toBe(30);
-
-    unsubscribe();
-  });
-
-  it("removeFloatingDamageBefore drops all expired entries in one update", () => {
-    useGameStore.setState({
-      floatingDamageEntries: [
-        { id: "a", x: 0, y: 0, damage: 1, createdAt: 1 },
-        { id: "b", x: 0, y: 0, damage: 1, createdAt: 2 },
-        { id: "c", x: 0, y: 0, damage: 1, createdAt: 3 },
-      ],
-    });
-    let notifications = 0;
-    const unsubscribe = useGameStore.subscribe(() => notifications++);
-
-    useGameStore.getState().removeFloatingDamageBefore(2.5);
-    expect(useGameStore.getState().floatingDamageEntries.map((e) => e.id)).toEqual(["c"]);
-    expect(notifications).toBe(1);
-
-    // Nothing left to expire: no store update at all.
-    useGameStore.getState().removeFloatingDamageBefore(2.5);
-    expect(notifications).toBe(1);
 
     unsubscribe();
   });

@@ -9,6 +9,11 @@ import type { PlayerStats } from "@/types";
 import type { EnemyPositionMap } from "@/utils/game/waveUtils";
 import type { TickContext } from "./projectileManager";
 import type { EnemyTickContext } from "./enemyManager";
+import {
+  resolveXpOrbAttractionRange,
+  type XpOrbTickContext,
+} from "./xpOrbManager";
+import { getFloatingDamageManager } from "./floatingDamageManager";
 import { useGameStore } from "@/store/gameStore";
 import { usePlayerStore } from "@/store/playerStore";
 import { useSessionStore } from "@/store/sessionStore";
@@ -43,6 +48,7 @@ export interface GameplayContext {
   /** Build tick contexts for managers */
   getProjectileTickContext(): TickContext;
   getEnemyTickContext(): EnemyTickContext;
+  getXpOrbTickContext(): XpOrbTickContext;
 }
 
 function createDefaultGameplayContext(): GameplayContext {
@@ -62,9 +68,7 @@ function createDefaultGameplayContext(): GameplayContext {
       const position = getEnemyManager().getEnemy(enemyId)?.position;
       getEnemyManager().applyHit(enemyId, damage, knockback, hitDir);
       if (position) {
-        useGameStore
-          .getState()
-          .addFloatingDamage(position.x, position.y, damage);
+        getFloatingDamageManager().add(position.x, position.y, damage);
       }
       playSfx(sfx.hit);
     },
@@ -104,6 +108,19 @@ function createDefaultGameplayContext(): GameplayContext {
     reportContactDamage: contactReporter,
   };
 
+  const xpOrbTickContext: XpOrbTickContext = {
+    getPlayerPosition: () => usePlayerStore.getState().playerPosition,
+    getAttractionRange: () => {
+      const { runTimer, magnetPulseEndTime } = useSessionStore.getState();
+      return resolveXpOrbAttractionRange({
+        runTimer,
+        magnetPulseEndTime,
+        magnet: usePlayerStore.getState().getEffectivePlayerStats().magnet,
+      });
+    },
+    collectXp: (xpValue) => useSessionStore.getState().addXp(xpValue),
+  };
+
   return {
     getPlayerPosition: () => usePlayerStore.getState().playerPosition,
     getPlayerDirection: () => usePlayerStore.getState().playerDirection,
@@ -135,6 +152,7 @@ function createDefaultGameplayContext(): GameplayContext {
 
     getProjectileTickContext: () => projectileTickContext,
     getEnemyTickContext: () => enemyTickContext,
+    getXpOrbTickContext: () => xpOrbTickContext,
   };
 }
 

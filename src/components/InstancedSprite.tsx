@@ -13,6 +13,8 @@ interface InstancedSpriteProps {
   instancesRef?: React.MutableRefObject<InstanceData[] | undefined>;
   spriteFrameSize?: number;
   maxInstances?: number;
+  /** Draw order among sprites at the same depth; higher draws on top. */
+  renderOrder?: number;
 }
 
 export interface InstancedSpriteHandle {
@@ -34,6 +36,7 @@ export const InstancedSprite = forwardRef<
     instancesRef,
     spriteFrameSize = 32,
     maxInstances = 200,
+    renderOrder = 0,
   },
   ref,
 ) {
@@ -55,6 +58,7 @@ export const InstancedSprite = forwardRef<
       ref={meshRef}
       args={[undefined, undefined, maxInstances]}
       material={material}
+      renderOrder={renderOrder}
     >
       <planeGeometry args={[1, 1]} />
     </instancedMesh>

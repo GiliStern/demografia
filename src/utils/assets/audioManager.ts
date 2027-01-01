@@ -6,9 +6,13 @@ interface AudioHandle {
 }
 
 const sfxCache = new Map<string, AudioHandle>();
+/** When each sound effect last started, in ms; keyed by path. */
+const sfxLastPlayedAt = new Map<string, number>();
 let musicHandle: AudioHandle | null = null;
 const DEFAULT_MUSIC_VOLUME = 0.1;
 const DEFAULT_SFX_VOLUME = 0.1;
+/** A sound effect asked for again within this window is dropped, not restarted. */
+export const SFX_MIN_INTERVAL_MS = 50;
 
 /** Applies mute state to currently playing music. Called by settings store. */
 export function applyMusicMuted(muted: boolean): void {
@@ -23,6 +27,12 @@ const canPlayAudio = (): boolean => typeof Audio !== "undefined";
 export function playSfx(path: string, volume = DEFAULT_SFX_VOLUME) {
   if (!canPlayAudio()) return;
   if (useSettingsStore.getState().sfxMuted) return;
+  const now = performance.now();
+  const lastPlayedAt = sfxLastPlayedAt.get(path);
+  if (lastPlayedAt !== undefined && now - lastPlayedAt < SFX_MIN_INTERVAL_MS) {
+    return;
+  }
+  sfxLastPlayedAt.set(path, now);
   const cached = sfxCache.get(path);
   const audio = cached?.audio ?? new Audio(path);
   audio.volume = volume;

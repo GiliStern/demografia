@@ -15,6 +15,8 @@ import { resolveLevelProgression, buildUpgradeChoices } from "./gameStore";
 import { resetEnemyManager } from "../simulation/enemyManager";
 import { resetMeterManager } from "../simulation/meterManager";
 import { resetGameplayContext } from "../simulation/gameplayContext";
+import { resetXpOrbManager } from "../simulation/xpOrbManager";
+import { resetFloatingDamageManager } from "../simulation/floatingDamageManager";
 import { playMusic, playSfx, stopMusic } from "../utils/assets/audioManager";
 import { music, sfx } from "../assets/assetPaths";
 import { useSettingsStore } from "./settingsStore";
@@ -101,9 +103,9 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     resetEnemyManager();
     resetMeterManager();
     resetGameplayContext();
-    gameStore.resetXpOrbs();
+    resetXpOrbManager();
+    resetFloatingDamageManager();
     gameStore.clearProjectiles();
-    gameStore.clearFloatingDamage();
     gameStore.resetFloorPickups();
 
     const musicMuted = useSettingsStore.getState().musicMuted;
@@ -123,9 +125,9 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     resetEnemyManager();
     resetMeterManager();
     resetGameplayContext();
-    gameStore.resetXpOrbs();
+    resetXpOrbManager();
+    resetFloatingDamageManager();
     gameStore.clearProjectiles();
-    gameStore.clearFloatingDamage();
     gameStore.resetFloorPickups();
     set({
       ...INITIAL_SESSION_STATE,
@@ -166,7 +168,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     const won = options?.won ?? false;
     stopMusic();
     playSfx(sfx.applause);
-    useGameStore.getState().clearFloatingDamage();
+    resetFloatingDamageManager();
     const { runTimer, gold: runGold, killCount } = get();
     if (runGold > 0) {
       useProgressStore.getState().addCoins(runGold);

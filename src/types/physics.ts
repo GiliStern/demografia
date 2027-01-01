@@ -23,14 +23,7 @@ export interface ProjectileUserData {
   owner: "player" | "enemy";
 }
 
-export interface XpOrbUserData {
-  type: "xpOrb";
-  id: string;
-  xpValue: number;
-}
-
 export type RigidBodyUserData =
   | PlayerUserData
   | EnemyUserData
-  | ProjectileUserData
-  | XpOrbUserData;
+  | ProjectileUserData;

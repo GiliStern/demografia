@@ -1,10 +1,10 @@
 import { useFrame } from "@react-three/fiber";
 import { useSessionStore } from "@/store/sessionStore";
-import { useGameStore } from "@/store/gameStore";
 import { usePlayerStore } from "@/store/playerStore";
 import { performanceMonitor } from "../utils/performance/performanceMonitor";
 import { getEnemyManager } from "@/simulation/enemyManager";
 import { getProjectileManager } from "@/simulation/projectileManager";
+import { getXpOrbManager } from "@/simulation/xpOrbManager";
 import { useRef } from "react";
 import { WaveId } from "@/data/config/waves";
 import { getStageLastWaveEndTime } from "@/data/config/wavesNormalized";
@@ -46,7 +46,7 @@ export const GameLoop = () => {
     // Feed live entity counts and draw calls
     const enemies = getEnemyManager().getCount();
     const projectiles = getProjectileManager().getCount();
-    const xpOrbs = useGameStore.getState().xpOrbsMap.size;
+    const xpOrbs = getXpOrbManager().getCount();
     performanceMonitor.setEntityCounts({ enemies, projectiles, xpOrbs });
     performanceMonitor.setPoolStats({
       enemies: { active: enemies, available: 0, total: enemies },

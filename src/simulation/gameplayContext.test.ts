@@ -64,6 +64,11 @@ describe("gameplayContext", () => {
         getCullDistance: () => 9999,
         reportContactDamage: vi.fn(),
       }),
+      getXpOrbTickContext: () => ({
+        getPlayerPosition: () => ({ x: 10, y: 20 }),
+        getAttractionRange: () => 2.5,
+        collectXp: vi.fn(),
+      }),
     };
 
     setGameplayContext(fakeCtx);

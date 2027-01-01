@@ -63,13 +63,10 @@ export type {
   PlayerUserData,
   ProjectileUserData,
   RigidBodyUserData,
-  XpOrbUserData,
 } from "./types/physics";
 
 export type {
   CoreGameState,
-  FloatingDamageEntry,
-  FloatingDamageStore,
   FloorPickupInstance,
   FloorPickupsStore,
   GameSlice,
@@ -82,6 +79,5 @@ export type {
   ViewportStore,
   WeaponsStore,
   XpOrbData,
-  XpOrbsStore,
 } from "./types/store";
 export { PauseReason } from "./types/store";
