@@ -119,6 +119,8 @@ export enum CharacterId {
   KingOfPitas = "king_of_pitas",
   Nahorai = "nahorai",
   Shimi = "shimi",
+  Mendel = "mendel",
+  Hanmael = "hanmael",
 }
 
 export enum WeaponId {

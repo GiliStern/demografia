@@ -12,6 +12,8 @@ import starOfDavidIcon from "./icons/star_of_david_icon.png";
 import kingOfPitasIcon from "./icons/king_of_pitas_icon.png";
 import nahoraiIcon from "./icons/nahorai_icon.png";
 import shimiIcon from "./icons/shimi_icon.png";
+import mendelIcon from "./icons/mendel_icon.png";
+import hanmaelIcon from "./icons/hanmael_icon.png";
 import crowbarIcon from "./icons/crowbar_icon.png";
 import ambaIcon from "./icons/amba_icon.png";
 import coinIcon from "./sprites/passive-items/coin.png";
@@ -34,6 +36,8 @@ import srulik512Sprite from "./sprites/srulik_512x512.png";
 import kingOfPitasSprite from "./sprites/king_of_pitas.png";
 import nahoraiSprite from "./sprites/nahorai.png";
 import shimiSprite from "./sprites/shimi.png";
+import mendelSprite from "./sprites/mendel.png";
+import hanmaelSprite from "./sprites/hanmael.png";
 import starOfDavidSprite from "./sprites/star_of_david.png";
 import tiktokStarSprite from "./sprites/tiktok star.png";
 import touristSprite from "./sprites/tourist.png";
@@ -82,6 +86,8 @@ export const icons = {
   kingOfPitas: kingOfPitasIcon,
   nahorai: nahoraiIcon,
   shimi: shimiIcon,
+  mendel: mendelIcon,
+  hanmael: hanmaelIcon,
   starOfDavid: starOfDavidIcon,
   crowbar: crowbarIcon,
   amba: ambaIcon,
@@ -117,6 +123,8 @@ export const sprites = {
   kingOfPitas: kingOfPitasSprite,
   nahorai: nahoraiSprite,
   shimi: shimiSprite,
+  mendel: mendelSprite,
+  hanmael: hanmaelSprite,
   meter: meterSprite,
 };
 

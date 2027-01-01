@@ -139,6 +139,15 @@ const UpgradeCard = styled.div`
   &[data-maxed="true"] {
     border-color: #ffd700;
   }
+
+  /* The shared button is sized for menus; keep the buy button small here. */
+  button {
+    flex-shrink: 0;
+    padding: 8px 10px;
+    font-size: 16px;
+    gap: 6px;
+    white-space: nowrap;
+  }
 `;
 
 const UpgradeIcon = styled.img`
