@@ -198,6 +198,7 @@ export function useWeaponFiringLoop(
           time,
           behaviorType,
           overrides,
+          runtime.area,
         );
         ctx.addProjectiles([centralized]);
       }
@@ -213,6 +214,7 @@ export function useWeaponFiringLoop(
             time,
             behaviorType,
             overrides,
+            runtime.area,
           ),
         );
       }
@@ -255,6 +257,7 @@ export function useWeaponFiringLoop(
                 time,
                 behaviorType,
                 overrides,
+                runtime.area,
               ),
             );
             ctx.addProjectiles(centralized);

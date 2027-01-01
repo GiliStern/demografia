@@ -50,6 +50,60 @@ function createDefaultGameplayContext(): GameplayContext {
     usePlayerStore.getState().takeDamage(amount),
   );
 
+  // Built once: these are requested every frame (and once per orbiting body).
+  const projectileTickContext: TickContext = {
+    getEnemyPositions: () =>
+      getEnemyManager().getEnemyPositions() as EnemyPositionMap,
+    getMeterPositions: () => getMeterManager().getMeterPositions(),
+    getViewportBounds: () => useGameStore.getState().viewportBounds,
+    getPlayerPosition: () => usePlayerStore.getState().playerPosition,
+    applyEnemyHit: ({ enemyId, damage, knockback, hitDir }) => {
+      // Read the position first: a killing blow removes the enemy from the target map.
+      const position = getEnemyManager().getEnemy(enemyId)?.position;
+      getEnemyManager().applyHit(enemyId, damage, knockback, hitDir);
+      if (position) {
+        useGameStore
+          .getState()
+          .addFloatingDamage(position.x, position.y, damage);
+      }
+      playSfx(sfx.hit);
+    },
+    onMeterHit: (meterId) => {
+      const position = getMeterManager().destroyMeter(meterId);
+      if (!position) return;
+
+      const playerLevel = useSessionStore.getState().level;
+      const luck = usePlayerStore.getState().getEffectivePlayerStats().luck;
+      const pickupId = resolveMeterDrop(playerLevel, luck);
+      const pickup = FLOOR_PICKUPS[pickupId];
+      if (!pickup) return;
+
+      const payload: { goldAmount?: number } | undefined =
+        pickup.goldAmount != null
+          ? { goldAmount: pickup.goldAmount }
+          : undefined;
+
+      useGameStore.getState().addFloorPickup({
+        id: generatePrefixedId("pickup"),
+        position,
+        pickupId,
+        ...(payload && { payload }),
+      });
+    },
+  };
+
+  const enemyTickContext: EnemyTickContext = {
+    getPlayerPosition: () => usePlayerStore.getState().playerPosition,
+    getViewportBounds: () => useGameStore.getState().viewportBounds,
+    getCullDistance: () => {
+      const bounds = useGameStore.getState().viewportBounds;
+      return bounds
+        ? getCullDistance(bounds, VIEWPORT_CONFIG.ENEMY_CULL_MULTIPLIER)
+        : 9999;
+    },
+    reportContactDamage: contactReporter,
+  };
+
   return {
     getPlayerPosition: () => usePlayerStore.getState().playerPosition,
     getPlayerDirection: () => usePlayerStore.getState().playerDirection,
@@ -79,57 +133,8 @@ function createDefaultGameplayContext(): GameplayContext {
       getEnemyManager().applyDamage(id, damage),
     reportContactDamage: contactReporter,
 
-    getProjectileTickContext: (): TickContext => ({
-      getEnemyPositions: () =>
-        getEnemyManager().getEnemyPositions() as EnemyPositionMap,
-      getMeterPositions: () => getMeterManager().getMeterPositions(),
-      getViewportBounds: () => useGameStore.getState().viewportBounds,
-      getPlayerPosition: () => usePlayerStore.getState().playerPosition,
-      applyEnemyHit: ({ enemyId, damage, knockback, hitDir }) => {
-        getEnemyManager().applyHit(enemyId, damage, knockback, hitDir);
-        const position = getEnemyManager().getEnemyPositions().get(enemyId);
-        if (position) {
-          useGameStore
-            .getState()
-            .addFloatingDamage(position.x, position.y, damage);
-        }
-        playSfx(sfx.hit);
-      },
-      onMeterHit: (meterId) => {
-        const position = getMeterManager().destroyMeter(meterId);
-        if (!position) return;
-
-        const playerLevel = useSessionStore.getState().level;
-        const luck = usePlayerStore.getState().getEffectivePlayerStats().luck;
-        const pickupId = resolveMeterDrop(playerLevel, luck);
-        const pickup = FLOOR_PICKUPS[pickupId];
-        if (!pickup) return;
-
-        const payload: { goldAmount?: number } | undefined =
-          pickup.goldAmount != null
-            ? { goldAmount: pickup.goldAmount }
-            : undefined;
-
-        useGameStore.getState().addFloorPickup({
-          id: generatePrefixedId("pickup"),
-          position,
-          pickupId,
-          ...(payload && { payload }),
-        });
-      },
-    }),
-
-    getEnemyTickContext: (): EnemyTickContext => ({
-      getPlayerPosition: () => usePlayerStore.getState().playerPosition,
-      getViewportBounds: () => useGameStore.getState().viewportBounds,
-      getCullDistance: () => {
-        const bounds = useGameStore.getState().viewportBounds;
-        return bounds
-          ? getCullDistance(bounds, VIEWPORT_CONFIG.ENEMY_CULL_MULTIPLIER)
-          : 9999;
-      },
-      reportContactDamage: contactReporter,
-    }),
+    getProjectileTickContext: () => projectileTickContext,
+    getEnemyTickContext: () => enemyTickContext,
   };
 }
 

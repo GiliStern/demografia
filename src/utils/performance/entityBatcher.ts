@@ -45,14 +45,9 @@ export function batchEntitiesByTexture(
       batchMap.set(key, batch);
     }
 
-    batch.instances.push({
-      id: entity.id,
-      position: entity.position,
-      scale: entity.scale,
-      spriteIndex: entity.spriteIndex,
-      flipX: entity.flipX,
-      ...(entity.flash !== undefined && { flash: entity.flash }),
-    });
+    // A BatchableEntity already is an EntityInstance; reuse it instead of
+    // allocating a second object per entity per frame.
+    batch.instances.push(entity);
   }
 
   return Array.from(batchMap.values());

@@ -197,3 +197,70 @@ describe("enemy death rewards flow", () => {
     expect(sessionState.killCount).toBe(1);
   });
 });
+
+describe("per-frame store writes", () => {
+  beforeEach(() => {
+    resetStore();
+  });
+
+  it("setPlayerPosition / setPlayerDirection do not notify when the value is unchanged", () => {
+    let notifications = 0;
+    const unsubscribe = usePlayerStore.subscribe(() => notifications++);
+
+    usePlayerStore.getState().setPlayerPosition({ x: 3, y: 4 });
+    expect(notifications).toBe(1);
+    const position = usePlayerStore.getState().playerPosition;
+    expect(position).toEqual({ x: 3, y: 4 });
+
+    usePlayerStore.getState().setPlayerPosition({ x: 3, y: 4 });
+    expect(notifications).toBe(1);
+    expect(usePlayerStore.getState().playerPosition).toBe(position);
+
+    usePlayerStore.getState().setPlayerDirection({ x: 1, y: 0 });
+    expect(notifications).toBe(1);
+    usePlayerStore.getState().setPlayerDirection({ x: -1, y: 1 });
+    expect(notifications).toBe(2);
+    expect(usePlayerStore.getState().playerDirection).toEqual({ x: -1, y: 1 });
+
+    unsubscribe();
+  });
+
+  it("updateViewportBounds only publishes when the size changes", () => {
+    let notifications = 0;
+    const unsubscribe = useGameStore.subscribe(() => notifications++);
+    const bounds = { width: 20, height: 10, halfWidth: 10, halfHeight: 5 };
+
+    useGameStore.getState().updateViewportBounds(bounds);
+    useGameStore.getState().updateViewportBounds({ ...bounds });
+    expect(notifications).toBe(1);
+    expect(useGameStore.getState().viewportBounds).toBe(bounds);
+
+    useGameStore.getState().updateViewportBounds({ ...bounds, width: 30, halfWidth: 15 });
+    expect(notifications).toBe(2);
+    expect(useGameStore.getState().viewportBounds?.width).toBe(30);
+
+    unsubscribe();
+  });
+
+  it("removeFloatingDamageBefore drops all expired entries in one update", () => {
+    useGameStore.setState({
+      floatingDamageEntries: [
+        { id: "a", x: 0, y: 0, damage: 1, createdAt: 1 },
+        { id: "b", x: 0, y: 0, damage: 1, createdAt: 2 },
+        { id: "c", x: 0, y: 0, damage: 1, createdAt: 3 },
+      ],
+    });
+    let notifications = 0;
+    const unsubscribe = useGameStore.subscribe(() => notifications++);
+
+    useGameStore.getState().removeFloatingDamageBefore(2.5);
+    expect(useGameStore.getState().floatingDamageEntries.map((e) => e.id)).toEqual(["c"]);
+    expect(notifications).toBe(1);
+
+    // Nothing left to expire: no store update at all.
+    useGameStore.getState().removeFloatingDamageBefore(2.5);
+    expect(notifications).toBe(1);
+
+    unsubscribe();
+  });
+});

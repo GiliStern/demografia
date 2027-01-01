@@ -29,14 +29,11 @@ export function useXpOrbBehavior({
 }: UseXpOrbBehaviorParams): UseXpOrbBehaviorReturn {
   const rigidBody = useRef<RapierRigidBody>(null);
 
-  // Zustand selectors - selective to prevent unnecessary re-renders
-  const playerPosition = usePlayerStore((state) => state.playerPosition);
+  // Zustand selectors - only values that rarely change. Player position and
+  // the run timer change every frame, so they are read inside useFrame instead
+  // (subscribing would re-render every orb every frame).
   const isPaused = useSessionStore((state) => state.isPaused);
   const isRunning = useSessionStore((state) => state.isRunning);
-  const runTimer = useSessionStore((state) => state.runTimer);
-  const magnetPulseEndTime = useSessionStore(
-    (state) => state.magnetPulseEndTime,
-  );
   const addXp = useSessionStore((state) => state.addXp);
   const removeXpOrb = useXpOrbsStore((state) => state.removeXpOrb);
 
@@ -62,6 +59,9 @@ export function useXpOrbBehavior({
 
     timeRef.current += delta;
 
+    const playerPosition = usePlayerStore.getState().playerPosition;
+    const { runTimer, magnetPulseEndTime } = useSessionStore.getState();
+
     const currentPos = rigidBody.current.translation();
     const dx = playerPosition.x - currentPos.x;
     const dy = playerPosition.y - currentPos.y;
@@ -74,7 +74,10 @@ export function useXpOrbBehavior({
     }
 
     const attractionRange =
-      runTimer < magnetPulseEndTime ? MAGNET_PULSE_RANGE : PICKUP_RANGE;
+      runTimer < magnetPulseEndTime
+        ? MAGNET_PULSE_RANGE
+        : PICKUP_RANGE *
+          usePlayerStore.getState().getEffectivePlayerStats().magnet;
 
     // Check if player is within attraction range
     if (distanceToPlayer < attractionRange) {

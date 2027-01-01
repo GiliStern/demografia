@@ -12,7 +12,7 @@ import { getSpawnPositionOutsideViewport } from "@/utils/rendering/viewportBound
 import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
 import {
   findCurrentWave,
-  getEnemyTypesToSpawn,
+  getEnemyTypesToSpawnByCount,
 } from "@/utils/game/wavePlanning";
 
 const DEFAULT_STAGE = WaveId.TelAviv;
@@ -31,11 +31,10 @@ export function useWaveManager(): void {
   const spawnTrackerRef = useRef<SpawnTracker>({});
   const prevRunningRef = useRef(false);
 
-  const runTimer = useSessionStore((state) => state.runTimer);
-  const playerPosition = usePlayerStore((state) => state.playerPosition);
+  // Per-frame values (timer, player position, viewport) are read from the
+  // stores inside useFrame; subscribing to them would re-render every frame.
   const isPaused = useSessionStore((state) => state.isPaused);
   const isRunning = useSessionStore((state) => state.isRunning);
-  const viewportBounds = useViewportStore((state) => state.viewportBounds);
 
   const enemyManager = getEnemyManager();
 
@@ -47,25 +46,31 @@ export function useWaveManager(): void {
   }, [isRunning]);
 
   useFrame(() => {
-    if (isPaused || !isRunning || !viewportBounds) return;
+    if (isPaused || !isRunning) return;
+    const viewportBounds = useViewportStore.getState().viewportBounds;
+    if (!viewportBounds) return;
+    const runTimer = useSessionStore.getState().runTimer;
+
+    // Curse: enemies spawn faster and arrive tougher and quicker.
+    const curse = Math.max(
+      1,
+      usePlayerStore.getState().getEffectivePlayerStats().curse,
+    );
 
     const stageWaves = getNormalizedWaves(DEFAULT_STAGE);
     const currentWave = findCurrentWave(stageWaves, runTimer);
     if (!currentWave) return;
 
-    const snapshot = enemyManager.getSnapshot();
-    const enemiesForPlanning = snapshot.map((e) => ({
-      id: e.id,
-      typeId: e.typeId,
-      position: [e.position.x, e.position.y, 0] as [number, number, number],
-    }));
-
-    const toSpawn = getEnemyTypesToSpawn(
+    const toSpawn = getEnemyTypesToSpawnByCount(
       currentWave,
-      enemiesForPlanning,
+      (typeId) => enemyManager.countByType(typeId),
       spawnTrackerRef.current,
       runTimer,
+      curse,
     );
+
+    if (toSpawn.length === 0) return;
+    const playerPosition = usePlayerStore.getState().playerPosition;
 
     for (const typeId of toSpawn) {
       const enemyData = getEnemy(typeId);
@@ -78,7 +83,18 @@ export function useWaveManager(): void {
       );
 
       const id = generateId();
-      enemyManager.spawnEnemy(id, typeId, spawnPos, enemyData);
+      const cursedData =
+        curse === 1
+          ? enemyData
+          : {
+              ...enemyData,
+              stats: {
+                ...enemyData.stats,
+                hp: enemyData.stats.hp * curse,
+                speed: enemyData.stats.speed * curse,
+              },
+            };
+      enemyManager.spawnEnemy(id, typeId, spawnPos, cursedData);
       spawnTrackerRef.current[typeId] = { lastSpawn: runTimer };
     }
   });

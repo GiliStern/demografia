@@ -31,5 +31,15 @@ export const createFloatingDamageStore: StoreCreator<FloatingDamageStore> = (
       ),
     })),
 
+  removeFloatingDamageBefore: (minCreatedAt: number) =>
+    set((state) => {
+      const remaining = state.floatingDamageEntries.filter(
+        (e) => e.createdAt >= minCreatedAt,
+      );
+      return remaining.length === state.floatingDamageEntries.length
+        ? state
+        : { floatingDamageEntries: remaining };
+    }),
+
   clearFloatingDamage: () => set({ floatingDamageEntries: [] }),
 });

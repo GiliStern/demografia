@@ -35,5 +35,14 @@ const XpOrbComponent = ({ id, position, xpValue }: XpOrbProps) => {
   );
 };
 
-// Memoize component to prevent unnecessary re-renders
-export const XpOrb = memo(XpOrbComponent);
+// Memoize component to prevent unnecessary re-renders. The manager builds a new
+// position tuple on every render, so compare it by value.
+export const XpOrb = memo(
+  XpOrbComponent,
+  (prev, next) =>
+    prev.id === next.id &&
+    prev.xpValue === next.xpValue &&
+    prev.position[0] === next.position[0] &&
+    prev.position[1] === next.position[1] &&
+    prev.position[2] === next.position[2],
+);

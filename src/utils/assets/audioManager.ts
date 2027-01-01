@@ -17,7 +17,11 @@ export function applyMusicMuted(muted: boolean): void {
   }
 }
 
+/** False outside a browser (tests, SSR), where there is nothing to play on. */
+const canPlayAudio = (): boolean => typeof Audio !== "undefined";
+
 export function playSfx(path: string, volume = DEFAULT_SFX_VOLUME) {
+  if (!canPlayAudio()) return;
   if (useSettingsStore.getState().sfxMuted) return;
   const cached = sfxCache.get(path);
   const audio = cached?.audio ?? new Audio(path);
@@ -33,6 +37,7 @@ export function playSfx(path: string, volume = DEFAULT_SFX_VOLUME) {
 }
 
 export function playMusic(path: string, loop = true, muted = false) {
+  if (!canPlayAudio()) return;
   if (musicHandle?.id === path) return;
   stopMusic();
   const audio = new Audio(path);

@@ -35,13 +35,10 @@ export function useFloorPickupBehavior({
   const collectedRef = useRef(false);
   const basePositionRef = useRef({ x: position.x, y: position.y });
 
-  const playerPosition = usePlayerStore((state) => state.playerPosition);
+  // Player position and the run timer change every frame, so they are read
+  // inside useFrame rather than subscribed to (which would re-render per frame).
   const isPaused = useSessionStore((state) => state.isPaused);
   const isRunning = useSessionStore((state) => state.isRunning);
-  const runTimer = useSessionStore((state) => state.runTimer);
-  const magnetPulseEndTime = useSessionStore(
-    (state) => state.magnetPulseEndTime,
-  );
   const collectPickup = useSessionStore((state) => state.collectPickup);
   const removeFloorPickup = useFloorPickupsStore(
     (state) => state.removeFloorPickup,
@@ -59,6 +56,9 @@ export function useFloorPickupBehavior({
       return;
     }
 
+    const playerPosition = usePlayerStore.getState().playerPosition;
+    const { runTimer, magnetPulseEndTime } = useSessionStore.getState();
+
     const currentPos = rigidBody.current.translation();
     const dx = playerPosition.x - currentPos.x;
     const dy = playerPosition.y - currentPos.y;
@@ -70,7 +70,10 @@ export function useFloorPickupBehavior({
     }
 
     const attractionRange =
-      runTimer < magnetPulseEndTime ? MAGNET_PULSE_RANGE : PICKUP_RANGE;
+      runTimer < magnetPulseEndTime
+        ? MAGNET_PULSE_RANGE
+        : PICKUP_RANGE *
+          usePlayerStore.getState().getEffectivePlayerStats().magnet;
 
     if (distanceToPlayer < attractionRange) {
       const moveSpeed = ATTRACTION_SPEED * delta;

@@ -35,6 +35,8 @@ export interface SessionState {
   nextLevelXp: number;
   pendingLevelUps: number;
   gold: number;
+  /** Fractional gold left over from Greed, carried to the next pickup. */
+  goldRemainder: number;
   killCount: number;
   selectedCharacterId: CharacterId;
   upgradeChoices: UpgradeOption[];
@@ -55,6 +57,7 @@ const INITIAL_SESSION_STATE: SessionState = {
   nextLevelXp: 100,
   pendingLevelUps: 0,
   gold: 0,
+  goldRemainder: 0,
   killCount: 0,
   selectedCharacterId: CharacterId.Srulik,
   upgradeChoices: [],
@@ -92,7 +95,9 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
 
     usePlayerStore.getState().resetPlayer(characterId);
     const gameStore = useGameStore.getState();
-    useWeaponsStore.getState().resetWeapons([character.startingWeaponId]);
+    const weaponsStore = useWeaponsStore.getState();
+    weaponsStore.resetWeapons([character.startingWeaponId]);
+    weaponsStore.addPassive(character.passiveId);
     resetEnemyManager();
     resetMeterManager();
     resetGameplayContext();
@@ -188,11 +193,12 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
 
   addXp: (amount) => {
     const state = get();
+    const { growth } = usePlayerStore.getState().getEffectivePlayerStats();
     const progression = resolveLevelProgression({
       level: state.level,
       xp: state.xp,
       nextLevelXp: state.nextLevelXp,
-      gainedXp: amount,
+      gainedXp: Math.round(amount * growth),
     });
 
     if (progression.levelsGained === 0) {
@@ -309,7 +315,12 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
 
     const goldAmount = payload?.goldAmount ?? pickup.goldAmount ?? 0;
     if (goldAmount > 0) {
-      get().addGold(goldAmount);
+      const { greed } = usePlayerStore.getState().getEffectivePlayerStats();
+      const total = goldAmount * greed + get().goldRemainder;
+      // Epsilon keeps 10 * 1.1 from landing on 10.999…
+      const whole = Math.floor(total + 1e-9);
+      set({ goldRemainder: Math.max(0, total - whole) });
+      get().addGold(whole);
     }
 
     if (pickup.healAmount) {

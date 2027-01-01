@@ -59,9 +59,11 @@ export const BatchedEnemyRenderer = () => {
         }
       }
 
-      const snapshot = enemyManager.getSnapshot();
       const playerPos = getPlayerPositionSnapshot();
-      const batchableEntities = snapshot.map((e) => toBatchable(e, playerPos));
+      const batchableEntities: BatchableEntity[] = [];
+      enemyManager.forEachEnemy((e) => {
+        batchableEntities.push(toBatchable(e, playerPos));
+      });
       return batchEntitiesByTexture(batchableEntities);
     },
     [enemyManager, tickContext, addXpOrb, addKill],

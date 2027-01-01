@@ -8,6 +8,8 @@ export interface WeaponRuntime {
   cooldown: number;
   pierce: number;
   knockback: number;
+  /** Size multiplier: weapon area x player area. */
+  area: number;
 }
 
 export const buildWeaponRuntime = (
@@ -21,6 +23,7 @@ export const buildWeaponRuntime = (
   cooldown: (stats.cooldown ?? Number.POSITIVE_INFINITY) * playerStats.cooldown,
   pierce: stats.pierce ?? 0,
   knockback: stats.knockback ?? 1,
+  area: (stats.area || 1) * (playerStats.area || 1),
 });
 
 export const shouldFire = (

@@ -11,6 +11,9 @@ import type {
 // Re-export for convenience
 export type { InstanceData };
 
+// Scratch matrix shared by all instanced sprites (the update is synchronous).
+const scratchMatrix = new THREE.Matrix4();
+
 function updateMeshFromInstances(
   mesh: THREE.InstancedMesh,
   instances: InstanceData[],
@@ -20,18 +23,20 @@ function updateMeshFromInstances(
   flashValuesAttr: THREE.InstancedBufferAttribute,
 ): void {
   const count = Math.min(instances.length, maxInstances);
-  const matrix = new THREE.Matrix4();
+  const matrix = scratchMatrix;
 
   for (let i = 0; i < count; i++) {
     const instance = instances[i];
     if (!instance) continue;
 
-    matrix.makeTranslation(
-      instance.position[0],
-      instance.position[1],
-      instance.position[2],
+    // Translation * uniform XY scale, written directly (no temporaries).
+    const s = instance.scale;
+    matrix.set(
+      s, 0, 0, instance.position[0],
+      0, s, 0, instance.position[1],
+      0, 0, 1, instance.position[2],
+      0, 0, 0, 1,
     );
-    matrix.scale(new THREE.Vector3(instance.scale, instance.scale, 1));
     mesh.setMatrixAt(i, matrix);
 
     spriteIndicesAttr.setX(i, instance.spriteIndex);
@@ -39,10 +44,7 @@ function updateMeshFromInstances(
     flashValuesAttr.setX(i, instance.flash ?? 0);
   }
 
-  for (let i = count; i < maxInstances; i++) {
-    matrix.makeScale(0, 0, 0);
-    mesh.setMatrixAt(i, matrix);
-  }
+  // Slots past `count` are not drawn (mesh.count below), so they need no reset.
 
   mesh.instanceMatrix.needsUpdate = true;
   spriteIndicesAttr.needsUpdate = true;

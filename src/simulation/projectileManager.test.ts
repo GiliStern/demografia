@@ -230,4 +230,44 @@ describe("projectileManager", () => {
       expect(hits[0]!.hitDir.y).toBeCloseTo(0);
     });
   });
+
+  describe("per-tick bookkeeping", () => {
+    it("checks every enemy for every projectile and leaves the caller's projectile untouched", () => {
+      const manager = createProjectileManager();
+      const source = createProjectile({ id: "a", pierce: 5 });
+      manager.addProjectiles([
+        source,
+        createProjectile({ id: "b", position: { x: 0, y: 5, z: 0 }, pierce: 5 }),
+      ]);
+
+      const hits: string[] = [];
+      let positionLookups = 0;
+      const ctx = {
+        getEnemyPositions: () => {
+          positionLookups++;
+          return new Map([
+            ["far", { x: 100, y: 100 }],
+            ["on-a", { x: 0.5, y: 0 }],
+            ["on-b", { x: 0.5, y: 5 }],
+          ]);
+        },
+        getMeterPositions: () => new Map<string, { x: number; y: number }>(),
+        getViewportBounds: () => null,
+        getPlayerPosition: () => ({ x: 0, y: 0 }),
+        applyEnemyHit: ({ enemyId }: { enemyId: string }) => hits.push(enemyId),
+        onMeterHit: () => {},
+      };
+
+      manager.tick(0.1, 0, ctx);
+
+      expect(positionLookups).toBe(1);
+      expect(hits).toEqual(["on-a", "on-b"]);
+      expect(manager.getProjectile("a")!.position.x).toBeCloseTo(1);
+      expect(manager.getProjectile("a")!.pierce).toBe(4);
+      expect(manager.getProjectile("b")!.position).toEqual({ x: 1, y: 5, z: 0 });
+      // The manager works on its own copy.
+      expect(source.position).toEqual({ x: 0, y: 0, z: 0 });
+      expect(source.pierce).toBe(5);
+    });
+  });
 });

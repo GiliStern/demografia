@@ -57,7 +57,6 @@ export const useOrbitWeapon = ({
   const lastSpawnRef = useRef(0);
   const baseAngleRef = useRef(0);
 
-  const playerPosition = usePlayerStore((state) => state.playerPosition);
   const isPaused = useSessionStore((state) => state.isPaused);
   const isRunning = useSessionStore((state) => state.isRunning);
   const getWeaponStats = useWeaponsStore((state) => state.getWeaponStats);
@@ -136,6 +135,5 @@ export const useOrbitWeapon = ({
     knockback: runtime.knockback,
     radius: runtime.radius,
     baseAngleRef,
-    playerPosition,
   };
 };

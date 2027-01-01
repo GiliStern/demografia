@@ -42,7 +42,6 @@ export interface OrbitWeaponInstance {
   knockback: number;
   radius: number;
   baseAngleRef: MutableRefObject<number>;
-  playerPosition: { x: number; y: number };
 }
 
 // ===========================

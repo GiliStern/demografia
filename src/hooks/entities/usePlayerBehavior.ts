@@ -82,6 +82,7 @@ export function usePlayerBehavior(): UsePlayerBehaviorReturn {
     const viewportBounds = getViewportBounds(
       state.camera,
       VIEWPORT_CONFIG.CAMERA_ZOOM,
+      state.size,
     );
     gameStore.updateViewportBounds(viewportBounds);
   });

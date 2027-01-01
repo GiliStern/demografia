@@ -11,7 +11,6 @@ export const OrbitWeapon = ({ weaponId }: WeaponComponentProps) => {
     knockback,
     radius,
     baseAngleRef,
-    playerPosition,
   } = useOrbitWeapon({ weaponId });
 
   return (
@@ -22,7 +21,6 @@ export const OrbitWeapon = ({ weaponId }: WeaponComponentProps) => {
           orb={orb}
           radius={radius}
           baseAngle={baseAngleRef}
-          playerPosition={playerPosition}
           damage={damage}
           knockback={knockback}
           spriteConfig={spriteConfig}

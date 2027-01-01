@@ -44,8 +44,20 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => ({
   playerPosition: { x: 0, y: 0 },
   playerDirection: { x: 1, y: 0 },
 
-  setPlayerPosition: ({ x, y }) => set({ playerPosition: { x, y } }),
-  setPlayerDirection: ({ x, y }) => set({ playerDirection: { x, y } }),
+  // Called every frame: returning the same state skips subscriber notification
+  // when nothing moved.
+  setPlayerPosition: ({ x, y }) =>
+    set((state) =>
+      state.playerPosition.x === x && state.playerPosition.y === y
+        ? state
+        : { playerPosition: { x, y } },
+    ),
+  setPlayerDirection: ({ x, y }) =>
+    set((state) =>
+      state.playerDirection.x === x && state.playerDirection.y === y
+        ? state
+        : { playerDirection: { x, y } },
+    ),
 
   resetPlayer: (characterId) => {
     const character = CHARACTERS[characterId];

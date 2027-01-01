@@ -35,6 +35,8 @@ export interface CentralizedProjectile {
   spriteIndex: number;
   spriteFrameSize: number;
   scale: number;
+  /** Collision radius against enemies; grows with Area. Defaults to the base radius. */
+  hitRadius?: number;
   spawnTime: number;
   duration: number;
   flipX?: boolean;

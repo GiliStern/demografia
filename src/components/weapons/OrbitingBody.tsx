@@ -21,7 +21,6 @@ export interface OrbitingBodyProps {
   orb: OrbitingOrb;
   radius: number;
   baseAngle: MutableRefObject<number>;
-  playerPosition: { x: number; y: number };
   damage: number;
   knockback: number;
   spriteConfig: SpriteConfig;
@@ -47,7 +46,6 @@ export const OrbitingBody = ({
   orb,
   radius,
   baseAngle,
-  playerPosition,
   damage,
   knockback,
   spriteConfig,
@@ -76,31 +74,36 @@ export const OrbitingBody = ({
   usePauseAwareFrame(() => {
     // keep the kinematic body awake so orbiting continues while idle
     bodyRef.current?.wakeUp();
+    // Read the live position here; passing it as a prop re-rendered every frame.
+    const gameplayContext = getGameplayContext();
     const { x, y } = computeOrbitPosition(
       orb,
       baseAngle.current,
       radius,
-      playerPosition,
+      gameplayContext.getPlayerPosition(),
     );
     positionRef.current = [x, y, 0];
     bodyRef.current?.setNextKinematicTranslation({ x, y, z: 0 });
 
     // Collision with enemies and meters (no physics bodies, so we check manually)
     const now = performance.now() / 1000;
-    const tickCtx = getGameplayContext().getProjectileTickContext();
-    const enemyPositions = getEnemyManager().getEnemyPositions();
+    const tickCtx = gameplayContext.getProjectileTickContext();
     const meterPositions = tickCtx.getMeterPositions();
     const applyEnemyHit = tickCtx.applyEnemyHit;
     const onMeterHit = tickCtx.onMeterHit;
 
-    for (const [enemyId, enemyPos] of enemyPositions) {
-      const dx = enemyPos.x - x;
-      const dy = enemyPos.y - y;
+    // Iterate the roster directly instead of building a positions map per orb per frame.
+    getEnemyManager().forEachEnemy((enemy) => {
+      // Dying enemies are still drawn but can no longer be hit.
+      if (enemy.hp <= 0) return;
+      const enemyId = enemy.id;
+      const dx = enemy.position.x - x;
+      const dy = enemy.position.y - y;
       const distSq = dx * dx + dy * dy;
-      if (distSq > ORBIT_COLLISION_RADIUS * ORBIT_COLLISION_RADIUS) continue;
+      if (distSq > ORBIT_COLLISION_RADIUS * ORBIT_COLLISION_RADIUS) return;
 
       const lastHit = lastHitByEnemyRef.current.get(enemyId) ?? 0;
-      if (now - lastHit < ORBIT_HIT_COOLDOWN) continue;
+      if (now - lastHit < ORBIT_HIT_COOLDOWN) return;
 
       lastHitByEnemyRef.current.set(enemyId, now);
 
@@ -113,7 +116,7 @@ export const OrbitingBody = ({
         knockback,
         hitDir,
       });
-    }
+    });
 
     for (const [meterId, meterPos] of meterPositions) {
       const dx = meterPos.x - x;

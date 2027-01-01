@@ -82,7 +82,9 @@ export const Sprite = ({
     // Update this sprite's texture UVs
     spriteTexture.repeat.set(uvData.repeat[0], uvData.repeat[1]);
     spriteTexture.offset.set(uvData.offset[0], uvData.offset[1]);
-    spriteTexture.needsUpdate = true;
+    // No needsUpdate here: repeat/offset are applied through the UV transform
+    // uniform. Setting needsUpdate would re-upload the whole image to the GPU
+    // on every animation frame change.
   }, [spriteTexture, textureUrl, index, flipX, spriteFrameSize]);
 
   return (

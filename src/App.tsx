@@ -9,7 +9,7 @@ import { TouchJoystick } from "./components/TouchJoystick";
 import { useSessionStore } from "@/store/sessionStore";
 import { useMobileDetection } from "./hooks/utils/useMobileDetection";
 import { useUnifiedControls } from "./hooks/controls/useUnifiedControls";
-import { MovementInputProvider } from "./hooks/controls/MovementInputContext";
+import { MovementInputProvider } from "./hooks/controls/MovementInputProvider";
 import { PauseReason, CharacterId } from "./types";
 import "./styles/GlobalStyles";
 

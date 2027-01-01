@@ -5,3 +5,6 @@ dist
 
 # TypeScript incremental build cache
 *.tsbuildinfo
+
+# AI art drafts (final assets live in src/assets)
+art-drafts/

@@ -51,20 +51,17 @@ const DamageNumber = ({
 
 export const FloatingDamageNumbers = () => {
   const entries = useGameStore((state) => state.floatingDamageEntries);
-  const removeFloatingDamage = useGameStore(
-    (state) => state.removeFloatingDamage,
+  const removeFloatingDamageBefore = useGameStore(
+    (state) => state.removeFloatingDamageBefore,
   );
   const isRunning = useSessionStore((state) => state.isRunning);
   const isPaused = useSessionStore((state) => state.isPaused);
 
   useFrame(() => {
     if (isPaused || !isRunning) return;
-    const now = performance.now() / 1000;
-    for (const entry of entries) {
-      if (now - entry.createdAt > LIFETIME_SEC) {
-        removeFloatingDamage(entry.id);
-      }
-    }
+    if (entries.length === 0) return;
+    // One store update for all expired entries instead of one per entry.
+    removeFloatingDamageBefore(performance.now() / 1000 - LIFETIME_SEC);
   });
 
   if (!isRunning || entries.length === 0) return null;

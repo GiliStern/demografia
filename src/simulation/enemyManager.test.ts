@@ -209,3 +209,30 @@ describe("enemyManager", () => {
     });
   });
 });
+
+describe("enemyManager read helpers", () => {
+  beforeEach(() => {
+    resetEnemyManager();
+  });
+
+  it("countByType and forEachEnemy cover the whole roster, including dying enemies", () => {
+    const manager = getEnemyManager();
+    const cat = getEnemy(EnemyId.StreetCats);
+    const hipster = getEnemy(EnemyId.Hipster);
+    if (!cat || !hipster) throw new Error("Enemy data not found");
+
+    manager.spawnEnemy("c1", EnemyId.StreetCats, { x: 1, y: 0 }, cat);
+    manager.spawnEnemy("c2", EnemyId.StreetCats, { x: 2, y: 0 }, cat);
+    manager.spawnEnemy("h1", EnemyId.Hipster, { x: 3, y: 0 }, hipster);
+    manager.applyDamage("c2", 1e9); // dying: still in the roster until its animation ends
+
+    expect(manager.countByType(EnemyId.StreetCats)).toBe(2);
+    expect(manager.countByType(EnemyId.Hipster)).toBe(1);
+    expect(manager.countByType(EnemyId.Tourist)).toBe(0);
+
+    const visited: string[] = [];
+    manager.forEachEnemy((e) => visited.push(e.id));
+    expect(visited).toEqual(manager.getSnapshot().map((e) => e.id));
+    expect(visited).toEqual(["c1", "c2", "h1"]);
+  });
+});

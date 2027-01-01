@@ -182,7 +182,8 @@ export const InGameHUD = () => {
   const level = useSessionStore((state) => state.level);
   const xp = useSessionStore((state) => state.xp);
   const nextLevelXp = useSessionStore((state) => state.nextLevelXp);
-  const runTimer = useSessionStore((state) => state.runTimer);
+  // Whole seconds only: the raw timer changes every frame and would re-render the HUD 60x/s.
+  const runSeconds = useSessionStore((state) => Math.floor(state.runTimer));
   const togglePause = useSessionStore((state) => state.togglePause);
   const activeWeapons = useWeaponsStore((state) => state.activeWeapons);
   const getEffectivePlayerStats = usePlayerStore(
@@ -192,12 +193,10 @@ export const InGameHUD = () => {
   const effectiveStats = getEffectivePlayerStats();
 
   // Format timer mm:ss
-  const minutes = Math.floor(runTimer / 60)
+  const minutes = Math.floor(runSeconds / 60)
     .toString()
     .padStart(2, "0");
-  const seconds = Math.floor(runTimer % 60)
-    .toString()
-    .padStart(2, "0");
+  const seconds = (runSeconds % 60).toString().padStart(2, "0");
 
   const healthPercent = (currentHealth / effectiveStats.maxHealth) * 100;
   const xpPercent = (xp / nextLevelXp) * 100;

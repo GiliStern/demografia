@@ -78,6 +78,13 @@ export interface EnemyManager {
   removeEnemy(id: string): void;
   clearAll(): void;
   getSnapshot(): EnemyRuntimeState[];
+  /**
+   * Visits every enemy (including dying ones) without copying. The callback
+   * must treat the state as read-only and must not add or remove enemies.
+   */
+  forEachEnemy(callback: (enemy: EnemyRuntimeState) => void): void;
+  /** Number of enemies of a type currently in the roster (including dying ones). */
+  countByType(typeId: EnemyId): number;
   getEnemyPositions(): ReadonlyMap<string, EnemyPosition>;
   getEnemy(id: string): EnemyRuntimeState | undefined;
   getCount(): number;
@@ -197,9 +204,25 @@ export function createEnemyManager(): EnemyManager {
       }));
     },
 
+    forEachEnemy(callback) {
+      for (const enemy of roster.values()) {
+        callback(enemy);
+      }
+    },
+
+    countByType(typeId) {
+      let count = 0;
+      for (const enemy of roster.values()) {
+        if (enemy.typeId === typeId) count++;
+      }
+      return count;
+    },
+
     getEnemyPositions() {
       const map = new Map<string, EnemyPosition>();
       for (const [id, e] of roster) {
+        // Dying enemies are still drawn but can no longer be targeted or hit.
+        if (e.hp <= 0) continue;
         map.set(id, { ...e.position });
       }
       return map as ReadonlyMap<string, EnemyPosition>;
@@ -287,8 +310,7 @@ export function createEnemyManager(): EnemyManager {
         }
 
         if (viewportBounds) {
-          const distFromPlayer = distance(enemy.position, playerPos);
-          if (distFromPlayer > cullDistance) {
+          if (distToPlayer > cullDistance) {
             deathEvents.push({
               id: enemy.id,
               typeId: enemy.typeId,

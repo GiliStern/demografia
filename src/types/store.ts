@@ -152,6 +152,8 @@ export interface FloatingDamageStore {
   floatingDamageEntries: FloatingDamageEntry[];
   addFloatingDamage: (x: number, y: number, damage: number) => void;
   removeFloatingDamage: (id: string) => void;
+  /** Drops every entry created before `minCreatedAt` in a single store update. */
+  removeFloatingDamageBefore: (minCreatedAt: number) => void;
   clearFloatingDamage: () => void;
 }
 
