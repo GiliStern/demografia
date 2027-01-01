@@ -8,6 +8,7 @@ const weaponSprites = {
   chicken: sprites.chicken,
   pita: sprites.pita,
   star: sprites.starOfDavid,
+  crowbar: sprites.crowbar,
 };
 
 const weaponIcons = {
@@ -16,6 +17,7 @@ const weaponIcons = {
   chicken: icons.chicken,
   pita: icons.pita,
   star: icons.starOfDavid,
+  crowbar: icons.crowbar,
 };
 
 export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
@@ -304,6 +306,51 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
       spriteFrameSize: 256,
       scale: 1,
       spriteFrameCount: 2,
+    },
+  },
+  [WeaponId.Crowbar]: {
+    id: WeaponId.Crowbar,
+    name_he: "לום ברזל",
+    description_he: "עמוד תמרור שנעקר מהמדרכה. מצליף בכל מי שנעמד קרוב מדי.",
+    type: "melee_slash",
+    shouldSpin: false,
+    stats: {
+      damage: 10,
+      speed: 0,
+      cooldown: 1.35,
+      duration: 0,
+      area: 1,
+      amount: 1,
+      pierce: 99,
+      knockback: 1,
+    },
+    maxLevel: 8,
+    levels: [
+      {
+        level: 2,
+        description: "+1 הצלפה (גם מאחורה)",
+        statChanges: { add: { amount: 1 } },
+      },
+      { level: 3, description: "+5 נזק", statChanges: { add: { damage: 5 } } },
+      {
+        level: 4,
+        description: "+5 נזק, +10% שטח",
+        statChanges: { add: { damage: 5, area: 0.1 } },
+      },
+      { level: 5, description: "+5 נזק", statChanges: { add: { damage: 5 } } },
+      {
+        level: 6,
+        description: "+5 נזק, +10% שטח",
+        statChanges: { add: { damage: 5, area: 0.1 } },
+      },
+      { level: 7, description: "+5 נזק", statChanges: { add: { damage: 5 } } },
+      { level: 8, description: "+5 נזק", statChanges: { add: { damage: 5 } } },
+    ],
+    sprite_config: {
+      textureUrl: weaponSprites.crowbar,
+      iconUrl: weaponIcons.crowbar,
+      index: 0,
+      scale: 1,
     },
   },
   [WeaponId.HolyCactus]: {

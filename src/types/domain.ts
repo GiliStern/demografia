@@ -126,6 +126,7 @@ export enum WeaponId {
   Kaparot = "kaparot",
   Pitas = "pitas",
   StarOfDavid = "star_of_david",
+  Crowbar = "crowbar",
   HolyCactus = "holy_cactus",
   NoFuture = "no_future",
   UnholySelichot = "unholy_selichot",

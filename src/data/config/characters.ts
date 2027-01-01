@@ -58,7 +58,7 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
     id: CharacterId.Nahorai,
     name_he: "נהוראי",
     description_he: "כחוש, עצבני, וחם-הצוואר תמיד על הפה.",
-    starting_weapon_id: WeaponId.StarOfDavid,
+    starting_weapon_id: WeaponId.Crowbar,
     passive_id: PassiveId.WingsOfDivinePresence,
     stats: INITIAL_PLAYER_STATS,
     sprite_config: {
