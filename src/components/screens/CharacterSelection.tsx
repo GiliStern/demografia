@@ -1,5 +1,5 @@
 import { styled } from "@linaria/react";
-import { CharacterId, WeaponId } from "@/types";
+import type { CharacterId } from "@/types";
 import { CHARACTERS } from "@/data/config/characters";
 import { getWeapon } from "@/data/config/weaponsNormalized";
 import { UI_STRINGS } from "@/data/config/ui";
@@ -11,33 +11,6 @@ interface CharacterSelectionProps {
   onSelectCharacter: (characterId: CharacterId) => void;
   onBack: () => void;
 }
-
-// Mock data for locked characters
-const MOCK_LOCKED_CHARACTERS: CharacterCardData[] = [
-  {
-    variant: "locked",
-    character: {
-      id: "shimi" as CharacterId,
-      name_he: "שימי",
-      description_he: "שרירים, גופייה, שרשראות זהב ומשקפי טייסים.",
-      starting_weapon_id: CHARACTERS[CharacterId.Srulik].starting_weapon_id,
-      passive_id: CHARACTERS[CharacterId.Srulik].passive_id,
-      stats: CHARACTERS[CharacterId.Srulik].stats,
-      sprite_config: {
-        textureUrl: CHARACTERS[CharacterId.Srulik].sprite_config.textureUrl,
-        iconUrl: CHARACTERS[CharacterId.Srulik].sprite_config.iconUrl ?? "",
-        index: 0,
-        scale: 2,
-        spriteFrameSize: 256,
-      },
-    },
-    weaponName: "כסאות כתר",
-    weaponIconUrl:
-      getWeapon(WeaponId.KeterChairs)?.spriteConfig.iconUrl ??
-      getWeapon(WeaponId.KeterChairs)?.spriteConfig.textureUrl ??
-      "",
-  },
-];
 
 // Mock data for coming soon characters
 const MOCK_COMING_SOON_CHARACTERS: CharacterCardData[] = [
@@ -184,7 +157,6 @@ export const CharacterSelection = ({
   // Combine all cards
   const allCards: CharacterCardData[] = [
     ...unlockedCards,
-    ...MOCK_LOCKED_CHARACTERS,
     ...MOCK_COMING_SOON_CHARACTERS,
   ];
 

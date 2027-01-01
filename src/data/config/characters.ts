@@ -69,4 +69,19 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
       spriteFrameSize: 200,
     },
   },
+  [CharacterId.Shimi]: {
+    id: CharacterId.Shimi,
+    name_he: "שימי",
+    description_he: "שרירים, גופייה, שרשרת זהב ומשקפי טייסים.",
+    starting_weapon_id: WeaponId.KeterChairs,
+    passive_id: PassiveId.Gat,
+    stats: INITIAL_PLAYER_STATS,
+    sprite_config: {
+      textureUrl: sprites.shimi,
+      iconUrl: icons.shimi,
+      index: 0,
+      scale: 2,
+      spriteFrameSize: 200,
+    },
+  },
 };

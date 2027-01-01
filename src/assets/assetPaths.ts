@@ -11,6 +11,7 @@ import srulikIcon from "./icons/srulik_icon.png";
 import starOfDavidIcon from "./icons/star_of_david_icon.png";
 import kingOfPitasIcon from "./icons/king_of_pitas_icon.png";
 import nahoraiIcon from "./icons/nahorai_icon.png";
+import shimiIcon from "./icons/shimi_icon.png";
 import crowbarIcon from "./icons/crowbar_icon.png";
 import coinIcon from "./sprites/passive-items/coin.png";
 import tlvBg from "./music/tlv_bg.mpeg";
@@ -31,6 +32,7 @@ import scooterSwarmSprite from "./sprites/scooter swarm.png";
 import srulik512Sprite from "./sprites/srulik_512x512.png";
 import kingOfPitasSprite from "./sprites/king_of_pitas.png";
 import nahoraiSprite from "./sprites/nahorai.png";
+import shimiSprite from "./sprites/shimi.png";
 import starOfDavidSprite from "./sprites/star_of_david.png";
 import tiktokStarSprite from "./sprites/tiktok star.png";
 import touristSprite from "./sprites/tourist.png";
@@ -78,6 +80,7 @@ export const icons = {
   srulik: srulikIcon,
   kingOfPitas: kingOfPitasIcon,
   nahorai: nahoraiIcon,
+  shimi: shimiIcon,
   starOfDavid: starOfDavidIcon,
   crowbar: crowbarIcon,
   coin: coinIcon,
@@ -111,6 +114,7 @@ export const sprites = {
   xp: xpSprite,
   kingOfPitas: kingOfPitasSprite,
   nahorai: nahoraiSprite,
+  shimi: shimiSprite,
   meter: meterSprite,
 };
 
