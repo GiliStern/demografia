@@ -54,4 +54,19 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
       spriteFrameSize: 200,
     },
   },
+  [CharacterId.Nahorai]: {
+    id: CharacterId.Nahorai,
+    name_he: "נהוראי",
+    description_he: "כחוש, עצבני, וחם-הצוואר תמיד על הפה.",
+    starting_weapon_id: WeaponId.StarOfDavid,
+    passive_id: PassiveId.WingsOfDivinePresence,
+    stats: INITIAL_PLAYER_STATS,
+    sprite_config: {
+      textureUrl: sprites.nahorai,
+      iconUrl: icons.nahorai,
+      index: 0,
+      scale: 2,
+      spriteFrameSize: 200,
+    },
+  },
 };

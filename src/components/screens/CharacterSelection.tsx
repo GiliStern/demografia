@@ -17,9 +17,9 @@ const MOCK_LOCKED_CHARACTERS: CharacterCardData[] = [
   {
     variant: "locked",
     character: {
-      id: "nehoray" as CharacterId,
-      name_he: "נהוראי",
-      description_he: "שף מוכשר עם כישורי קרב.",
+      id: "shimi" as CharacterId,
+      name_he: "שימי",
+      description_he: "שרירים, גופייה, שרשראות זהב ומשקפי טייסים.",
       starting_weapon_id: CHARACTERS[CharacterId.Srulik].starting_weapon_id,
       passive_id: CHARACTERS[CharacterId.Srulik].passive_id,
       stats: CHARACTERS[CharacterId.Srulik].stats,

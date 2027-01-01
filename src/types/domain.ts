@@ -117,6 +117,7 @@ export interface FloorPickupData {
 export enum CharacterId {
   Srulik = "sruLik",
   KingOfPitas = "king_of_pitas",
+  Nahorai = "nahorai",
 }
 
 export enum WeaponId {

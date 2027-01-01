@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useTexture } from "@react-three/drei";
 import * as THREE from "three";
 
@@ -6,52 +6,55 @@ import { getPlayerPositionSnapshot } from "@/store/gameStoreAccess";
 import { usePauseAwareFrame } from "../hooks/game/usePauseAwareFrame";
 import { bg } from "@/assets/assetPaths";
 import {
-  getRepeatedTextureOffsets,
-  setupRepeatingTexture,
-} from "../utils/rendering/background";
+  GROUND_TILE_FRAGMENT_SHADER,
+  GROUND_TILE_VERTEX_SHADER,
+  TEL_AVIV_GROUND,
+} from "../utils/rendering/groundTiles";
 
-const GRID_UNIT_SIZE = 5; // 1 world unit ~= 32px tile in art direction
 const BG_PLANE_SIZE = 80;
 
+/**
+ * Endless ground made of a small set of interchangeable tiles. Each world cell
+ * picks its tile from a hash of the cell coordinates, so the layout is random
+ * but stable: walking back to a place shows the same ground again.
+ */
 export const InfiniteBackground = () => {
-  const texture = useTexture(bg.telAvivLoop);
-  // Unlit material keeps the background cheap to render (no lighting/shadows).
-  const materialRef = useRef<THREE.MeshBasicMaterial>(null);
+  const atlas = useTexture(bg.telAvivGroundAtlas);
   const meshRef = useRef<THREE.Mesh>(null);
 
   useEffect(() => {
-    setupRepeatingTexture({
-      texture,
-      planeSize: BG_PLANE_SIZE,
-      gridUnitSize: GRID_UNIT_SIZE,
-    });
-  }, [texture]);
+    atlas.minFilter = THREE.NearestFilter;
+    atlas.magFilter = THREE.NearestFilter;
+    atlas.generateMipmaps = false;
+    atlas.colorSpace = THREE.SRGBColorSpace;
+    atlas.needsUpdate = true;
+  }, [atlas]);
+
+  const uniforms = useMemo(
+    () => ({
+      uAtlas: { value: atlas },
+      uTileCount: { value: TEL_AVIV_GROUND.tileCount },
+      uTileSize: { value: TEL_AVIV_GROUND.tileWorldSize },
+      uTilePixels: { value: TEL_AVIV_GROUND.tilePixels },
+      uPlainWeight: { value: TEL_AVIV_GROUND.plainWeight },
+    }),
+    [atlas],
+  );
 
   usePauseAwareFrame(() => {
+    // Keep the plane centered on the player; the shader works in world space.
     const playerPosition = getPlayerPositionSnapshot();
-
-    const map = materialRef.current?.map;
-    if (!map) return;
-
-    const { offsetX, offsetY } = getRepeatedTextureOffsets({
-      x: playerPosition.x,
-      y: playerPosition.y,
-      gridUnitSize: GRID_UNIT_SIZE,
-    });
-
-    // Scroll opposite to player position so world appears to move underfoot
-    map.offset.set(offsetX, offsetY);
-
-    // Keep background centered on player so it's always visible
-    if (meshRef.current) {
-      meshRef.current.position.set(playerPosition.x, playerPosition.y, -2);
-    }
+    meshRef.current?.position.set(playerPosition.x, playerPosition.y, -2);
   });
 
   return (
     <mesh ref={meshRef} position={[0, 0, -2]}>
       <planeGeometry args={[BG_PLANE_SIZE, BG_PLANE_SIZE]} />
-      <meshBasicMaterial ref={materialRef} map={texture} />
+      <shaderMaterial
+        uniforms={uniforms}
+        vertexShader={GROUND_TILE_VERTEX_SHADER}
+        fragmentShader={GROUND_TILE_FRAGMENT_SHADER}
+      />
     </mesh>
   );
 };

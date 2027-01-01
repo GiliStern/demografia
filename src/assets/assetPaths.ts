@@ -1,4 +1,5 @@
 import telAvivLoopBg from "./bg/tel_aviv_loop2.png";
+import telAvivGroundAtlas from "./bg/telaviv_ground_atlas.png";
 
 import mainBanner from "./main_banner.png";
 
@@ -9,6 +10,7 @@ import pitaIcon from "./icons/pita_icon.png";
 import srulikIcon from "./icons/srulik_icon.png";
 import starOfDavidIcon from "./icons/star_of_david_icon.png";
 import kingOfPitasIcon from "./icons/king_of_pitas_icon.png";
+import nahoraiIcon from "./icons/nahorai_icon.png";
 import coinIcon from "./sprites/passive-items/coin.png";
 import tlvBg from "./music/tlv_bg.mpeg";
 
@@ -26,6 +28,7 @@ import pricklySprite from "./sprites/prickly.png";
 import scooterSwarmSprite from "./sprites/scooter swarm.png";
 import srulik512Sprite from "./sprites/srulik_512x512.png";
 import kingOfPitasSprite from "./sprites/king_of_pitas.png";
+import nahoraiSprite from "./sprites/nahorai.png";
 import starOfDavidSprite from "./sprites/star_of_david.png";
 import tiktokStarSprite from "./sprites/tiktok star.png";
 import touristSprite from "./sprites/tourist.png";
@@ -58,6 +61,7 @@ import { PassiveId } from "@/types";
 
 export const bg = {
   telAvivLoop: telAvivLoopBg,
+  telAvivGroundAtlas,
 };
 
 export const banners = {
@@ -71,6 +75,7 @@ export const icons = {
   pita: pitaIcon,
   srulik: srulikIcon,
   kingOfPitas: kingOfPitasIcon,
+  nahorai: nahoraiIcon,
   starOfDavid: starOfDavidIcon,
   coin: coinIcon,
 };
@@ -101,6 +106,7 @@ export const sprites = {
   tourist: touristSprite,
   xp: xpSprite,
   kingOfPitas: kingOfPitasSprite,
+  nahorai: nahoraiSprite,
   meter: meterSprite,
 };
 
