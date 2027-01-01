@@ -5,6 +5,7 @@ import { InGameHUD } from "./components/InGameHUD";
 import { MainMenu } from "./components/screens/MainMenu";
 import { GameOver } from "./components/screens/GameOver";
 import { CharacterSelection } from "./components/screens/CharacterSelection";
+import { UpgradeShop } from "./components/screens/UpgradeShop";
 import { TouchJoystick } from "./components/TouchJoystick";
 import { useSessionStore } from "@/store/sessionStore";
 import { useMobileDetection } from "./hooks/utils/useMobileDetection";
@@ -29,14 +30,17 @@ const App = () => {
   const startGame = useSessionStore((state) => state.startGame);
 
   const [showCharacterSelection, setShowCharacterSelection] = useState(false);
+  const [showUpgradeShop, setShowUpgradeShop] = useState(false);
   const isMobile = useMobileDetection();
 
   // Derived menu visibility - single source of truth
   const showMainMenu =
     !showCharacterSelection &&
+    !showUpgradeShop &&
     !isGameOver &&
     (!isRunning || (isPaused && pauseReason === PauseReason.Manual));
-  const isMenuVisible = showCharacterSelection || showMainMenu || isGameOver;
+  const isMenuVisible =
+    showCharacterSelection || showUpgradeShop || showMainMenu || isGameOver;
 
   const movementInput = useUnifiedControls(
     !isMenuVisible && isRunning && !isPaused && !isGameOver,
@@ -65,6 +69,11 @@ const App = () => {
         return;
       }
 
+      if (showUpgradeShop) {
+        setShowUpgradeShop(false);
+        return;
+      }
+
       if (!isRunning || isGameOver) return;
 
       if (isPaused) {
@@ -83,6 +92,7 @@ const App = () => {
     pauseGame,
     resumeGame,
     showCharacterSelection,
+    showUpgradeShop,
   ]);
 
   return (
@@ -95,8 +105,14 @@ const App = () => {
               onBack={handleBackToMainMenu}
             />
           )}
+          {showUpgradeShop && (
+            <UpgradeShop onBack={() => setShowUpgradeShop(false)} />
+          )}
           {showMainMenu && (
-            <MainMenu onShowCharacterSelection={handleShowCharacterSelection} />
+            <MainMenu
+              onShowCharacterSelection={handleShowCharacterSelection}
+              onShowUpgradeShop={() => setShowUpgradeShop(true)}
+            />
           )}
           {isGameOver && <GameOver />}
           <GameCanvas $menuVisible={isMenuVisible} />

@@ -1,5 +1,14 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
+import {
+  PERMANENT_UPGRADES,
+  type PermanentUpgradeId,
+  type PermanentUpgradeRanks,
+} from "../data/config/permanentUpgrades";
+import {
+  getUpgradePrice,
+  getUpgradeRank,
+} from "../utils/player/permanentUpgrades";
 
 const HIGHSCORE_TABLE_SIZE = 5;
 
@@ -10,26 +19,37 @@ export interface HighScoreEntry {
 }
 
 /**
- * Persisted meta progress (coins, future upgrade store currency).
+ * Persisted meta progress: coins, high scores and the permanent upgrades
+ * bought with coins in the upgrades store.
  */
 export interface ProgressState {
   coins: number;
   highScores: HighScoreEntry[];
+  /** Bought rank per permanent upgrade. */
+  upgradeRanks: PermanentUpgradeRanks;
+  /** Coins paid for the owned ranks; "refund all" returns exactly this. */
+  upgradeCoinsSpent: number;
 }
 
 export interface ProgressActions {
   addCoins: (amount: number) => void;
   addHighScore: (entry: HighScoreEntry) => boolean;
+  /** Buys the next rank. Returns false when maxed or too expensive. */
+  buyUpgrade: (upgradeId: PermanentUpgradeId) => boolean;
+  /** Returns every coin spent on upgrades and resets all ranks. */
+  refundUpgrades: () => void;
 }
 
 export type ProgressStore = ProgressState & ProgressActions;
 
 const STORAGE_KEY = "demografia-progress";
-const STORAGE_VERSION = 2;
+const STORAGE_VERSION = 3;
 
 const defaultState: ProgressState = {
   coins: 0,
   highScores: [],
+  upgradeRanks: {},
+  upgradeCoinsSpent: 0,
 };
 
 function compareEntries(a: HighScoreEntry, b: HighScoreEntry): number {
@@ -56,6 +76,30 @@ export const useProgressStore = create<ProgressStore>()(
         set({ highScores: trimmed });
         return wasInTable;
       },
+
+      buyUpgrade: (upgradeId) => {
+        const upgrade = PERMANENT_UPGRADES[upgradeId];
+        if (!upgrade) return false;
+
+        const { coins, upgradeRanks, upgradeCoinsSpent } = get();
+        const rank = getUpgradeRank(upgrade, upgradeRanks);
+        const price = getUpgradePrice(upgrade, rank);
+        if (price === null || price > coins) return false;
+
+        set({
+          coins: coins - price,
+          upgradeRanks: { ...upgradeRanks, [upgradeId]: rank + 1 },
+          upgradeCoinsSpent: upgradeCoinsSpent + price,
+        });
+        return true;
+      },
+
+      refundUpgrades: () =>
+        set((state) => ({
+          coins: state.coins + state.upgradeCoinsSpent,
+          upgradeRanks: {},
+          upgradeCoinsSpent: 0,
+        })),
     }),
     {
       name: STORAGE_KEY,
@@ -64,12 +108,16 @@ export const useProgressStore = create<ProgressStore>()(
       partialize: (state) => ({
         coins: state.coins,
         highScores: state.highScores,
+        upgradeRanks: state.upgradeRanks,
+        upgradeCoinsSpent: state.upgradeCoinsSpent,
       }),
       migrate: (persisted) => {
         const p = persisted as Partial<ProgressState> | undefined;
         return {
           coins: p?.coins ?? 0,
           highScores: p?.highScores ?? [],
+          upgradeRanks: p?.upgradeRanks ?? {},
+          upgradeCoinsSpent: p?.upgradeCoinsSpent ?? 0,
         };
       },
     },

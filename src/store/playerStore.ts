@@ -3,6 +3,8 @@ import { CHARACTERS, INITIAL_PLAYER_STATS } from "../data/config/characters";
 // Default health comes from config (characters.ts: INITIAL_PLAYER_STATS / character.stats)
 import type { PlayerStore, PlayerStats } from "../types";
 import { applyPassivesToPlayerStats } from "../utils/passives/passiveUtils";
+import { applyPermanentUpgrades } from "../utils/player/permanentUpgrades";
+import { useProgressStore } from "./progressStore";
 import { useWeaponsStore } from "./weaponsStore";
 import { useSessionStore } from "./sessionStore";
 
@@ -63,11 +65,17 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => ({
     const character = CHARACTERS[characterId];
     if (!character) return;
 
+    // Permanent upgrades from the store become part of the run's base stats.
+    const stats = applyPermanentUpgrades(
+      character.stats,
+      useProgressStore.getState().upgradeRanks,
+    );
+
     cacheValid = false;
     set({
-      playerStats: { ...character.stats },
-      currentHealth: character.stats.maxHealth,
-      lastEffectiveMaxHealth: character.stats.maxHealth,
+      playerStats: stats,
+      currentHealth: stats.maxHealth,
+      lastEffectiveMaxHealth: stats.maxHealth,
       playerPosition: { x: 0, y: 0 },
       playerDirection: { x: 1, y: 0 },
     });

@@ -12,6 +12,7 @@ import { Music, Volume2, VolumeOff, VolumeX } from "lucide-react";
 
 interface MainMenuProps {
   onShowCharacterSelection: () => void;
+  onShowUpgradeShop: () => void;
 }
 
 const MenuContainer = styled.div`
@@ -138,7 +139,10 @@ const CoinIcon = styled.img`
   }
 `;
 
-export const MainMenu = ({ onShowCharacterSelection }: MainMenuProps) => {
+export const MainMenu = ({
+  onShowCharacterSelection,
+  onShowUpgradeShop,
+}: MainMenuProps) => {
   const resumeGame = useSessionStore((state) => state.resumeGame);
   const isPaused = useSessionStore((state) => state.isPaused);
   const isRunning = useSessionStore((state) => state.isRunning);
@@ -203,9 +207,12 @@ export const MainMenu = ({ onShowCharacterSelection }: MainMenuProps) => {
           </AppButton>
         )}
 
-        <AppButton disabled variant="disabled">
-          {UI_STRINGS.menu.meta_shop} ({UI_STRINGS.common.locked})
-        </AppButton>
+        {/* Upgrades only apply when a run starts, so the shop stays out of the pause menu. */}
+        {!canResume && (
+          <AppButton onClick={onShowUpgradeShop}>
+            {UI_STRINGS.menu.meta_shop}
+          </AppButton>
+        )}
 
         <AppButton disabled variant="disabled">
           {UI_STRINGS.menu.settings} ({UI_STRINGS.common.locked})

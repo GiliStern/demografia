@@ -50,7 +50,8 @@ export const UI_STRINGS = {
     choose_one: "בחר אחד",
     weapon_new_prefix: "חדש",
     weapon_upgrade_prefix: "שדרוג",
-    weapon_evolve_prefix: "התפתחות",
+    weapon_evolve_prefix: "התפתחות!",
+    weapon_evolve_replaces: "מחליף את",
     passive_prefix: "פסיבי: ",
     no_upgrades: "אין שדרוגים זמינים",
   },
@@ -64,6 +65,12 @@ export const UI_STRINGS = {
     language: "שפה",
     fullscreen: "מסך מלא",
     pixel_scale: "סקייל פיקסלים",
+  },
+  shop: {
+    title: "חנות שדרוגים",
+    subtitle: "שדרוגים קבועים לכל הריצות הבאות",
+    maxed: "מקסימום",
+    refund: "החזר כספי על הכל",
   },
   achievements: {
     title: "הישגים",
