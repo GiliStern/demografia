@@ -35,10 +35,11 @@ const DescriptionText = styled.div`
   margin-top: 2px;
 `;
 
-const UpgradeText = styled.div<{ isNew: boolean }>`
+const UpgradeText = styled.div<{ isNew: boolean; isEvolution?: boolean }>`
   font-size: 1.2rem;
   font-weight: bold;
-  color: ${({ isNew }) => (isNew ? "lightGreen" : "lightBlue")};
+  color: ${({ isNew, isEvolution }) =>
+    isEvolution ? "gold" : isNew ? "lightGreen" : "lightBlue"};
 `;
 
 const LevelIndicator = styled.span`
@@ -59,6 +60,9 @@ export const UpgradeLabel: FC<UpgradeLabelProps> = ({ choice }) => {
     const nextLevelData = weaponData.levels?.find(
       (lvl) => lvl.level === choice.currentLevel + 1,
     );
+    const evolvesFromName = choice.evolvesFrom
+      ? getWeapon(choice.evolvesFrom)?.name_he
+      : undefined;
     const upgradeText = choice.evolvesFrom
       ? UI_STRINGS.level_up.weapon_evolve_prefix
       : choice.isNew
@@ -71,13 +75,27 @@ export const UpgradeLabel: FC<UpgradeLabelProps> = ({ choice }) => {
         <IconContainer>
           {iconUrl && <UpgradeIcon src={iconUrl} alt={weaponData.name_he} />}
           <TextContainer>
-            <div>{weaponData.name_he}</div>
+            <div>
+              {weaponData.name_he}
+              {evolvesFromName && (
+                <LevelIndicator>
+                  {" "}
+                  ({UI_STRINGS.level_up.weapon_evolve_replaces}{" "}
+                  {evolvesFromName})
+                </LevelIndicator>
+              )}
+            </div>
             {weaponData.description_he && (
               <DescriptionText>{weaponData.description_he}</DescriptionText>
             )}
           </TextContainer>
         </IconContainer>
-        <UpgradeText isNew={choice.isNew}>{upgradeText}</UpgradeText>
+        <UpgradeText
+          isNew={choice.isNew}
+          isEvolution={Boolean(choice.evolvesFrom)}
+        >
+          {upgradeText}
+        </UpgradeText>
       </UpgradeLabelContainer>
     );
   }

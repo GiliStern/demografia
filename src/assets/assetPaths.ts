@@ -13,6 +13,7 @@ import kingOfPitasIcon from "./icons/king_of_pitas_icon.png";
 import nahoraiIcon from "./icons/nahorai_icon.png";
 import shimiIcon from "./icons/shimi_icon.png";
 import crowbarIcon from "./icons/crowbar_icon.png";
+import ambaIcon from "./icons/amba_icon.png";
 import coinIcon from "./sprites/passive-items/coin.png";
 import tlvBg from "./music/tlv_bg.mpeg";
 
@@ -83,6 +84,7 @@ export const icons = {
   shimi: shimiIcon,
   starOfDavid: starOfDavidIcon,
   crowbar: crowbarIcon,
+  amba: ambaIcon,
   coin: coinIcon,
 };
 

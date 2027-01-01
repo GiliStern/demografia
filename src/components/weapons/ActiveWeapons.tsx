@@ -10,6 +10,7 @@ import { OrbitWeapon } from "./OrbitWeapon";
 import { ArcWeapon } from "./ArcWeapon";
 import { RadialWeapon } from "./RadialWeapon";
 import { MeleeSlashWeapon } from "./MeleeSlashWeapon";
+import { AuraWeapon } from "./AuraWeapon";
 
 const weaponComponentRegistry: WeaponComponentRegistry = {
   [WeaponId.Sabra]: NearestProjectileWeapon,
@@ -17,6 +18,7 @@ const weaponComponentRegistry: WeaponComponentRegistry = {
   [WeaponId.Pitas]: ArcWeapon,
   [WeaponId.StarOfDavid]: ProjectileWeapon,
   [WeaponId.Crowbar]: MeleeSlashWeapon,
+  [WeaponId.Amba]: AuraWeapon,
   [WeaponId.HolyCactus]: NearestProjectileWeapon,
   [WeaponId.NoFuture]: BounceWeapon,
   [WeaponId.BurekasOfDeath]: RadialWeapon,

@@ -8,6 +8,7 @@ import type {
 } from "../types";
 import { WEAPONS } from "../data/config/weaponsConfig";
 import { resolveWeaponStats } from "../utils/weapons/weaponUtils";
+import { applyEvolution } from "../utils/weapons/weaponEvolution";
 import {
   accumulatePassiveEffects,
   applyPassivesToWeaponStats,
@@ -59,15 +60,9 @@ export const useWeaponsStore = create<WeaponsStore>()((set, get) => ({
 
   evolveWeapon: (evolvesFrom: WeaponId, weaponId: WeaponId): void => {
     weaponStatsCacheValid = false;
-    return set((state: WeaponsStore) => {
-      const nextWeapons = [
-        ...state.activeWeapons.filter((id) => id !== evolvesFrom),
-        weaponId,
-      ];
-      const nextWeaponLevels = { ...state.weaponLevels, [weaponId]: 1 };
-      delete nextWeaponLevels[evolvesFrom];
-      return { activeWeapons: nextWeapons, weaponLevels: nextWeaponLevels };
-    });
+    return set((state: WeaponsStore) =>
+      applyEvolution(state, evolvesFrom, weaponId),
+    );
   },
 
   addPassive: (passiveId: PassiveId): void => {
