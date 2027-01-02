@@ -235,3 +235,13 @@ One draft of three was usable for each.
 - Z-Image lights all three lamps whatever the prompt says about the yellow and
   green ones being dark. Dimming by hue afterwards (hue 0.1-0.45: value x0.28,
   saturation x0.7) gives a proper red light.
+
+## Title art and app icon (2027-01-02)
+
+- Z-Image Turbo, 1216x688 for the menu banner and 1024x1024 for the icon, one image each, about 20 s per image.
+- The model cannot be trusted with Hebrew lettering, so the prompt says "no text, no letters, no logo" and the title is drawn by the page in the game font over the picture (`BannerTitle` in `MainMenu.tsx`). It stays sharp at every size and can be edited.
+- Style prefix that gave real-looking pixel art without a LoRA: "detailed 16-bit pixel art, chunky square pixels, limited vivid color palette, crisp dark outlines, arcade game title screen key art".
+- Asking for "empty dark space in the upper third" did not leave room for a title; a dark gradient under the title does the job instead.
+- The hero comes out as a generic boy in a tembel hat, not as our Srulik sprite. For a closer match use Klein with the sprite as reference.
+- Icon prompt: "app icon ... head and shoulders portrait ... starburst on a deep purple background ... readable at tiny size, fills the whole square". The subject sits in the middle 70%, so the same file works as a maskable icon.
+- Icons are resized with Pillow (LANCZOS) to 512, 192, 180 (apple-touch) and 48 (favicon) into `public/icons/`; the banner is saved as WebP quality 90 (110 KB).

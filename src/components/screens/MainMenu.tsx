@@ -1,11 +1,17 @@
 import { styled } from "@linaria/react";
-import { Music, RefreshCw, Volume2 } from "lucide-react";
+import { useState, useSyncExternalStore } from "react";
+import { Download, Music, RefreshCw, Volume2 } from "lucide-react";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useProgressStore } from "@/store/progressStore";
 import { UI_STRINGS } from "@/data/config/ui";
 import { banners } from "@/assets/assetPaths";
 import { forceReload } from "@/utils/app/freshBuild";
+import {
+  promptInstall,
+  readInstallMode,
+  subscribeInstall,
+} from "@/utils/app/installApp";
 import { Button } from "../ui/Button";
 import { CoinCounter } from "../ui/CoinCounter";
 import { Panel, Title } from "../ui/Panel";
@@ -17,11 +23,62 @@ interface MainMenuProps {
   onOpenLeaderboard: () => void;
 }
 
-const Banner = styled.img`
+const Banner = styled.div`
+  position: relative;
   width: min(720px, 100%);
-  height: auto;
   box-shadow: var(--frame-sunken);
-  image-rendering: auto;
+  container-type: inline-size;
+
+  img {
+    display: block;
+    width: 100%;
+    height: auto;
+    image-rendering: auto;
+  }
+`;
+
+/* The title is type, not part of the picture, so it stays sharp at any size. */
+const BannerTitle = styled.h1`
+  position: absolute;
+  inset: 0 0 auto 0;
+  margin: 0;
+  padding: 1cqw 0 7cqw;
+  text-align: center;
+  font-size: 19cqw;
+  font-weight: 900;
+  line-height: 0.9;
+  letter-spacing: 0.02em;
+  color: var(--c-gold);
+  -webkit-text-stroke: 0.5cqw #1a0f3a;
+  paint-order: stroke fill;
+  text-shadow:
+    0 0.9cqw 0 var(--c-gold-lo),
+    0 1.6cqw 0 #1a0f3a,
+    0 0 5cqw rgba(255, 90, 220, 0.75);
+  background: linear-gradient(rgba(13, 11, 26, 0.85), rgba(13, 11, 26, 0));
+  pointer-events: none;
+`;
+
+const BannerSubtitle = styled.div`
+  position: absolute;
+  inset: auto 0 0 0;
+  padding: 5cqw 0 1cqw;
+  text-align: center;
+  direction: ltr;
+  font-size: 4.4cqw;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #7ff2ff;
+  text-shadow: 0 0.4cqw 0 #1a0f3a;
+  background: linear-gradient(rgba(13, 11, 26, 0), rgba(13, 11, 26, 0.9));
+  pointer-events: none;
+`;
+
+const InstallHint = styled.p`
+  margin: 0;
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
+  text-align: center;
 `;
 
 const Column = styled.div`
@@ -117,6 +174,12 @@ export const MainMenu = ({
     (state) => state.isRunning && state.isPaused,
   );
   const coins = useProgressStore((state) => state.coins);
+  const installMode = useSyncExternalStore(
+    subscribeInstall,
+    readInstallMode,
+    () => "none" as const,
+  );
+  const [showIosHint, setShowIosHint] = useState(false);
 
   if (isPaused) {
     return (
@@ -139,7 +202,11 @@ export const MainMenu = ({
 
   return (
     <Screen corner={<CoinCounter amount={coins} />} focusKey="main">
-      <Banner src={banners.main} alt={UI_STRINGS.menu.title} />
+      <Banner>
+        <img src={banners.main} alt="" />
+        <BannerTitle>{UI_STRINGS.menu.title}</BannerTitle>
+        <BannerSubtitle>{UI_STRINGS.menu.subtitle}</BannerSubtitle>
+      </Banner>
       <Column>
         <Button tone="primary" size="lg" onClick={onPlay}>
           {UI_STRINGS.menu.play}
@@ -148,6 +215,20 @@ export const MainMenu = ({
         <Button onClick={onOpenLeaderboard}>
           {UI_STRINGS.leaderboard.menu_button}
         </Button>
+        {installMode !== "none" && (
+          <Button
+            onClick={() =>
+              installMode === "prompt"
+                ? void promptInstall()
+                : setShowIosHint((shown) => !shown)
+            }
+          >
+            <Download size={18} aria-hidden /> {UI_STRINGS.menu.install}
+          </Button>
+        )}
+        {installMode === "ios" && showIosHint && (
+          <InstallHint role="status">{UI_STRINGS.menu.install_ios}</InstallHint>
+        )}
       </Column>
       <SoundToggles />
       <Version
