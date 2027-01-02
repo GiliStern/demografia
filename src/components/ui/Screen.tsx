@@ -46,8 +46,8 @@ const Backdrop = styled.div`
 
 const Corner = styled.div`
   position: absolute;
-  top: calc(var(--px) * 4);
-  right: calc(var(--px) * 4);
+  top: calc(var(--px) * 4 + env(safe-area-inset-top, 0px));
+  right: calc(var(--px) * 4 + env(safe-area-inset-right, 0px));
   z-index: 1;
 `;
 
