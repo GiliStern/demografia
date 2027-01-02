@@ -10,7 +10,7 @@ import {
   GROUP_SPAWN_SPREAD,
   WaveId,
 } from "@/data/config/waves";
-import { SWARMS } from "@/data/config/swarms";
+import { SWARMS, SWARM_TUNING } from "@/data/config/swarms";
 import { BOSSES } from "@/data/config/bosses";
 import { getBossSystem, getDueBosses } from "@/simulation/bossSystem";
 import { getHazardManager } from "@/simulation/hazardManager";
@@ -22,7 +22,13 @@ import {
   getEliteChance,
   scaleEnemyForTime,
 } from "@/utils/entities/enemyScaling";
-import { getDueSwarms, planFlyby, planRingSwarm } from "@/utils/entities/swarm";
+import {
+  getDueSwarms,
+  planCharge,
+  planFlyby,
+  planRingSwarm,
+  planWall,
+} from "@/utils/entities/swarm";
 import { getNormalizedWaves } from "@/data/config/wavesNormalized";
 import { MINIBOSSES } from "@/data/config/minibosses";
 import { buildMinibossData, getDueMinibosses } from "@/utils/entities/miniboss";
@@ -156,6 +162,39 @@ export function useWaveManager(): void {
           enemyManager.spawnEnemy(generateId(), swarm.enemyId, position, enemyData, {
             flight: { velocity: plan.velocity, lifetime: plan.lifetime },
           });
+        }
+      } else if (swarm.kind === "wall" || swarm.kind === "charge") {
+        const isWall = swarm.kind === "wall";
+        const plan = isWall
+          ? planWall(
+              playerPosition,
+              viewportBounds,
+              swarm.count,
+              enemyData.stats.speed,
+            )
+          : planCharge(
+              playerPosition,
+              viewportBounds,
+              swarm.count,
+              enemyData.stats.speed,
+            );
+        const marcherData = isWall
+          ? {
+              ...enemyData,
+              stats: {
+                ...enemyData.stats,
+                hp: enemyData.stats.hp * SWARM_TUNING.wallHpMultiplier,
+              },
+            }
+          : enemyData;
+        for (const unit of plan.units) {
+          enemyManager.spawnEnemy(
+            generateId(),
+            swarm.enemyId,
+            unit.position,
+            marcherData,
+            { flight: { velocity: unit.velocity, lifetime: plan.lifetime } },
+          );
         }
       } else {
         for (const position of planRingSwarm(

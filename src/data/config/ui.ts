@@ -53,6 +53,8 @@ export const UI_STRINGS = {
     miniboss: "מיני-בוס מתקרב",
     swarm: "נחיל מתקרב",
     flock: "להקה מתקרבת",
+    wall: "חומה מתקרבת",
+    charge: "הסתערות מתקרבת",
   },
   level_up: {
     title: "עלית רמה!",

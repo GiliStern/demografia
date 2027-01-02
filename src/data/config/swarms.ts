@@ -8,8 +8,12 @@ import { WaveId } from "./waves";
  * - `ring`: the enemies close in on the player from every side.
  * - `flyby`: a flock crosses the screen in a straight line, over obstacles,
  *   without chasing the player, and leaves.
+ * - `wall`: two lines of tough enemies close in from opposite sides of the
+ *   screen and march across it. `count` is how many lines thick each is.
+ * - `charge`: a tight column rushes across the screen from one side, straight
+ *   through where the player stands.
  */
-export type SwarmKind = "ring" | "flyby";
+export type SwarmKind = "ring" | "flyby" | "wall" | "charge";
 
 export interface SwarmSpawn {
   /** Run time in seconds at which the swarm arrives. */
@@ -34,6 +38,25 @@ export const SWARM_TUNING = {
   flybyDepth: 6,
   /** The flock aims at the player, give or take this many world units. */
   flybyAimJitter: 2,
+  /** How far outside the screen edge a wall forms. */
+  wallMargin: 1.5,
+  /** Gap between neighbours in a wall; under a body's width, so it blocks. */
+  wallSpacing: 1.1,
+  /** Distance between the lines of a wall more than one line thick. */
+  wallLayerGap: 1.2,
+  /** A wall walks slower than its enemies normally do… */
+  wallSpeedMultiplier: 0.55,
+  /** …and each of them takes this many times the usual beating. */
+  wallHpMultiplier: 3,
+  /** How many enemies ride side by side in a charge. */
+  chargeLanes: 3,
+  /** Gap between the lanes, and between one rank and the next. */
+  chargeLaneGap: 1,
+  chargeRankGap: 1.3,
+  /** A charge is this many times faster than its enemies normally are. */
+  chargeSpeedMultiplier: 2.2,
+  /** How far outside the screen edge a charge starts. */
+  chargeMargin: 2,
 } as const;
 
 /** When a stage's list runs out, swarms keep coming at this interval. */
@@ -45,13 +68,18 @@ export const SWARMS: Record<WaveId, SwarmSpawn[]> = {
     { time: 75, kind: "flyby", enemyId: EnemyId.Crows, count: 18 },
     { time: 105, kind: "ring", enemyId: EnemyId.StreetCats, count: 32 },
     { time: 135, kind: "flyby", enemyId: EnemyId.Crows, count: 24 },
+    { time: 150, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 12 },
     { time: 170, kind: "ring", enemyId: EnemyId.Hipster, count: 20 },
+    { time: 185, kind: "wall", enemyId: EnemyId.Hipster, count: 1 },
     { time: 200, kind: "flyby", enemyId: EnemyId.Crows, count: 30 },
     { time: 225, kind: "ring", enemyId: EnemyId.StreetCats, count: 44 },
+    { time: 245, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 18 },
     { time: 265, kind: "flyby", enemyId: EnemyId.Crows, count: 36 },
     { time: 295, kind: "ring", enemyId: EnemyId.Hipster, count: 28 },
     { time: 320, kind: "flyby", enemyId: EnemyId.Crows, count: 40 },
+    { time: 335, kind: "wall", enemyId: EnemyId.Tourist, count: 1 },
     { time: 350, kind: "ring", enemyId: EnemyId.StreetCats, count: 56 },
+    { time: 370, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 24 },
     { time: 385, kind: "flyby", enemyId: EnemyId.Crows, count: 44 },
     { time: 410, kind: "ring", enemyId: EnemyId.Tourist, count: 24 },
     // The Kaplan protest: one huge crowd.
@@ -63,7 +91,9 @@ export const SWARMS: Record<WaveId, SwarmSpawn[]> = {
       nameHe: "מחאת קפלן",
     },
     { time: 470, kind: "ring", enemyId: EnemyId.StreetCats, count: 64 },
+    { time: 485, kind: "wall", enemyId: EnemyId.Hipster, count: 2 },
     { time: 500, kind: "ring", enemyId: EnemyId.Hipster, count: 36 },
+    { time: 515, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 30 },
     { time: 530, kind: "flyby", enemyId: EnemyId.Crows, count: 56 },
     { time: 560, kind: "ring", enemyId: EnemyId.StreetCats, count: 72 },
     { time: 585, kind: "flyby", enemyId: EnemyId.Crows, count: 60 },

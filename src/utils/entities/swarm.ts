@@ -127,3 +127,90 @@ export const planFlyby = (
     lifetime: (reach * 2 + tuning.flybyDepth) / safeSpeed,
   };
 };
+
+export interface MarchPlan {
+  /** Each enemy's start and the straight line it walks; it never turns. */
+  units: { position: Point; velocity: Point }[];
+  /** Seconds until the whole formation has left the far side of the screen. */
+  lifetime: number;
+}
+
+/**
+ * Two lines of enemies, one outside each of two opposite screen edges, that
+ * march toward each other across the whole screen. The lines are long enough
+ * to cover the edge and tight enough that nobody walks between two of them:
+ * the way out is the other axis, or through.
+ */
+export const planWall = (
+  player: Point,
+  screen: ScreenSize,
+  layers: number,
+  speed: number,
+  random: () => number = Math.random,
+  tuning: typeof SWARM_TUNING = SWARM_TUNING,
+): MarchPlan => {
+  // Either the walls come from left and right, or from top and bottom.
+  const horizontal = random() < 0.5;
+  const reach =
+    (horizontal ? screen.halfWidth : screen.halfHeight) + tuning.wallMargin;
+  const halfSpan =
+    (horizontal ? screen.halfHeight : screen.halfWidth) + tuning.wallMargin;
+  const perLine = Math.ceil((halfSpan * 2) / tuning.wallSpacing) + 1;
+  const walkSpeed = Math.max(speed * tuning.wallSpeedMultiplier, 0.1);
+  const depth = (Math.max(1, layers) - 1) * tuning.wallLayerGap;
+
+  const units: MarchPlan["units"] = [];
+  for (const side of [-1, 1]) {
+    for (let layer = 0; layer < Math.max(1, layers); layer++) {
+      const along = side * (reach + layer * tuning.wallLayerGap);
+      for (let i = 0; i < perLine; i++) {
+        const across = -halfSpan + i * tuning.wallSpacing;
+        units.push({
+          position: horizontal
+            ? { x: player.x + along, y: player.y + across }
+            : { x: player.x + across, y: player.y + along },
+          velocity: horizontal
+            ? { x: -side * walkSpeed, y: 0 }
+            : { x: 0, y: -side * walkSpeed },
+        });
+      }
+    }
+  }
+  return { units, lifetime: (reach * 2 + depth) / walkSpeed };
+};
+
+/**
+ * A column that starts outside one side of the screen and rushes straight
+ * across it, a few abreast, through where the player stands right now.
+ */
+export const planCharge = (
+  player: Point,
+  screen: ScreenSize,
+  count: number,
+  speed: number,
+  random: () => number = Math.random,
+  tuning: typeof SWARM_TUNING = SWARM_TUNING,
+): MarchPlan => {
+  const direction = random() < 0.5 ? 1 : -1;
+  const reach = screen.halfWidth + tuning.chargeMargin;
+  const rushSpeed = Math.max(speed * tuning.chargeSpeedMultiplier, 0.1);
+  const lanes = Math.max(1, tuning.chargeLanes);
+  const ranks = Math.ceil(count / lanes);
+
+  const units: MarchPlan["units"] = [];
+  for (let i = 0; i < count; i++) {
+    const lane = i % lanes;
+    const rank = Math.floor(i / lanes);
+    units.push({
+      position: {
+        x: player.x - direction * (reach + rank * tuning.chargeRankGap),
+        y: player.y + (lane - (lanes - 1) / 2) * tuning.chargeLaneGap,
+      },
+      velocity: { x: direction * rushSpeed, y: 0 },
+    });
+  }
+  return {
+    units,
+    lifetime: (reach * 2 + ranks * tuning.chargeRankGap) / rushSpeed,
+  };
+};
