@@ -32,11 +32,11 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
     passive_id: PassiveId.Privilege,
     stats: INITIAL_PLAYER_STATS,
     sprite_config: {
-      textureUrl: sprites.srulik512,
+      textureUrl: sprites.srulik,
       iconUrl: icons.srulik,
       index: 0,
-      scale: 2.5,
-      spriteFrameSize: 256,
+      scale: 2,
+      spriteFrameSize: 200,
     },
   },
   [CharacterId.KingOfPitas]: {

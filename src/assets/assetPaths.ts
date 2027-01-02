@@ -32,7 +32,7 @@ import hipsterSprite from "./sprites/hipster.png";
 import pitaSprite from "./sprites/Pita.png";
 import pricklySprite from "./sprites/prickly.png";
 import scooterSwarmSprite from "./sprites/scooter swarm.png";
-import srulik512Sprite from "./sprites/srulik_512x512.png";
+import srulikSprite from "./sprites/srulik.png";
 import kingOfPitasSprite from "./sprites/king_of_pitas.png";
 import nahoraiSprite from "./sprites/nahorai.png";
 import shimiSprite from "./sprites/shimi.png";
@@ -114,7 +114,7 @@ export const sprites = {
   pita: pitaSprite,
   prickly: pricklySprite,
   scooterSwarm: scooterSwarmSprite,
-  srulik512: srulik512Sprite,
+  srulik: srulikSprite,
   starOfDavid: starOfDavidSprite,
   crowbar: crowbarSprite,
   tiktokStar: tiktokStarSprite,
