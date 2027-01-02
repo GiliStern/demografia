@@ -48,6 +48,12 @@ export const UI_STRINGS = {
     gold: "מטבעות זהב",
     frozen: "רמזור אדום",
   },
+  warnings: {
+    boss: "בוס מתקרב",
+    miniboss: "מיני-בוס מתקרב",
+    swarm: "נחיל מתקרב",
+    flock: "להקה מתקרבת",
+  },
   level_up: {
     title: "עלית רמה!",
     choose_one: "בחר אחד",

@@ -15,6 +15,7 @@ import { BOSSES } from "@/data/config/bosses";
 import { getBossSystem, getDueBosses } from "@/simulation/bossSystem";
 import { getHazardManager } from "@/simulation/hazardManager";
 import { useBossStore } from "@/store/bossStore";
+import { addShake, SHAKE } from "@/simulation/screenShake";
 import { getDueSwarms, planFlyby, planRingSwarm } from "@/utils/entities/swarm";
 import { getNormalizedWaves } from "@/data/config/wavesNormalized";
 import { MINIBOSSES } from "@/data/config/minibosses";
@@ -100,6 +101,7 @@ export function useWaveManager(): void {
         { boss: { hitRadius: boss.hitRadius } },
       );
       bossSystem.register(id, boss, enemyData.stats.speed);
+      addShake(SHAKE.bossArrives);
     }
 
     // Boss abilities and the hazards they leave on the ground.

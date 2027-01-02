@@ -4,6 +4,8 @@ import { usePlayerStore } from "@/store/playerStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { useWeaponsStore } from "@/store/weaponsStore";
 import { useBossStore } from "@/store/bossStore";
+import { getEventWarning } from "@/utils/game/eventWarning";
+import { WaveId } from "@/data/config/waves";
 import { UI_STRINGS } from "@/data/config/ui";
 import { getWeapon } from "@/data/config/weaponsNormalized";
 import { getPassive } from "@/data/config/passivesNormalized";
@@ -127,11 +129,41 @@ const Boss = styled.div`
   gap: var(--px);
 `;
 
-/** Shown while the red light holds the enemies. */
-const Frozen = styled.div`
+const Status = styled.div`
   grid-area: status;
   justify-self: center;
   align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: calc(var(--px) * 2);
+`;
+
+/** Goes up a few seconds before a boss or a swarm arrives. */
+const Warning = styled.div`
+  padding: var(--px) calc(var(--px) * 3);
+  background: var(--c-gold);
+  box-shadow: 0 0 0 var(--px) var(--c-ink);
+  color: var(--c-ink);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1.2;
+  animation: warning-blink 0.4s steps(2) infinite;
+
+  @keyframes warning-blink {
+    50% {
+      background: var(--c-red);
+      color: var(--c-text);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    animation: none;
+  }
+`;
+
+/** Shown while the red light holds the enemies. */
+const Frozen = styled.div`
   padding: var(--px) calc(var(--px) * 3);
   background: var(--c-red);
   box-shadow: 0 0 0 var(--px) var(--c-ink);
@@ -179,6 +211,9 @@ export const InGameHUD = () => {
   const passiveLevels = useWeaponsStore((state) => state.passiveLevels);
   const bossName = useBossStore((state) => state.name);
   const bossHp = useBossStore((state) => state.hpRatio);
+  const warning = useSessionStore((state) =>
+    getEventWarning(WaveId.TelAviv, state.runTimer),
+  );
   const frozenSeconds = useSessionStore((state) =>
     Math.max(0, Math.ceil(state.freezeEndTime - state.runTimer)),
   );
@@ -247,11 +282,14 @@ export const InGameHUD = () => {
         </Boss>
       )}
 
-      {frozenSeconds > 0 && (
-        <Frozen>
-          {UI_STRINGS.hud.frozen} {frozenSeconds}
-        </Frozen>
-      )}
+      <Status>
+        {warning && <Warning role="status">{warning}</Warning>}
+        {frozenSeconds > 0 && (
+          <Frozen>
+            {UI_STRINGS.hud.frozen} {frozenSeconds}
+          </Frozen>
+        )}
+      </Status>
 
       <Health>
         <Meter

@@ -17,6 +17,8 @@ export interface SwarmSpawn {
   kind: SwarmKind;
   enemyId: EnemyId;
   count: number;
+  /** Named in the warning instead of the enemy, for a one-off event. */
+  nameHe?: string;
 }
 
 export const SWARM_TUNING = {
@@ -53,7 +55,13 @@ export const SWARMS: Record<WaveId, SwarmSpawn[]> = {
     { time: 385, kind: "flyby", enemyId: EnemyId.Crows, count: 44 },
     { time: 410, kind: "ring", enemyId: EnemyId.Tourist, count: 24 },
     // The Kaplan protest: one huge crowd.
-    { time: 450, kind: "ring", enemyId: EnemyId.Protester, count: 90 },
+    {
+      time: 450,
+      kind: "ring",
+      enemyId: EnemyId.Protester,
+      count: 90,
+      nameHe: "מחאת קפלן",
+    },
     { time: 470, kind: "ring", enemyId: EnemyId.StreetCats, count: 64 },
     { time: 500, kind: "ring", enemyId: EnemyId.Hipster, count: 36 },
     { time: 530, kind: "flyby", enemyId: EnemyId.Crows, count: 56 },

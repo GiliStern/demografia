@@ -8,6 +8,8 @@ import { getEnemyManager } from "@/simulation/enemyManager";
 import { getGameplayContext } from "@/simulation/gameplayContext";
 import { getBossSystem } from "@/simulation/bossSystem";
 import { BOSS_CHEST_TIER } from "@/data/config/chests";
+import { getParticleManager, PARTICLES } from "@/simulation/particleManager";
+import { addShake, SHAKE } from "@/simulation/screenShake";
 import { getXpOrbManager } from "@/simulation/xpOrbManager";
 import { buildEnemyDeathRewards } from "@/utils/entities/enemyLifecycle";
 import { useBatchedInstancing } from "@/hooks/rendering/useBatchedInstancing";
@@ -73,7 +75,13 @@ export const BatchedEnemyRenderer = () => {
             break;
           }
         }
-        if (ev.isMiniboss || ev.isBoss) {
+        const isBig = ev.isMiniboss || ev.isBoss;
+        getParticleManager().burst(
+          ev.position,
+          isBig ? PARTICLES.bigDeath : PARTICLES.death,
+        );
+        if (isBig) addShake(SHAKE.bigDeath);
+        if (isBig) {
           useGameStore.getState().addFloorPickup({
             id: generatePrefixedId("pickup"),
             position: { ...ev.position },

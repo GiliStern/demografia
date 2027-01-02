@@ -23,6 +23,8 @@ import {
 import { LEVEL_UP_ACTIONS } from "../data/config/levelUpActions";
 import { getEnemyManager, resetEnemyManager } from "../simulation/enemyManager";
 import { blowShofar, PICKUP_EFFECTS } from "../simulation/pickupEffects";
+import { addShake, resetShake, SHAKE } from "../simulation/screenShake";
+import { getParticleManager } from "../simulation/particleManager";
 import { getBossSystem } from "../simulation/bossSystem";
 import { getHazardManager } from "../simulation/hazardManager";
 import { useBossStore } from "./bossStore";
@@ -166,6 +168,8 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     resetXpOrbManager();
     resetFloatingDamageManager();
     resetWeaponManager();
+    resetShake();
+    getParticleManager().clear();
     gameStore.clearProjectiles();
     gameStore.resetFloorPickups();
 
@@ -192,6 +196,8 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     resetXpOrbManager();
     resetFloatingDamageManager();
     resetWeaponManager();
+    resetShake();
+    getParticleManager().clear();
     gameStore.clearProjectiles();
     gameStore.resetFloorPickups();
     set({
@@ -458,6 +464,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     }
 
     if (pickupId === FloorPickupId.Shofar) {
+      addShake(SHAKE.shofar);
       blowShofar(
         getEnemyManager(),
         usePlayerStore.getState().playerPosition,
