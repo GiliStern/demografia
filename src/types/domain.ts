@@ -58,6 +58,10 @@ export enum FloorPickupId {
   Chest = "chest",
   /** מגנט (Magnet) - later */
   Magnet = "magnet",
+  /** שופר: kills every enemy on screen */
+  Shofar = "shofar",
+  /** רמזור אדום: the enemies stand still for a few seconds */
+  RedLight = "red_light",
 }
 
 export interface PlayerStats {
@@ -184,6 +188,9 @@ export enum EnemyId {
   ScooterSwarm = "scooter_swarm",
   TiktokStar = "tiktok_star",
   Crows = "crows",
+  Protester = "protester",
+  LightRail = "light_rail",
+  Iran = "iran",
 }
 
 export interface EnemyData {

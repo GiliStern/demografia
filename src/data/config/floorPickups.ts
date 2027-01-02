@@ -60,7 +60,8 @@ export const FLOOR_PICKUPS: Record<FloorPickupId, FloorPickupData> = {
   [FloorPickupId.Chest]: {
     id: FloorPickupId.Chest,
     name_he: "תיבה",
-    description_he: "נופלת ממיני-בוס: זהב ושדרוג חינם, או התפתחות נשק אם אחת מוכנה.",
+    description_he:
+      "נופלת מבוס: זהב ושדרוגים חינם לפי דרגת התיבה, והתפתחות נשק אם אחת מוכנה.",
     goldAmount: 25,
     sprite_config: {
       textureUrl: getPickupTexture("chest"),
@@ -78,6 +79,28 @@ export const FLOOR_PICKUPS: Record<FloorPickupId, FloorPickupData> = {
       index: 0,
       scale: 1,
       spriteFrameSize: 384,
+    },
+  },
+  [FloorPickupId.Shofar]: {
+    id: FloorPickupId.Shofar,
+    name_he: "שופר",
+    description_he: "תקיעה אחת מחסלת את כל מי שעל המסך.",
+    sprite_config: {
+      textureUrl: getPickupTexture("shofar"),
+      index: 0,
+      scale: 1.6,
+      spriteFrameSize: 192,
+    },
+  },
+  [FloorPickupId.RedLight]: {
+    id: FloorPickupId.RedLight,
+    name_he: "רמזור אדום",
+    description_he: "כולם נעצרים במקום לכמה שניות.",
+    sprite_config: {
+      textureUrl: getPickupTexture("red_light"),
+      index: 0,
+      scale: 1.6,
+      spriteFrameSize: 192,
     },
   },
 };

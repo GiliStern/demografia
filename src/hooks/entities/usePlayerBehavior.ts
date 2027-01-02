@@ -17,6 +17,8 @@ import { WALKER_RADIUS } from "@/data/config/obstacles";
 import { getObstacleField } from "@/simulation/obstacleField";
 import { AnimationCategory, AnimationVariant } from "@/types";
 
+import { tickShake } from "@/simulation/screenShake";
+
 const CAMERA_Z = 10;
 
 /**
@@ -61,7 +63,12 @@ export function usePlayerBehavior() {
     }
 
     groupRef.current?.position.set(position.x, position.y, 0);
-    state.camera.position.set(position.x, position.y, CAMERA_Z);
+    const shake = tickShake(delta);
+    state.camera.position.set(
+      position.x + shake.x,
+      position.y + shake.y,
+      CAMERA_Z,
+    );
 
     useGameStore
       .getState()

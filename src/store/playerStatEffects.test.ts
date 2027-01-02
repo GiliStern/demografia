@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useGameStore } from "./gameStore";
 import { usePlayerStore } from "./playerStore";
 import { useSessionStore } from "./sessionStore";
@@ -7,7 +7,13 @@ import { getEnemyManager, resetEnemyManager } from "@/simulation/enemyManager";
 import { getEnemy } from "@/data/config/enemiesNormalized";
 import { shouldSpawnEnemy } from "@/utils/game/wavePlanning";
 import { buildWeaponRuntime } from "@/utils/weapons/weaponLifecycle";
-import { CharacterId, EnemyId, FloorPickupId, PassiveId } from "@/types";
+import {
+  CharacterId,
+  EnemyId,
+  FloorPickupId,
+  PassiveId,
+  PauseReason,
+} from "@/types";
 
 const resetStores = () => {
   resetEnemyManager();
@@ -18,6 +24,16 @@ const resetStores = () => {
 };
 
 const start = () => useSessionStore.getState().startGame(CharacterId.Srulik);
+
+/** Every level the build holds, weapons and passives together. */
+const ownedLevels = () => {
+  const { activeWeapons, weaponLevels, activeItems, passiveLevels } =
+    useWeaponsStore.getState();
+  return (
+    activeWeapons.reduce((sum, id) => sum + (weaponLevels[id] ?? 1), 0) +
+    activeItems.reduce((sum, id) => sum + (passiveLevels[id] ?? 1), 0)
+  );
+};
 
 describe("player stats reach gameplay", () => {
   beforeEach(resetStores);
@@ -55,22 +71,54 @@ describe("player stats reach gameplay", () => {
     expect(useSessionStore.getState().gold).toBe(11);
   });
 
-  it("a chest gives gold and opens a free upgrade without a level-up", () => {
+  it("a chest gives gold and a free upgrade without a level-up", () => {
     start();
+    vi.spyOn(Math, "random").mockReturnValue(0.99); // a wood chest
     const before = useSessionStore.getState();
+    const ownedBefore = ownedLevels();
     before.collectPickup(FloorPickupId.Chest);
+    vi.restoreAllMocks();
 
     const after = useSessionStore.getState();
     expect(after.gold).toBe(25);
     expect(after.level).toBe(before.level);
     expect(after.isPaused).toBe(true);
-    expect(after.upgradeFromChest).toBe(true);
-    expect(after.upgradeChoices.length).toBeGreaterThan(0);
+    expect(after.pauseReason).toBe(PauseReason.Chest);
+    expect(after.chestReward).toMatchObject({
+      tier: "wood",
+      gold: 25,
+      picksLeft: 1,
+    });
+    expect(after.chestReward?.choices.length).toBeGreaterThan(0);
+    expect(ownedLevels()).toBe(ownedBefore);
 
-    after.applyUpgrade(after.upgradeChoices[0]!);
+    after.pickChestGift(after.chestReward!.choices[0]!);
+    expect(ownedLevels()).toBe(ownedBefore + 1);
     const resumed = useSessionStore.getState();
     expect(resumed.isPaused).toBe(false);
-    expect(resumed.upgradeFromChest).toBe(false);
+    expect(resumed.chestReward).toBeNull();
+  });
+
+  it("a better chest gives more picks and more gold", () => {
+    start();
+    const ownedBefore = ownedLevels();
+    useSessionStore
+      .getState()
+      .collectPickup(FloorPickupId.Chest, { minChestTier: "gold" });
+
+    const after = useSessionStore.getState();
+    expect(after.gold).toBe(200);
+    expect(after.chestReward?.tier).toBe("gold");
+    expect(after.chestReward?.picksLeft).toBe(5);
+
+    for (let pick = 1; pick <= 5; pick++) {
+      const reward = useSessionStore.getState().chestReward;
+      expect(reward?.picksLeft).toBe(6 - pick);
+      useSessionStore.getState().pickChestGift(reward!.choices[0]!);
+      expect(ownedLevels()).toBe(ownedBefore + pick);
+    }
+    expect(useSessionStore.getState().chestReward).toBeNull();
+    expect(useSessionStore.getState().isPaused).toBe(false);
   });
 
   it("Magnet passive raises the magnet stat that pickup range scales with", () => {

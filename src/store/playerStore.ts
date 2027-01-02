@@ -1,3 +1,4 @@
+import { addShake, SHAKE } from "../simulation/screenShake";
 import { create } from "zustand";
 import { CHARACTERS, INITIAL_PLAYER_STATS } from "../data/config/characters";
 // Default health comes from config (characters.ts: INITIAL_PLAYER_STATS / character.stats)
@@ -86,6 +87,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => ({
     const reducedDamage = Math.max(1, amount - effectiveStats.armor);
     const newHealth = Math.max(0, get().currentHealth - reducedDamage);
     set({ currentHealth: newHealth });
+    addShake(SHAKE.playerHit);
 
     if (newHealth === 0) {
       useSessionStore.getState().endGame();

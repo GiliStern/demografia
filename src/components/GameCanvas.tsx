@@ -8,6 +8,8 @@ import { WeaponViews } from "./weapons/WeaponViews";
 import { WaveManager } from "./WaveManager";
 import { BatchedEnemyRenderer } from "./BatchedEnemyRenderer";
 import { InfiniteBackground } from "./InfiniteBackground";
+import { DeathParticles } from "./DeathParticles";
+import { ChestOverlay } from "./screens/ChestOverlay";
 import { LevelUpOverlay } from "./screens/LevelUpOverlay";
 import { GameLoop } from "./GameLoop";
 import { XpOrbsManager } from "./XpOrbsManager";
@@ -15,6 +17,7 @@ import { FloorPickupsManager } from "./FloorPickupsManager";
 import { BatchedProjectileRenderer } from "./BatchedProjectileRenderer";
 import { MetersManager } from "./MetersManager";
 import { ObstaclesView } from "./ObstaclesView";
+import { HazardsView } from "./HazardsView";
 import { FloatingDamageNumbers } from "./FloatingDamageNumbers";
 import { VIEWPORT_CONFIG } from "../data/config/viewportConfig";
 
@@ -56,6 +59,7 @@ export const GameCanvas = ({ interactive }: GameCanvasProps) => {
           <directionalLight position={[10, 10, 5]} intensity={1} />
 
           <InfiniteBackground />
+          <HazardsView />
           <ObstaclesView />
           <Player />
           <WeaponViews />
@@ -66,10 +70,12 @@ export const GameCanvas = ({ interactive }: GameCanvasProps) => {
           <BatchedProjectileRenderer />
           <BatchedEnemyRenderer />
           <MetersManager />
+          <DeathParticles />
           <FloatingDamageNumbers />
         </Suspense>
       </Canvas>
       <LevelUpOverlay />
+      <ChestOverlay />
     </CanvasContainer>
   );
 };

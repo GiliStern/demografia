@@ -26,6 +26,9 @@ import applauseSfx from "./sfx/applause.wav";
 
 import catSprite from "./sprites/cat.png";
 import crowSprite from "./sprites/crow.png";
+import iranSprite from "./sprites/iran.png";
+import lightRailSprite from "./sprites/light_rail.png";
+import protesterSprite from "./sprites/protester.png";
 import chairSprite from "./sprites/chair.png";
 import crowbarSprite from "./sprites/crowbar.png";
 import chickenSprite from "./sprites/chicken.png";
@@ -52,6 +55,8 @@ import haminSprite from "./sprites/passive-items/hamin.png";
 import magnetSprite from "./sprites/passive-items/magnet.png";
 import massiveWadSprite from "./sprites/passive-items/massive_wad_of_cash.png";
 import chestSprite from "./sprites/passive-items/chest.png";
+import shofarSprite from "./sprites/passive-items/shofar.png";
+import redLightSprite from "./sprites/passive-items/red_light.png";
 
 // Passive item sprites
 import candlesSprite from "./sprites/passive-items/candles.png";
@@ -112,6 +117,9 @@ export const sfx = {
 export const sprites = {
   cat: catSprite,
   crow: crowSprite,
+  iran: iranSprite,
+  lightRail: lightRailSprite,
+  protester: protesterSprite,
   chair: chairSprite,
   chicken: chickenSprite,
   hipster: hipsterSprite,
@@ -140,7 +148,9 @@ export type FloorPickupSpriteKey =
   | "massive_wad_of_cash"
   | "hamin"
   | "magnet"
-  | "chest";
+  | "chest"
+  | "shofar"
+  | "red_light";
 
 /** Sprites for floor pickups dropped by meters */
 export const floorPickupSprites: Record<FloorPickupSpriteKey, string> = {
@@ -150,6 +160,8 @@ export const floorPickupSprites: Record<FloorPickupSpriteKey, string> = {
   hamin: haminSprite,
   magnet: magnetSprite,
   chest: chestSprite,
+  shofar: shofarSprite,
+  red_light: redLightSprite,
 };
 
 export const passiveSprites: Record<PassiveId, string> = {

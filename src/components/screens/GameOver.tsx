@@ -3,7 +3,11 @@ import { useSessionStore } from "@/store/sessionStore";
 import { useProgressStore } from "@/store/progressStore";
 import { UI_STRINGS } from "@/data/config/ui";
 import { formatTime } from "@/utils/format/time";
+import { useState } from "react";
+import { WaveId } from "@/data/config/waves";
 import { Button } from "../ui/Button";
+import { LeaderboardTable } from "../ui/LeaderboardTable";
+import { ScoreSubmitForm } from "../ui/ScoreSubmitForm";
 import { Panel, Title } from "../ui/Panel";
 import { Screen } from "../ui/Screen";
 
@@ -73,6 +77,8 @@ export const GameOver = () => {
   const startGame = useSessionStore((state) => state.startGame);
   const resetToMainMenu = useSessionStore((state) => state.resetToMainMenu);
   const highScores = useProgressStore((state) => state.highScores);
+  const level = useSessionStore((state) => state.level);
+  const [sentCount, setSentCount] = useState(0);
 
   return (
     <Screen overlay focusKey="game-over">
@@ -96,16 +102,6 @@ export const GameOver = () => {
           <Value>{gold}</Value>
         </Table>
 
-        {highScores.length > 0 && (
-          <Table>
-            <TableHeading>{UI_STRINGS.game_over.highscore_table}</TableHeading>
-            {highScores.map((entry, index) => (
-              // Scores have no id and may repeat, so the rank is the key.
-              <Row key={index} rank={index + 1} entry={entry} />
-            ))}
-          </Table>
-        )}
-
         <Buttons>
           <Button
             tone="primary"
@@ -118,6 +114,29 @@ export const GameOver = () => {
             {UI_STRINGS.common.main_menu}
           </Button>
         </Buttons>
+
+        <ScoreSubmitForm
+          run={{
+            characterId,
+            stage: WaveId.TelAviv,
+            timeSeconds: runTimer,
+            kills: killCount,
+            level,
+            won: gameWon,
+          }}
+          onSent={() => setSentCount((count) => count + 1)}
+        />
+        <LeaderboardTable refreshKey={sentCount} />
+
+        {highScores.length > 0 && (
+          <Table>
+            <TableHeading>{UI_STRINGS.game_over.highscore_table}</TableHeading>
+            {highScores.map((entry, index) => (
+              // Scores have no id and may repeat, so the rank is the key.
+              <Row key={index} rank={index + 1} entry={entry} />
+            ))}
+          </Table>
+        )}
       </Layout>
     </Screen>
   );

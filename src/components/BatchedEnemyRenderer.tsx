@@ -6,6 +6,10 @@ import { generatePrefixedId } from "@/utils/common/idGenerator";
 import { getPlayerPositionSnapshot } from "@/store/gameStoreAccess";
 import { getEnemyManager } from "@/simulation/enemyManager";
 import { getGameplayContext } from "@/simulation/gameplayContext";
+import { getBossSystem } from "@/simulation/bossSystem";
+import { BOSS_CHEST_TIER } from "@/data/config/chests";
+import { getParticleManager, PARTICLES } from "@/simulation/particleManager";
+import { addShake, SHAKE } from "@/simulation/screenShake";
 import { getXpOrbManager } from "@/simulation/xpOrbManager";
 import { buildEnemyDeathRewards } from "@/utils/entities/enemyLifecycle";
 import { useBatchedInstancing } from "@/hooks/rendering/useBatchedInstancing";
@@ -64,11 +68,25 @@ export const BatchedEnemyRenderer = () => {
         if (rewards.killIncrement > 0) {
           addKill();
         }
-        if (ev.isMiniboss) {
+        if (ev.isBoss) {
+          // Beating the final boss wins the stage.
+          if (getBossSystem().handleDeath(ev.id)?.isFinal) {
+            useSessionStore.getState().endGame({ won: true });
+            break;
+          }
+        }
+        const isBig = ev.isMiniboss || ev.isBoss;
+        getParticleManager().burst(
+          ev.position,
+          isBig ? PARTICLES.bigDeath : PARTICLES.death,
+        );
+        if (isBig) addShake(SHAKE.bigDeath);
+        if (isBig) {
           useGameStore.getState().addFloorPickup({
             id: generatePrefixedId("pickup"),
             position: { ...ev.position },
             pickupId: FloorPickupId.Chest,
+            ...(ev.isBoss && { payload: { minChestTier: BOSS_CHEST_TIER } }),
           });
         }
       }

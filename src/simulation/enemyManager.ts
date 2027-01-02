@@ -21,6 +21,8 @@ const DEATH_ANIMATION_DURATION = 0.35;
 export interface EnemyPosition {
   x: number;
   y: number;
+  /** Extra body radius beyond the default, set only for big enemies (bosses). */
+  r?: number;
 }
 
 export interface EnemyRuntimeState {
@@ -50,12 +52,18 @@ export interface EnemyRuntimeState {
    */
   flightVelocity: { x: number; y: number } | null;
   flightRemaining: number;
+  /** A stage boss: never culled, walks over scenery, drops a chest. */
+  isBoss: boolean;
+  /** Body radius for weapon hits and contact damage. */
+  hitRadius: number;
 }
 
 export interface EnemySpawnOptions {
   isMiniboss?: boolean;
   /** Fly in a straight line for `lifetime` seconds, then leave. */
   flight?: { velocity: { x: number; y: number }; lifetime: number };
+  /** Spawn as a stage boss with this body radius. */
+  boss?: { hitRadius: number };
 }
 
 export interface EnemyDeathEvent {
@@ -64,6 +72,7 @@ export interface EnemyDeathEvent {
   position: EnemyPosition;
   xpDrop: number;
   isMiniboss: boolean;
+  isBoss: boolean;
   /** True when removed for being beyond cull distance (no rewards) */
   wasCulled?: boolean;
 }
@@ -84,6 +93,8 @@ export interface EnemyTickContext {
     toward: EnemyPosition,
     step: number,
   ) => void;
+  /** While true the enemies stand still and hurt nobody; a boss ignores it. */
+  isFrozen?: () => boolean;
 }
 
 export interface EnemyManager {
@@ -190,6 +201,8 @@ export function createEnemyManager(): EnemyManager {
           ? { ...options.flight.velocity }
           : null,
         flightRemaining: options?.flight?.lifetime ?? 0,
+        isBoss: options?.boss !== undefined,
+        hitRadius: options?.boss?.hitRadius ?? CONTACT_RADIUS,
       });
     },
 
@@ -267,7 +280,12 @@ export function createEnemyManager(): EnemyManager {
       for (const [id, e] of roster) {
         // Dying enemies are still drawn but can no longer be targeted or hit.
         if (e.hp <= 0) continue;
-        map.set(id, { ...e.position });
+        map.set(
+          id,
+          e.hitRadius > CONTACT_RADIUS
+            ? { ...e.position, r: e.hitRadius - CONTACT_RADIUS }
+            : { ...e.position },
+        );
       }
       return map as ReadonlyMap<string, EnemyPosition>;
     },
@@ -294,6 +312,7 @@ export function createEnemyManager(): EnemyManager {
       const playerPos = getPlayerPosition();
       const viewportBounds = getViewportBounds();
       const cullDistance = getCullDistance();
+      const isFrozen = ctx.isFrozen?.() ?? false;
 
       const deathEvents: EnemyDeathEvent[] = [];
       const toRemove: string[] = [];
@@ -312,6 +331,7 @@ export function createEnemyManager(): EnemyManager {
               position: { ...enemy.position },
               xpDrop: enemy.xpDrop,
               isMiniboss: enemy.isMiniboss,
+              isBoss: enemy.isBoss,
             });
             toRemove.push(enemy.id);
           }
@@ -321,6 +341,16 @@ export function createEnemyManager(): EnemyManager {
         if (enemy.hp <= 0) {
           enemy.deathAnimationRemaining = DEATH_ANIMATION_DURATION;
           enemy.flashTimer = DEATH_ANIMATION_DURATION;
+          continue;
+        }
+
+        if (isFrozen && !enemy.isBoss) {
+          // Held in place: a hit still pushes it back and flashes it.
+          enemy.position.x += enemy.knockbackVelocity.x * delta;
+          enemy.position.y += enemy.knockbackVelocity.y * delta;
+          enemy.knockbackVelocity.x *= KNOCKBACK_DAMPING;
+          enemy.knockbackVelocity.y *= KNOCKBACK_DAMPING;
+          enemy.flashTimer = Math.max(0, enemy.flashTimer - delta);
           continue;
         }
 
@@ -348,8 +378,8 @@ export function createEnemyManager(): EnemyManager {
         enemy.knockbackVelocity.x *= KNOCKBACK_DAMPING;
         enemy.knockbackVelocity.y *= KNOCKBACK_DAMPING;
 
-        // Flyers pass over the scenery.
-        if (!flight) {
+        // Flyers pass over the scenery, and a boss ploughs through it.
+        if (!flight && !enemy.isBoss) {
           ctx.resolveObstacles?.(
             enemy.position,
             playerPos,
@@ -366,7 +396,7 @@ export function createEnemyManager(): EnemyManager {
         );
 
         const distToPlayer = distance(enemy.position, playerPos);
-        if (distToPlayer < CONTACT_RADIUS) {
+        if (distToPlayer < enemy.hitRadius) {
           reportContactDamage(enemy.contactDamage);
         }
 
@@ -380,11 +410,12 @@ export function createEnemyManager(): EnemyManager {
               position: { ...enemy.position },
               xpDrop: enemy.xpDrop,
               isMiniboss: false,
+              isBoss: false,
               wasCulled: true,
             });
             toRemove.push(enemy.id);
           }
-        } else if (viewportBounds && !enemy.isMiniboss) {
+        } else if (viewportBounds && !enemy.isMiniboss && !enemy.isBoss) {
           // A miniboss is never dropped for being far away: it keeps coming.
           if (distToPlayer > cullDistance) {
             deathEvents.push({
@@ -393,6 +424,7 @@ export function createEnemyManager(): EnemyManager {
               position: { ...enemy.position },
               xpDrop: enemy.xpDrop,
               isMiniboss: false,
+              isBoss: false,
               wasCulled: true,
             });
             toRemove.push(enemy.id);

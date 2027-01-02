@@ -13,6 +13,7 @@ import { Screen } from "../ui/Screen";
 interface MainMenuProps {
   onPlay: () => void;
   onOpenShop: () => void;
+  onOpenLeaderboard: () => void;
 }
 
 const Banner = styled.img`
@@ -94,7 +95,11 @@ const SoundToggles = () => {
 };
 
 /** The title screen, and the pause menu when a run is paused. */
-export const MainMenu = ({ onPlay, onOpenShop }: MainMenuProps) => {
+export const MainMenu = ({
+  onPlay,
+  onOpenShop,
+  onOpenLeaderboard,
+}: MainMenuProps) => {
   const resumeGame = useSessionStore((state) => state.resumeGame);
   const resetToMainMenu = useSessionStore((state) => state.resetToMainMenu);
   const isPaused = useSessionStore(
@@ -129,6 +134,9 @@ export const MainMenu = ({ onPlay, onOpenShop }: MainMenuProps) => {
           {UI_STRINGS.menu.play}
         </Button>
         <Button onClick={onOpenShop}>{UI_STRINGS.menu.meta_shop}</Button>
+        <Button onClick={onOpenLeaderboard}>
+          {UI_STRINGS.leaderboard.menu_button}
+        </Button>
       </Column>
       <SoundToggles />
       <Version>

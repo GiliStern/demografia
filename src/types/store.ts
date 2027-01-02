@@ -19,6 +19,8 @@ export enum PauseReason {
   None = "none",
   Manual = "manual",
   LevelUp = "level_up",
+  /** A chest is being opened. */
+  Chest = "chest",
 }
 
 export interface GameState {
@@ -91,7 +93,13 @@ export interface FloorPickupInstance {
   id: string;
   position: { x: number; y: number };
   pickupId: FloorPickupId;
-  payload?: { goldAmount?: number };
+  payload?: FloorPickupPayload;
+}
+
+export interface FloorPickupPayload {
+  goldAmount?: number;
+  /** The least a chest can be; its real tier is rolled when it is opened. */
+  minChestTier?: "wood" | "silver" | "gold";
 }
 
 export interface FloorPickupsStore {

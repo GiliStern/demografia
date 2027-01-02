@@ -21,7 +21,8 @@ export const METER_DROP_TABLE: MeterDropEntry[] = [
   },
   { pickupId: FloorPickupId.Hamin, weight: 12, minPlayerLevel: 0 },
   { pickupId: FloorPickupId.Magnet, weight: 40, minPlayerLevel: 0 },
-  // Later: Genocide, Recess, Blowtorch, KeyChallah
+  { pickupId: FloorPickupId.RedLight, weight: 6, minPlayerLevel: 2 },
+  { pickupId: FloorPickupId.Shofar, weight: 3, minPlayerLevel: 4 },
 ];
 
 /**

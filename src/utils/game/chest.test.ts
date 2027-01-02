@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ItemKind, PassiveId, WeaponId, type UpgradeOption } from "@/types";
-import { pickChestChoices } from "./chest";
+import { pickChestChoices, rollChestTier } from "./chest";
 
 const levelUp: UpgradeOption = {
   kind: ItemKind.Weapon,
@@ -32,5 +32,23 @@ describe("pickChestChoices", () => {
 
   it("offers nothing when there is nothing to upgrade", () => {
     expect(pickChestChoices([])).toEqual([]);
+  });
+});
+
+describe("rollChestTier", () => {
+  it("is mostly wood, sometimes silver and rarely gold at Luck 1", () => {
+    expect(rollChestTier(1, "wood", () => 0.01)).toBe("gold");
+    expect(rollChestTier(1, "wood", () => 0.1)).toBe("silver");
+    expect(rollChestTier(1, "wood", () => 0.5)).toBe("wood");
+  });
+
+  it("Luck widens the better tiers", () => {
+    expect(rollChestTier(2, "wood", () => 0.09)).toBe("gold");
+    expect(rollChestTier(2, "wood", () => 0.45)).toBe("silver");
+  });
+
+  it("never rolls under the minimum", () => {
+    expect(rollChestTier(1, "silver", () => 0.99)).toBe("silver");
+    expect(rollChestTier(1, "silver", () => 0.01)).toBe("gold");
   });
 });

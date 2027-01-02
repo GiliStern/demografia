@@ -61,6 +61,7 @@ export {
 export type {
   CoreGameState,
   FloorPickupInstance,
+  FloorPickupPayload,
   FloorPickupsStore,
   GameSlice,
   GameState,

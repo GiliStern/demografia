@@ -1,4 +1,5 @@
-import { pickChestChoices } from "@/utils/game/chest";
+import { pickChestChoices, rollChestTier } from "@/utils/game/chest";
+import { CHEST_TIERS, type ChestTier } from "@/data/config/chests";
 import { create } from "zustand";
 import { getCharacter } from "../data/config/charactersNormalized";
 import { FLOOR_PICKUPS } from "../data/config/floorPickups";
@@ -6,14 +7,27 @@ import {
   CharacterId,
   PauseReason,
   type UpgradeOption,
+  type FloorPickupPayload,
   FloorPickupId,
   ItemKind,
 } from "../types";
 import { useGameStore } from "./gameStore";
 import { usePlayerStore } from "./playerStore";
 import { useWeaponsStore } from "./weaponsStore";
-import { resolveLevelProgression, buildUpgradeChoices } from "./gameStore";
-import { resetEnemyManager } from "../simulation/enemyManager";
+import {
+  resolveLevelProgression,
+  buildUpgradeChoices,
+  canBanish,
+  getBanishKey,
+} from "./gameStore";
+import { LEVEL_UP_ACTIONS } from "../data/config/levelUpActions";
+import { getEnemyManager, resetEnemyManager } from "../simulation/enemyManager";
+import { blowShofar, PICKUP_EFFECTS } from "../simulation/pickupEffects";
+import { addShake, resetShake, SHAKE } from "../simulation/screenShake";
+import { getParticleManager } from "../simulation/particleManager";
+import { getBossSystem } from "../simulation/bossSystem";
+import { getHazardManager } from "../simulation/hazardManager";
+import { useBossStore } from "./bossStore";
 import { resetMeterManager } from "../simulation/meterManager";
 import { resetGameplayContext } from "../simulation/gameplayContext";
 import { resetXpOrbManager } from "../simulation/xpOrbManager";
@@ -25,6 +39,17 @@ import { useSettingsStore } from "./settingsStore";
 import { useProgressStore } from "./progressStore";
 
 const MAGNET_PULSE_DURATION = 3;
+
+/** The chest on screen: its gold is already given, its gifts are picked. */
+export interface ChestReward {
+  tier: ChestTier;
+  gold: number;
+  /** How many gifts the chest holds, and how many are still to pick. */
+  picksTotal: number;
+  picksLeft: number;
+  /** What the next gift is picked from; empty when nothing is left to give. */
+  choices: UpgradeOption[];
+}
 
 export interface SessionState {
   isRunning: boolean;
@@ -44,10 +69,18 @@ export interface SessionState {
   killCount: number;
   selectedCharacterId: CharacterId;
   upgradeChoices: UpgradeOption[];
-  /** True while the upgrade screen was opened by a chest, not a level-up. */
-  upgradeFromChest: boolean;
+  /** The chest being opened; null when none is. */
+  chestReward: ChestReward | null;
+  /** Level-up actions left for this run. */
+  rerollsLeft: number;
+  skipsLeft: number;
+  banishesLeft: number;
+  /** Items removed from this run's level-up offers (see getBanishKey). */
+  banished: string[];
   /** When runTimer exceeds this, magnet pulse ends. 0 = no pulse. */
   magnetPulseEndTime: number;
+  /** While runTimer is below this, the enemies are frozen. 0 = not frozen. */
+  freezeEndTime: number;
 }
 
 const INITIAL_SESSION_STATE: SessionState = {
@@ -67,8 +100,13 @@ const INITIAL_SESSION_STATE: SessionState = {
   killCount: 0,
   selectedCharacterId: CharacterId.Srulik,
   upgradeChoices: [],
-  upgradeFromChest: false,
+  chestReward: null,
+  rerollsLeft: LEVEL_UP_ACTIONS.rerolls,
+  skipsLeft: LEVEL_UP_ACTIONS.skips,
+  banishesLeft: LEVEL_UP_ACTIONS.banishes,
+  banished: [],
   magnetPulseEndTime: 0,
+  freezeEndTime: 0,
 };
 
 export interface SessionActions {
@@ -84,14 +122,30 @@ export interface SessionActions {
   addGold: (amount: number) => void;
   levelUp: () => void;
   applyUpgrade: (choice: UpgradeOption) => void;
+  /** Draws a fresh set of level-up choices. */
+  rerollUpgrades: () => void;
+  /** Takes nothing from this level-up. */
+  skipUpgrade: () => void;
+  /** Removes an item from this run's offers and draws again. */
+  banishUpgrade: (choice: UpgradeOption) => void;
   resumeFromLevelUp: () => void;
-  collectPickup: (
-    pickupId: FloorPickupId,
-    payload?: { goldAmount?: number },
-  ) => void;
+  /** Takes one of the chest's offered gifts; the last one closes the chest. */
+  pickChestGift: (choice: UpgradeOption) => void;
+  /** Closes the chest screen and returns to the game. */
+  closeChest: () => void;
+  collectPickup: (pickupId: FloorPickupId, payload?: FloorPickupPayload) => void;
 }
 
 export type SessionStore = SessionState & SessionActions;
+
+const drawChoices = (banished: readonly string[]) =>
+  buildUpgradeChoices(useWeaponsStore.getState(), banished);
+
+const sameChoices = (a: UpgradeOption[], b: UpgradeOption[]) =>
+  a.length === b.length &&
+  a.every((choice) =>
+    b.some((other) => getBanishKey(other) === getBanishKey(choice)),
+  );
 
 export const useSessionStore = create<SessionStore>()((set, get) => ({
   ...INITIAL_SESSION_STATE,
@@ -106,11 +160,16 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     weaponsStore.resetWeapons([character.startingWeaponId]);
     weaponsStore.addPassive(character.passiveId);
     resetEnemyManager();
+    getBossSystem().clear();
+    getHazardManager().clear();
+    useBossStore.getState().setBoss(null, 0);
     resetMeterManager();
     resetGameplayContext();
     resetXpOrbManager();
     resetFloatingDamageManager();
     resetWeaponManager();
+    resetShake();
+    getParticleManager().clear();
     gameStore.clearProjectiles();
     gameStore.resetFloorPickups();
 
@@ -129,11 +188,16 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     stopMusic();
     const gameStore = useGameStore.getState();
     resetEnemyManager();
+    getBossSystem().clear();
+    getHazardManager().clear();
+    useBossStore.getState().setBoss(null, 0);
     resetMeterManager();
     resetGameplayContext();
     resetXpOrbManager();
     resetFloatingDamageManager();
     resetWeaponManager();
+    resetShake();
+    getParticleManager().clear();
     gameStore.clearProjectiles();
     gameStore.resetFloorPickups();
     set({
@@ -216,8 +280,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
       return;
     }
 
-    const weaponsState = useWeaponsStore.getState();
-    const upgradeChoices = buildUpgradeChoices(weaponsState);
+    const upgradeChoices = drawChoices(state.banished);
     if (upgradeChoices.length === 0) {
       set({
         level: progression.level,
@@ -241,8 +304,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
 
   levelUp: () => {
     const state = get();
-    const weaponsState = useWeaponsStore.getState();
-    const upgradeChoices = buildUpgradeChoices(weaponsState);
+    const upgradeChoices = drawChoices(state.banished);
     const nextLevelXp = Math.floor(state.nextLevelXp * 1.2);
 
     if (upgradeChoices.length === 0) {
@@ -269,47 +331,83 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
   addGold: (amount) => set((state) => ({ gold: state.gold + amount })),
 
   applyUpgrade: (choice) => {
-    const weaponsStore = useWeaponsStore.getState();
+    grantUpgrade(choice);
+    advanceLevelUp();
+  },
 
-    if (choice.kind === ItemKind.Weapon) {
-      const { weaponId, isNew, evolvesFrom } = choice;
-      if (evolvesFrom) {
-        weaponsStore.evolveWeapon(evolvesFrom, weaponId);
-      } else if (isNew) {
-        weaponsStore.addWeapon(weaponId);
-      } else {
-        weaponsStore.levelUpWeapon(weaponId);
-      }
-    }
-
-    if (choice.kind === ItemKind.Passive) {
-      const { passiveId, isNew } = choice;
-      if (isNew) {
-        weaponsStore.addPassive(passiveId);
-      } else {
-        weaponsStore.levelUpPassive(passiveId);
-      }
-    }
-
-    const nextState = get();
-    if (nextState.pendingLevelUps > 0) {
-      const upgradeChoices = buildUpgradeChoices(useWeaponsStore.getState());
-      if (upgradeChoices.length === 0) {
-        get().resumeFromLevelUp();
-        return;
-      }
-
-      set({
-        pendingLevelUps: nextState.pendingLevelUps - 1,
-        isPaused: true,
-        pauseReason: PauseReason.LevelUp,
-        upgradeChoices,
-        upgradeFromChest: false,
-      });
+  pickChestGift: (choice) => {
+    const reward = get().chestReward;
+    if (!reward || reward.picksLeft <= 0 || !reward.choices.includes(choice)) {
       return;
     }
+    grantUpgrade(choice);
+    const picksLeft = reward.picksLeft - 1;
+    const choices = picksLeft > 0 ? drawChestChoices(get().banished) : [];
+    if (choices.length === 0) {
+      get().closeChest();
+      return;
+    }
+    set({ chestReward: { ...reward, picksLeft, choices } });
+  },
 
-    get().resumeFromLevelUp();
+  closeChest: () => {
+    if (get().pauseReason !== PauseReason.Chest) return;
+    set({
+      isPaused: false,
+      pauseReason: PauseReason.None,
+      chestReward: null,
+    });
+  },
+
+  rerollUpgrades: () => {
+    const state = get();
+    if (
+      state.pauseReason !== PauseReason.LevelUp ||
+      state.rerollsLeft <= 0
+    ) {
+      return;
+    }
+    // A few tries, so a reroll does not come back as the same three.
+    let upgradeChoices = drawChoices(state.banished);
+    for (
+      let attempt = 0;
+      attempt < 5 && sameChoices(upgradeChoices, state.upgradeChoices);
+      attempt++
+    ) {
+      upgradeChoices = drawChoices(state.banished);
+    }
+    set({ upgradeChoices, rerollsLeft: state.rerollsLeft - 1 });
+  },
+
+  skipUpgrade: () => {
+    const state = get();
+    if (
+      state.pauseReason !== PauseReason.LevelUp ||
+      state.skipsLeft <= 0
+    ) {
+      return;
+    }
+    set({ skipsLeft: state.skipsLeft - 1 });
+    advanceLevelUp();
+  },
+
+  banishUpgrade: (choice) => {
+    const state = get();
+    if (
+      state.pauseReason !== PauseReason.LevelUp ||
+      state.banishesLeft <= 0 ||
+      !canBanish(choice)
+    ) {
+      return;
+    }
+    const banished = [...state.banished, getBanishKey(choice)];
+    const upgradeChoices = drawChoices(banished);
+    set({ banished, banishesLeft: state.banishesLeft - 1 });
+    if (upgradeChoices.length === 0) {
+      advanceLevelUp();
+      return;
+    }
+    set({ upgradeChoices });
   },
 
   resumeFromLevelUp: () =>
@@ -318,14 +416,23 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
       pauseReason: PauseReason.None,
       pendingLevelUps: 0,
       upgradeChoices: [],
-      upgradeFromChest: false,
     }),
 
   collectPickup: (pickupId, payload) => {
     const pickup = FLOOR_PICKUPS[pickupId];
     if (!pickup) return;
 
-    const goldAmount = payload?.goldAmount ?? pickup.goldAmount ?? 0;
+    const chestTier =
+      pickupId === FloorPickupId.Chest
+        ? rollChestTier(
+            usePlayerStore.getState().getEffectivePlayerStats().luck,
+            payload?.minChestTier,
+          )
+        : null;
+    const goldBefore = get().gold;
+    const goldAmount = chestTier
+      ? CHEST_TIERS[chestTier].gold
+      : (payload?.goldAmount ?? pickup.goldAmount ?? 0);
     if (goldAmount > 0) {
       const { greed } = usePlayerStore.getState().getEffectivePlayerStats();
       const total = goldAmount * greed + get().goldRemainder;
@@ -339,20 +446,34 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
       usePlayerStore.getState().heal(pickup.healAmount);
     }
 
-    if (pickupId === FloorPickupId.Chest) {
-      // A free upgrade; an evolution if one is ready. With nothing left to
-      // upgrade the chest is just its gold.
-      const upgradeChoices = pickChestChoices(
-        buildUpgradeChoices(useWeaponsStore.getState()),
+    if (chestTier) {
+      // One pick per gift. With nothing left to upgrade it is just the gold.
+      const choices = drawChestChoices(get().banished);
+      const picks = choices.length > 0 ? CHEST_TIERS[chestTier].rewards : 0;
+      set({
+        isPaused: true,
+        pauseReason: PauseReason.Chest,
+        chestReward: {
+          tier: chestTier,
+          gold: get().gold - goldBefore,
+          picksTotal: picks,
+          picksLeft: picks,
+          choices,
+        },
+      });
+    }
+
+    if (pickupId === FloorPickupId.Shofar) {
+      addShake(SHAKE.shofar);
+      blowShofar(
+        getEnemyManager(),
+        usePlayerStore.getState().playerPosition,
+        useGameStore.getState().viewportBounds,
       );
-      if (upgradeChoices.length > 0) {
-        set({
-          isPaused: true,
-          pauseReason: PauseReason.LevelUp,
-          upgradeChoices,
-          upgradeFromChest: true,
-        });
-      }
+    }
+
+    if (pickupId === FloorPickupId.RedLight) {
+      set({ freezeEndTime: get().runTimer + PICKUP_EFFECTS.freezeSeconds });
     }
 
     if (pickupId === FloorPickupId.Magnet) {
@@ -360,3 +481,50 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     }
   },
 }));
+
+/** Opens the next queued level-up, or returns to the game. */
+function advanceLevelUp() {
+  const state = useSessionStore.getState();
+  if (state.pendingLevelUps > 0) {
+    const upgradeChoices = drawChoices(state.banished);
+    if (upgradeChoices.length > 0) {
+      useSessionStore.setState({
+        pendingLevelUps: state.pendingLevelUps - 1,
+        isPaused: true,
+        pauseReason: PauseReason.LevelUp,
+        upgradeChoices,
+      });
+      return;
+    }
+  }
+  state.resumeFromLevelUp();
+}
+
+/** Gives the player what an upgrade choice stands for. */
+function grantUpgrade(choice: UpgradeOption) {
+  const weaponsStore = useWeaponsStore.getState();
+
+  if (choice.kind === ItemKind.Weapon) {
+    const { weaponId, isNew, evolvesFrom } = choice;
+    if (evolvesFrom) {
+      weaponsStore.evolveWeapon(evolvesFrom, weaponId);
+    } else if (isNew) {
+      weaponsStore.addWeapon(weaponId);
+    } else {
+      weaponsStore.levelUpWeapon(weaponId);
+    }
+    return;
+  }
+
+  const { passiveId, isNew } = choice;
+  if (isNew) {
+    weaponsStore.addPassive(passiveId);
+  } else {
+    weaponsStore.levelUpPassive(passiveId);
+  }
+}
+
+/** What a chest offers next: only the evolutions when one is ready. */
+function drawChestChoices(banished: readonly string[]) {
+  return pickChestChoices(drawChoices(banished));
+}
