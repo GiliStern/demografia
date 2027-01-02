@@ -193,3 +193,12 @@ bash tools/comfy/char-sheet.sh <שם> <מאסטר בתוך art-drafts> "<תיא�
 - קנה המידה במשחק נקבע לפי גובה הדמות המצוירת ולא לפי הפריים: היפסטר 2.6, קורקינט 3.3 (הגלגלים תופסים חלק מהגובה).
 - **עדכון:** רוכב הקורקינט שונה לחולצה לבנה ובלי כובע, כדי שלא יתבלבל עם נהוראי כשחקן. עריכת Klein אחת ("Change two things about the rider… remove his baseball cap… change his black t-shirt to a plain white t-shirt") שמרה על כל השאר. חולצה לבנה על רקע לבן שרדה את הסרת הרקע בזכות קו המתאר.
 - במקום `fill-holes.py` ואז ניקוי, עדיף לעשות את זה בצעד אחד: למלא רק חורים סגורים של עד 60 פיקסלים ולהשאיר את הגדולים פתוחים.
+
+### חתול, תייר וטיקטוקרית
+
+- אותו תהליך כמו ההיפסטר: ספרייט ישן מוגדל כייחוס + תיאור מילולי → פריים שני ("Change only the leg pose…") → ציור מחדש מול `style-pitaking.png` → `post.mjs` → מילוי חורים קטנים בלבד.
+- **החלפת דמות שלמה** (התייר הפך מ"מדריך טיולים" בחאקי לתייר סיני): "Replace the character in the image with a different one, same cartoon style, same proportions…" על הציור הקיים שומר על הסגנון והגודל. לבוש תיירותי חד-משמעי: כובע שמש לבן, חולצת הוואי אדומה, מצלמה על רצועה, פאוץ'.
+- **תיקון פנים בלבד:** "Change only the face…: much lighter pale fair skin, a small button nose, small narrow dark eyes, clean-shaven" ואחריו רשימת "Everything else stays exactly the same". חובה להוסיף את אותם פרטי פנים גם לתיאור בשלב הציור מחדש, אחרת הם נסחפים חזרה.
+- Klein נוטה להוסיף שפם ואף אדום ל"middle-aged tourist"; צריך לכתוב במפורש "no moustache"/"clean-shaven".
+- חיה על ארבע: פריים ריצה עם "front legs stretched forward and back legs stretched backward". הפריים רחב מגבוה, אז קנה המידה נמוך (חתול 1.7).
+- קני מידה: חתול 1.7, תייר 2.6, טיקטוקרית 2.8 (מקל הסלפי תופס חלק מהגובה).
