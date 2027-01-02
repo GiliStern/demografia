@@ -110,6 +110,10 @@ function createDefaultGameplayContext(): GameplayContext {
         : 9999;
     },
     reportContactDamage: contactReporter,
+    isFrozen: () => {
+      const { runTimer, freezeEndTime } = useSessionStore.getState();
+      return runTimer < freezeEndTime;
+    },
     resolveObstacles: (position, toward, step) => {
       getObstacleField().resolve(position, WALKER_RADIUS, toward, step);
     },

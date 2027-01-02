@@ -93,6 +93,8 @@ export interface EnemyTickContext {
     toward: EnemyPosition,
     step: number,
   ) => void;
+  /** While true the enemies stand still and hurt nobody; a boss ignores it. */
+  isFrozen?: () => boolean;
 }
 
 export interface EnemyManager {
@@ -310,6 +312,7 @@ export function createEnemyManager(): EnemyManager {
       const playerPos = getPlayerPosition();
       const viewportBounds = getViewportBounds();
       const cullDistance = getCullDistance();
+      const isFrozen = ctx.isFrozen?.() ?? false;
 
       const deathEvents: EnemyDeathEvent[] = [];
       const toRemove: string[] = [];
@@ -338,6 +341,16 @@ export function createEnemyManager(): EnemyManager {
         if (enemy.hp <= 0) {
           enemy.deathAnimationRemaining = DEATH_ANIMATION_DURATION;
           enemy.flashTimer = DEATH_ANIMATION_DURATION;
+          continue;
+        }
+
+        if (isFrozen && !enemy.isBoss) {
+          // Held in place: a hit still pushes it back and flashes it.
+          enemy.position.x += enemy.knockbackVelocity.x * delta;
+          enemy.position.y += enemy.knockbackVelocity.y * delta;
+          enemy.knockbackVelocity.x *= KNOCKBACK_DAMPING;
+          enemy.knockbackVelocity.y *= KNOCKBACK_DAMPING;
+          enemy.flashTimer = Math.max(0, enemy.flashTimer - delta);
           continue;
         }
 

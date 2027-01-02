@@ -216,3 +216,22 @@ bash tools/comfy/char-sheet.sh <שם> <מאסטר בתוך art-drafts> "<תיא�
 - A second frame that changes only part of a machine (the excavator arm) mostly comes back unchanged. The missile's "stomp with fists up" frame worked.
 - A white object inside the sprite (the protester's sign) is removed with the background. It is an enclosed transparent region, so fill enclosed regions over ~400 px as well as the specks of 60 px or less; regions in between (gaps between limbs) stay transparent.
 - When the second walking frame comes back identical, the sheet uses the first frame again drawn 5 px higher, which reads as a marching bob.
+
+## Pickup icons without the ComfyUI post step (2027-01-02)
+
+The shofar and the red traffic light (`passive-items/shofar.png`,
+`red_light.png`) came straight from `comfy-gen.mjs` (Z-Image Turbo, 768x768,
+no LoRA) with a prompt that starts "16-bit pixel art game item icon, a single
+..." and asks for a "flat plain magenta background, no text, no shadow".
+One draft of three was usable for each.
+
+- For a single object on a flat colour the BiRefNet + SpriteKiln post step is
+  not needed. A few lines of PIL do it: shrink to 96x96 with `Image.BOX`, key
+  out everything close to the corner pixel's colour, quantize to 24 colours,
+  centre on the canvas and scale x2 with `NEAREST` (192 px icon).
+- The key leaves a magenta fringe on the outline. Repainting every remaining
+  pixel whose hue is 0.78-0.97 (saturation above 0.3) with the outline colour
+  removes it; nothing in a brown or grey object lives in that hue range.
+- Z-Image lights all three lamps whatever the prompt says about the yellow and
+  green ones being dark. Dimming by hue afterwards (hue 0.1-0.45: value x0.28,
+  saturation x0.7) gives a proper red light.

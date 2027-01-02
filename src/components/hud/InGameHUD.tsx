@@ -22,7 +22,7 @@ const Layer = styled.div`
     "xp xp xp"
     "items timer stats"
     "boss boss boss"
-    ". . ."
+    "status status status"
     "health health health";
   gap: calc(var(--px) * 3);
   padding: calc(var(--px) * 3);
@@ -127,6 +127,20 @@ const Boss = styled.div`
   gap: var(--px);
 `;
 
+/** Shown while the red light holds the enemies. */
+const Frozen = styled.div`
+  grid-area: status;
+  justify-self: center;
+  align-self: start;
+  padding: var(--px) calc(var(--px) * 3);
+  background: var(--c-red);
+  box-shadow: 0 0 0 var(--px) var(--c-ink);
+  color: var(--c-text);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1.2;
+`;
+
 const BossName = styled.span`
   color: var(--c-red-hi);
   font-size: var(--fs-md);
@@ -165,6 +179,9 @@ export const InGameHUD = () => {
   const passiveLevels = useWeaponsStore((state) => state.passiveLevels);
   const bossName = useBossStore((state) => state.name);
   const bossHp = useBossStore((state) => state.hpRatio);
+  const frozenSeconds = useSessionStore((state) =>
+    Math.max(0, Math.ceil(state.freezeEndTime - state.runTimer)),
+  );
 
   return (
     <Layer>
@@ -228,6 +245,12 @@ export const InGameHUD = () => {
           <BossName>{bossName}</BossName>
           <Meter tone="health" value={bossHp} height={18} />
         </Boss>
+      )}
+
+      {frozenSeconds > 0 && (
+        <Frozen>
+          {UI_STRINGS.hud.frozen} {frozenSeconds}
+        </Frozen>
       )}
 
       <Health>

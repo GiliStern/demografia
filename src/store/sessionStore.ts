@@ -19,7 +19,8 @@ import {
   getBanishKey,
 } from "./gameStore";
 import { LEVEL_UP_ACTIONS } from "../data/config/levelUpActions";
-import { resetEnemyManager } from "../simulation/enemyManager";
+import { getEnemyManager, resetEnemyManager } from "../simulation/enemyManager";
+import { blowShofar, PICKUP_EFFECTS } from "../simulation/pickupEffects";
 import { getBossSystem } from "../simulation/bossSystem";
 import { getHazardManager } from "../simulation/hazardManager";
 import { useBossStore } from "./bossStore";
@@ -63,6 +64,8 @@ export interface SessionState {
   banished: string[];
   /** When runTimer exceeds this, magnet pulse ends. 0 = no pulse. */
   magnetPulseEndTime: number;
+  /** While runTimer is below this, the enemies are frozen. 0 = not frozen. */
+  freezeEndTime: number;
 }
 
 const INITIAL_SESSION_STATE: SessionState = {
@@ -88,6 +91,7 @@ const INITIAL_SESSION_STATE: SessionState = {
   banishesLeft: LEVEL_UP_ACTIONS.banishes,
   banished: [],
   magnetPulseEndTime: 0,
+  freezeEndTime: 0,
 };
 
 export interface SessionActions {
@@ -425,6 +429,18 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
           upgradeFromChest: true,
         });
       }
+    }
+
+    if (pickupId === FloorPickupId.Shofar) {
+      blowShofar(
+        getEnemyManager(),
+        usePlayerStore.getState().playerPosition,
+        useGameStore.getState().viewportBounds,
+      );
+    }
+
+    if (pickupId === FloorPickupId.RedLight) {
+      set({ freezeEndTime: get().runTimer + PICKUP_EFFECTS.freezeSeconds });
     }
 
     if (pickupId === FloorPickupId.Magnet) {

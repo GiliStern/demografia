@@ -46,6 +46,7 @@ export const UI_STRINGS = {
     timer: "זמן",
     level: "רמה",
     gold: "מטבעות זהב",
+    frozen: "רמזור אדום",
   },
   level_up: {
     title: "עלית רמה!",
