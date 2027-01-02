@@ -1,98 +1,57 @@
-import { useRef, useCallback } from "react";
-import type { RapierRigidBody } from "@react-three/rapier";
-import { useFrame } from "@react-three/fiber";
+import { useRef } from "react";
+import type * as THREE from "three";
 import { usePlayerStore } from "@/store/playerStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { useFloorPickupsStore } from "@/store/gameStore";
-import type { FloorPickupId } from "@/types";
+import { usePauseAwareFrame } from "@/hooks/game/usePauseAwareFrame";
+import type { FloorPickupInstance } from "@/types";
 
 const PICKUP_RANGE = 2.5; // Distance at which pickup starts moving toward player
 const MAGNET_PULSE_RANGE = 9999; // Range when Magnet floor pickup is active
 const ATTRACTION_SPEED = 10; // Speed at which pickup moves toward player
 const COLLECT_DISTANCE = 0.3; // Distance at which pickup is collected
 
-export interface UseFloorPickupBehaviorParams {
-  id: string;
-  position: { x: number; y: number };
-  pickupId: FloorPickupId;
-  payload?: { goldAmount?: number };
-}
-
-export interface UseFloorPickupBehaviorReturn {
-  rigidBody: React.RefObject<RapierRigidBody | null>;
-}
-
 /**
- * Floor pickup behavior - attraction to player (same as XP orbs), collect when in range.
+ * Floor pickup behavior: drifts to the player once in range (like XP orbs),
+ * snaps back to where it dropped when out of range, and is collected on touch.
  */
-export function useFloorPickupBehavior({
-  id,
-  position,
-  pickupId,
-  payload,
-}: UseFloorPickupBehaviorParams): UseFloorPickupBehaviorReturn {
-  const rigidBody = useRef<RapierRigidBody>(null);
+export function useFloorPickupBehavior(instance: FloorPickupInstance) {
+  const groupRef = useRef<THREE.Group>(null);
   const collectedRef = useRef(false);
-  const basePositionRef = useRef({ x: position.x, y: position.y });
+  const positionRef = useRef({ ...instance.position });
 
-  // Player position and the run timer change every frame, so they are read
-  // inside useFrame rather than subscribed to (which would re-render per frame).
-  const isPaused = useSessionStore((state) => state.isPaused);
-  const isRunning = useSessionStore((state) => state.isRunning);
-  const collectPickup = useSessionStore((state) => state.collectPickup);
-  const removeFloorPickup = useFloorPickupsStore(
-    (state) => state.removeFloorPickup,
-  );
-
-  const collect = useCallback(() => {
+  usePauseAwareFrame((_state, delta) => {
     if (collectedRef.current) return;
-    collectedRef.current = true;
-    collectPickup(pickupId, payload);
-    removeFloorPickup(id);
-  }, [id, pickupId, payload, collectPickup, removeFloorPickup]);
 
-  useFrame((_state, delta) => {
-    if (!rigidBody.current || isPaused || !isRunning || collectedRef.current) {
-      return;
-    }
+    const player = usePlayerStore.getState();
+    const session = useSessionStore.getState();
+    const position = positionRef.current;
+    const dx = player.playerPosition.x - position.x;
+    const dy = player.playerPosition.y - position.y;
+    const distance = Math.hypot(dx, dy);
 
-    const playerPosition = usePlayerStore.getState().playerPosition;
-    const { runTimer, magnetPulseEndTime } = useSessionStore.getState();
-
-    const currentPos = rigidBody.current.translation();
-    const dx = playerPosition.x - currentPos.x;
-    const dy = playerPosition.y - currentPos.y;
-    const distanceToPlayer = Math.sqrt(dx * dx + dy * dy);
-
-    if (distanceToPlayer < COLLECT_DISTANCE) {
-      collect();
+    if (distance < COLLECT_DISTANCE) {
+      collectedRef.current = true;
+      session.collectPickup(instance.pickupId, instance.payload ?? undefined);
+      useFloorPickupsStore.getState().removeFloorPickup(instance.id);
       return;
     }
 
     const attractionRange =
-      runTimer < magnetPulseEndTime
+      session.runTimer < session.magnetPulseEndTime
         ? MAGNET_PULSE_RANGE
-        : PICKUP_RANGE *
-          usePlayerStore.getState().getEffectivePlayerStats().magnet;
+        : PICKUP_RANGE * player.getEffectivePlayerStats().magnet;
 
-    if (distanceToPlayer < attractionRange) {
-      const moveSpeed = ATTRACTION_SPEED * delta;
-      const normalizedDx = dx / distanceToPlayer;
-      const normalizedDy = dy / distanceToPlayer;
-
-      rigidBody.current.setNextKinematicTranslation({
-        x: currentPos.x + normalizedDx * moveSpeed,
-        y: currentPos.y + normalizedDy * moveSpeed,
-        z: 0,
-      });
+    if (distance < attractionRange) {
+      const step = Math.min(ATTRACTION_SPEED * delta, distance);
+      position.x += (dx / distance) * step;
+      position.y += (dy / distance) * step;
     } else {
-      rigidBody.current.setNextKinematicTranslation({
-        x: basePositionRef.current.x,
-        y: basePositionRef.current.y,
-        z: 0,
-      });
+      position.x = instance.position.x;
+      position.y = instance.position.y;
     }
+    groupRef.current?.position.set(position.x, position.y, 0);
   });
 
-  return { rigidBody };
+  return { groupRef };
 }

@@ -1,6 +1,5 @@
 import { Canvas } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
-import { Physics } from "@react-three/rapier";
 import { Suspense } from "react";
 import { styled } from "@linaria/react";
 
@@ -17,7 +16,6 @@ import { BatchedProjectileRenderer } from "./BatchedProjectileRenderer";
 import { MetersManager } from "./MetersManager";
 import { FloatingDamageNumbers } from "./FloatingDamageNumbers";
 import { VIEWPORT_CONFIG } from "../data/config/viewportConfig";
-import { useSessionStore } from "@/store/sessionStore";
 
 const CanvasContainer = styled.div`
   width: 100vw;
@@ -35,10 +33,6 @@ interface GameCanvasProps {
 }
 
 export const GameCanvas = ({ interactive }: GameCanvasProps) => {
-  const isPaused = useSessionStore((state) => state.isPaused);
-  const isRunning = useSessionStore((state) => state.isRunning);
-  const physicsPaused = !isRunning || isPaused;
-
   return (
     <CanvasContainer data-interactive={interactive}>
       <Canvas
@@ -61,14 +55,12 @@ export const GameCanvas = ({ interactive }: GameCanvasProps) => {
           <directionalLight position={[10, 10, 5]} intensity={1} />
 
           <InfiniteBackground />
-          <Physics gravity={[0, 0, 0]} paused={physicsPaused}>
-            <Player />
-            <WeaponViews />
-            <WaveManager />
-            <XpOrbsManager />
-            <FloorPickupsManager />
-          </Physics>
-          {/* Batched rendering outside physics - run projectiles first (damage), then enemies (movement + death), then meters */}
+          <Player />
+          <WeaponViews />
+          <WaveManager />
+          <XpOrbsManager />
+          <FloorPickupsManager />
+          {/* Order matters: projectiles first (damage), then enemies (movement + death), then meters */}
           <BatchedProjectileRenderer />
           <BatchedEnemyRenderer />
           <MetersManager />

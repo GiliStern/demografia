@@ -53,12 +53,6 @@ export {
   AnimationVariant,
 } from "./types/rendering";
 
-export type {
-  EnemyUserData,
-  PlayerUserData,
-  ProjectileUserData,
-  RigidBodyUserData,
-} from "./types/physics";
 
 export type {
   CoreGameState,

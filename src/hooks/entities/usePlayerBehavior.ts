@@ -1,142 +1,81 @@
-import { useRef, useState, useCallback, useMemo } from "react";
+import { useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
-import type {
-  RapierRigidBody,
-  IntersectionEnterPayload,
-  IntersectionExitPayload,
-} from "@react-three/rapier";
+import type * as THREE from "three";
 import { useGameStore } from "@/store/gameStore";
 import { usePlayerStore } from "@/store/playerStore";
-import { getEnemyManager } from "@/simulation/enemyManager";
 import { useSessionStore } from "@/store/sessionStore";
 import { useMovementInput } from "../controls/useMovementInput";
 import { useSpriteAnimation } from "../rendering/useSpriteAnimation";
-import { isEnemyUserData } from "@/utils/validation/userDataGuards";
 import {
+  getAimDirection,
   getAnimationState,
-  updatePlayerFrame,
-} from "@/utils/player/playerControls";
+  stepPlayerPosition,
+} from "@/utils/player/playerMovement";
 import { getViewportBounds } from "@/utils/rendering/viewportBounds";
 import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
-import {
-  AnimationCategory,
-  AnimationVariant,
-  type PlayerUserData,
-} from "@/types";
-import type { UsePlayerBehaviorReturn } from "@/types/hooks/entities";
+import { AnimationCategory, AnimationVariant } from "@/types";
+
+const CAMERA_Z = 10;
 
 /**
- * Custom hook for player behavior - handles movement, collision, damage, and animation
+ * Moves the player from the movement input, keeps the camera on them and
+ * picks the sprite frame. The position lives in the player store, so a new
+ * run starts wherever the store was reset to.
  */
-export function usePlayerBehavior(): UsePlayerBehaviorReturn {
-  const rigidBody = useRef<RapierRigidBody>(null);
+export function usePlayerBehavior() {
+  const groupRef = useRef<THREE.Group>(null);
   const controls = useMovementInput();
 
-  // Zustand selectors - only subscribe to values that affect render
-  const selectedCharacterId = useSessionStore(
-    (state) => state.selectedCharacterId,
-  );
-  const isRunning = useSessionStore((state) => state.isRunning);
-  const isPaused = useSessionStore((state) => state.isPaused);
-
-  // Local state
   const [isFacingLeft, setFacingLeft] = useState(false);
   const [isMoving, setIsMoving] = useState(false);
   const [isLookingUp, setIsLookingUp] = useState(false);
 
-  // Refs for damage tracking
-  const lastDamageTime = useRef(0);
-  const activeEnemyContacts = useRef<Map<string, number>>(new Map());
-
-  // Movement and viewport update
-  useFrame((state) => {
+  useFrame((state, delta) => {
     const playerStore = usePlayerStore.getState();
-    const gameStore = useGameStore.getState();
-    const effectivePlayerStats = playerStore.getEffectivePlayerStats();
+    const { isRunning, isPaused } = useSessionStore.getState();
+    let position = playerStore.playerPosition;
 
-    updatePlayerFrame({
-      rigidBody: rigidBody.current,
-      controls,
-      isRunning,
-      isPaused,
-      playerStats: effectivePlayerStats,
-      isFacingLeft,
-      setFacingLeft,
-      setIsMoving,
-      setIsLookingUp,
-      setPlayerDirection: playerStore.setPlayerDirection,
-      setPlayerPosition: playerStore.setPlayerPosition,
-      camera: state.camera,
-      activeEnemyContacts: activeEnemyContacts.current,
-      lastDamageTime,
-      takeDamage: playerStore.takeDamage,
-    });
+    if (isRunning && !isPaused) {
+      const input = controls.current;
+      const movingNow = input.x !== 0 || input.y !== 0;
+      if (movingNow !== isMoving) setIsMoving(movingNow);
+      if (input.y > 0 && !isLookingUp) setIsLookingUp(true);
+      if (input.y < 0 && isLookingUp) setIsLookingUp(false);
 
-    const contacts = activeEnemyContacts.current;
-    contacts.forEach((_, id) => {
-      if (!getEnemyManager().hasEnemy(id)) {
-        contacts.delete(id);
+      if (movingNow) {
+        const facingLeft = input.x < 0 || (input.x === 0 && isFacingLeft);
+        if (facingLeft !== isFacingLeft) setFacingLeft(facingLeft);
+        playerStore.setPlayerDirection(getAimDirection(input, facingLeft));
+
+        position = stepPlayerPosition(
+          position,
+          input,
+          playerStore.getEffectivePlayerStats().moveSpeed,
+          delta,
+        );
+        playerStore.setPlayerPosition(position);
       }
-    });
+    }
 
-    const viewportBounds = getViewportBounds(
-      state.camera,
-      VIEWPORT_CONFIG.CAMERA_ZOOM,
-      state.size,
-    );
-    gameStore.updateViewportBounds(viewportBounds);
+    groupRef.current?.position.set(position.x, position.y, 0);
+    state.camera.position.set(position.x, position.y, CAMERA_Z);
+
+    useGameStore
+      .getState()
+      .updateViewportBounds(
+        getViewportBounds(
+          state.camera,
+          VIEWPORT_CONFIG.CAMERA_ZOOM,
+          state.size,
+        ),
+      );
   });
 
-  // Determine current animation state
-  const currentAnimation = getAnimationState({
-    isMoving,
-    isLookingUp,
-  });
-
-  // Animation frame
   const frameIndex = useSpriteAnimation({
     category: AnimationCategory.Characters,
     variant: AnimationVariant.Default,
-    currentAnimation,
+    currentAnimation: getAnimationState({ isMoving, isLookingUp }),
   });
 
-  // Collision handler - track enemy contacts
-  const handleIntersection = useCallback(
-    (payload: IntersectionEnterPayload) => {
-      const userData = payload.other.rigidBodyObject?.userData;
-
-      if (!isEnemyUserData(userData)) return;
-      activeEnemyContacts.current.set(userData.id, userData.damage);
-    },
-    [],
-  );
-
-  // Collision exit handler - remove enemy from contacts
-  const handleIntersectionExit = useCallback(
-    (payload: IntersectionExitPayload) => {
-      const userData = payload.other.rigidBodyObject?.userData;
-
-      if (!isEnemyUserData(userData)) return;
-      activeEnemyContacts.current.delete(userData.id);
-    },
-    [],
-  );
-
-  // User data for collision detection
-  const playerUserData = useMemo<PlayerUserData>(
-    () => ({
-      type: "player",
-      characterId: selectedCharacterId,
-    }),
-    [selectedCharacterId],
-  );
-
-  return {
-    rigidBody,
-    isFacingLeft,
-    frameIndex,
-    playerUserData,
-    handleIntersection,
-    handleIntersectionExit,
-  };
+  return { groupRef, isFacingLeft, frameIndex };
 }

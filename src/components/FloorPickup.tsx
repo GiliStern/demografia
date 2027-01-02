@@ -1,5 +1,4 @@
 import { memo } from "react";
-import { RigidBody, CuboidCollider } from "@react-three/rapier";
 import { Sprite } from "./Sprite";
 import { FLOOR_PICKUPS } from "@/data/config/floorPickups";
 import { useFloorPickupBehavior } from "@/hooks/entities/useFloorPickupBehavior";
@@ -18,36 +17,22 @@ const DEFAULT_SPRITE = {
 } as const;
 
 const FloorPickupComponent = ({ instance }: FloorPickupProps) => {
-  const { rigidBody } = useFloorPickupBehavior({
-    id: instance.id,
-    position: instance.position,
-    pickupId: instance.pickupId,
-    ...(instance.payload != null && { payload: instance.payload }),
-  });
-
-  const pickup = FLOOR_PICKUPS[instance.pickupId];
-  const spriteConfig = pickup?.sprite_config ?? DEFAULT_SPRITE;
+  const { groupRef } = useFloorPickupBehavior(instance);
+  const spriteConfig =
+    FLOOR_PICKUPS[instance.pickupId]?.sprite_config ?? DEFAULT_SPRITE;
 
   return (
-    <RigidBody
-      ref={
-        rigidBody as React.RefObject<
-          import("@react-three/rapier").RapierRigidBody
-        >
-      }
+    <group
+      ref={groupRef}
       position={[instance.position.x, instance.position.y, 0]}
-      lockRotations
-      type="kinematicPosition"
-      gravityScale={0}
     >
-      <CuboidCollider args={[0.25, 0.25, 0.25]} sensor />
       <Sprite
         textureUrl={spriteConfig.textureUrl}
         index={spriteConfig.index}
         scale={spriteConfig.scale}
         spriteFrameSize={spriteConfig.spriteFrameSize ?? 64}
       />
-    </RigidBody>
+    </group>
   );
 };
 
