@@ -102,7 +102,7 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
   [CharacterId.Hanmael]: {
     id: CharacterId.Hanmael,
     name_he: "חנמאל",
-    description_he: "נינג'ה מתנחל. כיפה סרוגה במקום ברדס, ומבט שלא ממצמץ.",
+    description_he: "נינג'ה מתנחל. כיפה סרוגה, פאות עד החזה, ומבט שלא ממצמץ.",
     starting_weapon_id: WeaponId.StarOfDavid,
     passive_id: PassiveId.OutstretchedArm,
     stats: INITIAL_PLAYER_STATS,
