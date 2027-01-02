@@ -156,3 +156,25 @@ describe("level-up actions", () => {
     }
   });
 });
+
+describe("what the first level-up offers", () => {
+  it("is a new weapon far more often than not", () => {
+    useProgressStore.setState(useProgressStore.getInitialState());
+    let offers = 0;
+    let withNewWeapon = 0;
+    for (let run = 0; run < 2000; run++) {
+      const { upgradeChoices } = startAtLevelUp();
+      expect(upgradeChoices).toHaveLength(3);
+      expect(new Set(upgradeChoices.map(getBanishKey)).size).toBe(3);
+      offers++;
+      if (
+        upgradeChoices.some(
+          (choice) => choice.kind === ItemKind.Weapon && choice.isNew,
+        )
+      ) {
+        withNewWeapon++;
+      }
+    }
+    expect(withNewWeapon / offers).toBeGreaterThan(0.75);
+  });
+});

@@ -11,6 +11,7 @@ const BASE_PLAYER_STATS: PlayerStats = {
   might: 1,
   area: 1,
   cooldown: 1,
+  duration: 1,
   recovery: 0,
   luck: 0,
   growth: 0,

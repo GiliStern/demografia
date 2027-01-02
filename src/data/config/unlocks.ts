@@ -103,6 +103,18 @@ export const QUESTS: readonly Quest[] = [
     gold: 500,
   },
   {
+    id: "womens_song",
+    name_he: "הדרן",
+    description_he: "שרדת 5 דקות עם שירה",
+    condition: {
+      type: "bestTime",
+      seconds: 300,
+      characterId: CharacterId.Shira,
+    },
+    reward: { kind: "weapon", id: WeaponId.WomensSong },
+    gold: 500,
+  },
+  {
     id: "king_of_pitas",
     name_he: "מנה בפיתה",
     description_he: "חיסלת 300 אויבים עם פיתות",
@@ -254,6 +266,7 @@ export const QUESTS: readonly Quest[] = [
     name_he: "סיר של שבת",
     description_he: "אכלת 10 מנות חמין",
     condition: { type: "pickups", pickupId: FloorPickupId.Hamin, count: 10 },
+    reward: { kind: "character", id: CharacterId.Shira },
     gold: 200,
   },
   {

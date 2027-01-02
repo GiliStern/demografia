@@ -74,6 +74,8 @@ export interface PlayerStats {
   might: number;
   area: number;
   cooldown: number;
+  /** How long weapons stay in action; multiplies their own duration. */
+  duration: number;
   recovery: number;
   luck: number;
   growth: number;
@@ -131,6 +133,7 @@ export enum CharacterId {
   Shimi = "shimi",
   Mendel = "mendel",
   Hanmael = "hanmael",
+  Shira = "shira",
 }
 
 export enum WeaponId {
@@ -141,6 +144,7 @@ export enum WeaponId {
   StarOfDavid = "star_of_david",
   Crowbar = "crowbar",
   Amba = "amba",
+  WomensSong = "womens_song",
   HolyCactus = "holy_cactus",
   NoFuture = "no_future",
   UnholySelichot = "unholy_selichot",

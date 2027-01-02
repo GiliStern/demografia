@@ -7,8 +7,6 @@ import { useSettingsStore } from "@/store/settingsStore";
  */
 
 import { getEnemyShotManager } from "./enemyShotManager";
-import { WALKER_RADIUS } from "@/data/config/obstacles";
-import { getObstacleField } from "./obstacleField";
 import type {
   CentralizedProjectile,
   FloorPickupPayload,
@@ -47,6 +45,7 @@ export interface GameplayContext {
   getEnemyPositions(): EnemyPositionMap;
   getViewportBounds(): ViewportBounds | null;
   getCullDistance(): number;
+  getStageId(): string;
   getSessionState(): { isRunning: boolean; isPaused: boolean };
 
   /** Command APIs */
@@ -137,15 +136,6 @@ function createDefaultGameplayContext(): GameplayContext {
       const { runTimer, freezeEndTime } = useSessionStore.getState();
       return runTimer < freezeEndTime;
     },
-    resolveObstacles: (position, toward, step, detour) => {
-      getObstacleField().walkAround(
-        position,
-        WALKER_RADIUS,
-        toward,
-        step,
-        detour,
-      );
-    },
   };
 
   const xpOrbTickContext: XpOrbTickContext = {
@@ -166,6 +156,7 @@ function createDefaultGameplayContext(): GameplayContext {
     getPlayerDirection: () => usePlayerStore.getState().playerDirection,
     getEffectivePlayerStats: () =>
       usePlayerStore.getState().getEffectivePlayerStats(),
+    getStageId: () => useSessionStore.getState().stageId,
     getWeaponStats: (weaponId) =>
       useWeaponsStore
         .getState()

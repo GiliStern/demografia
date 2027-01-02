@@ -238,32 +238,6 @@ describe("enemyManager read helpers", () => {
     expect(visited).toEqual(["c1", "c2", "h1"]);
   });
 
-  it("lets the tick context keep walking enemies out of obstacles", () => {
-    const manager = getEnemyManager();
-    const enemyData = getEnemy(EnemyId.StreetCats);
-    if (!enemyData) throw new Error("Enemy data not found");
-    manager.spawnEnemy("enemy-1", EnemyId.StreetCats, { x: 0, y: 0 }, enemyData);
-
-    const resolveObstacles = vi.fn((position: { x: number; y: number }) => {
-      position.y = 7;
-    });
-    manager.tick(0.1, 0, {
-      getPlayerPosition: () => ({ x: 10, y: 0 }),
-      getViewportBounds: () => null,
-      getCullDistance: () => 9999,
-      reportContactDamage: vi.fn(),
-      resolveObstacles,
-    });
-
-    expect(resolveObstacles).toHaveBeenCalledWith(
-      expect.anything(),
-      { x: 10, y: 0 },
-      enemyData.stats.speed * 0.1,
-      expect.objectContaining({ turn: 0 }),
-    );
-    expect(manager.getEnemy("enemy-1")?.position.y).toBe(7);
-  });
-
   it("marks a miniboss's death and never culls it for distance", () => {
     const manager = getEnemyManager();
     const enemyData = getEnemy(EnemyId.StreetCats);

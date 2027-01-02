@@ -170,11 +170,15 @@ export interface SessionActions {
 
 export type SessionStore = SessionState & SessionActions;
 
-const drawChoices = (banished: readonly string[]) =>
+const drawChoices = (
+  banished: readonly string[],
+  level = useSessionStore.getState().level,
+) =>
   buildUpgradeChoices(
     useWeaponsStore.getState(),
     banished,
     getUnlockState(useProgressStore.getState().completedQuests),
+    level,
   );
 
 /**
@@ -390,7 +394,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
       return;
     }
 
-    const upgradeChoices = drawChoices(state.banished);
+    const upgradeChoices = drawChoices(state.banished, progression.level);
     if (upgradeChoices.length === 0) {
       set({
         level: progression.level,

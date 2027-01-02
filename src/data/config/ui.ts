@@ -99,6 +99,7 @@ export const UI_STRINGS = {
     might: "נזק",
     area: "שטח",
     cooldown: "זמן טעינה",
+    duration: "משך פעולה",
     luck: "מזל",
     growth: "ניסיון",
     greed: "זהב",

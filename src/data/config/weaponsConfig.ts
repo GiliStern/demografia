@@ -1,6 +1,7 @@
 import { icons, sprites } from "../../assets/assetPaths";
 import type { WeaponDefinition } from "../../types";
 import { PassiveId, WeaponId } from "../../types";
+import { JERUSALEM_STAGE_ID } from "./stageIds";
 
 const weaponSprites = {
   prickly: sprites.prickly,
@@ -19,6 +20,7 @@ const weaponIcons = {
   star: icons.starOfDavid,
   crowbar: icons.crowbar,
   amba: icons.amba,
+  microphone: icons.microphone,
 };
 
 export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
@@ -414,6 +416,72 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
     sprite_config: {
       textureUrl: weaponIcons.amba,
       iconUrl: weaponIcons.amba,
+      index: 0,
+      scale: 1,
+    },
+  },
+  // Song of Mana, number for number.
+  [WeaponId.WomensSong]: {
+    id: WeaponId.WomensSong,
+    name_he: "שירת נשים",
+    description_he:
+      "גל קול שפוגע בכל מי שעומד מעל ומתחת, ועובר דרך כולם. בירושלים זה כואב במיוחד.",
+    type: "column",
+    shouldSpin: false,
+    // duration = seconds of singing; cooldown = from one song to the next.
+    stats: {
+      damage: 10,
+      speed: 0,
+      cooldown: 2,
+      duration: 0.5,
+      area: 1,
+      amount: 1,
+      pierce: 99,
+      knockback: 1,
+    },
+    stageDamage: { [JERUSALEM_STAGE_ID]: 1.5 },
+    maxLevel: 8,
+    levels: [
+      {
+        level: 2,
+        description: "גל רחב פי 2",
+        statChanges: { add: { area: 1 } },
+      },
+      {
+        level: 3,
+        description: "השירה ארוכה בחצי שנייה, וגם ההפסקה ארוכה יותר",
+        statChanges: { add: { duration: 0.5, cooldown: 0.75 } },
+      },
+      {
+        level: 4,
+        description: "+25% רוחב, +10 נזק",
+        statChanges: { add: { area: 0.25, damage: 10 } },
+      },
+      {
+        level: 5,
+        description: "השירה ארוכה בחצי שנייה, וגם ההפסקה ארוכה יותר",
+        statChanges: { add: { duration: 0.5, cooldown: 0.75 } },
+      },
+      {
+        level: 6,
+        description: "+25% רוחב, +10 נזק",
+        statChanges: { add: { area: 0.25, damage: 10 } },
+      },
+      {
+        level: 7,
+        description: "השירה ארוכה בחצי שנייה, וגם ההפסקה ארוכה יותר",
+        statChanges: { add: { duration: 0.5, cooldown: 0.75 } },
+      },
+      {
+        level: 8,
+        description: "+25% רוחב, +10 נזק",
+        statChanges: { add: { area: 0.25, damage: 10 } },
+      },
+    ],
+    // The wave is drawn by a shader; only the icon is an image.
+    sprite_config: {
+      textureUrl: weaponIcons.microphone,
+      iconUrl: weaponIcons.microphone,
       index: 0,
       scale: 1,
     },

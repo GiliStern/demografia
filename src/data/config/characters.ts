@@ -13,6 +13,7 @@ export const INITIAL_PLAYER_STATS: PlayerStats = {
   might: 1,
   area: 1,
   cooldown: 1,
+  duration: 1,
   recovery: 0,
   luck: 1,
   growth: 1,
@@ -170,6 +171,31 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
     sprite_config: {
       textureUrl: sprites.hanmael,
       iconUrl: icons.hanmael,
+      index: 0,
+      scale: CHARACTER_SCALE,
+      spriteFrameSize: 200,
+    },
+  },
+  // Poppea Pecorina of Vampire Survivors: a fast singer whose song lasts.
+  [CharacterId.Shira]: {
+    id: CharacterId.Shira,
+    name_he: "שירה",
+    description_he:
+      "ביקשו ממנה לשיר רק במקלחת, אז היא הביאה מגבר. כשהיא פותחת את הפה, חצי מהקהל בורח והחצי השני עף.",
+    starting_weapon_id: WeaponId.WomensSong,
+    passive_id: PassiveId.EvilEye,
+    stats: { ...INITIAL_PLAYER_STATS, moveSpeed: 3.6 },
+    bonus_he: "מהירה ב-20%. משך פעולת הנשקים: עוד 1% בכל רמה",
+    growth: {
+      stat: "duration",
+      mode: "percent",
+      perStep: 0.01,
+      everyLevels: 1,
+      maxSteps: 100,
+    },
+    sprite_config: {
+      textureUrl: sprites.shira,
+      iconUrl: icons.shira,
       index: 0,
       scale: CHARACTER_SCALE,
       spriteFrameSize: 200,

@@ -1,6 +1,7 @@
 import { bg } from "../../assets/assetPaths";
 import { RelicId } from "./unlocks";
 import { FloorPickupId } from "../../types";
+import { JERUSALEM_STAGE_ID } from "./stageIds";
 import { WaveId } from "./waves";
 
 export interface StageRelic {
@@ -44,7 +45,7 @@ export const STAGES: readonly Stage[] = [
     ],
   },
   {
-    id: "jerusalem",
+    id: JERUSALEM_STAGE_ID,
     name_he: "ירושלים",
     description_he: "בקרוב.",
     relics: [],

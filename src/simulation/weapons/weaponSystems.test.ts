@@ -20,7 +20,10 @@ interface FakeEnemy {
   position: { x: number; y: number };
 }
 
-const world = vi.hoisted(() => ({ enemies: [] as FakeEnemy[] }));
+const world = vi.hoisted(() => ({
+  enemies: [] as FakeEnemy[],
+  stageId: "tel_aviv",
+}));
 
 vi.mock("../enemyManager", () => ({
   getEnemyManager: () => ({
@@ -49,6 +52,7 @@ const createWorld = (
     getPlayerPosition: () => player.position,
     getPlayerDirection: () => player.direction,
     getEffectivePlayerStats: () => playerStats,
+    getStageId: () => world.stageId,
     getWeaponStats: (weaponId: string) =>
       resolveWeaponStats(
         WEAPONS[weaponId as WeaponId],
@@ -293,5 +297,54 @@ describe("weapon manager", () => {
     expect(strong.projectiles[0]!.damage).toBe(
       WEAPONS[WeaponId.BurekasOfDeath].stats.damage * 2,
     );
+  });
+});
+
+describe("women's song", () => {
+  const SONG = [WeaponId.WomensSong];
+  const at = (id: string, x: number, y: number): FakeEnemy => ({
+    id,
+    hp: 100,
+    position: { x, y },
+  });
+
+  it("hits what is above and below, not what is beside the player", () => {
+    world.enemies = [at("above", 0, 5), at("below", 0, -5), at("beside", 3, 0)];
+    const { run, hits } = createWorld();
+    run(0.1, SONG);
+    expect(hits.map((hit) => hit.enemyId)).toEqual(["above", "below"]);
+    expect(hits[0]?.damage).toBe(WEAPONS[WeaponId.WomensSong].stats.damage);
+  });
+
+  it("hits each enemy once a song, and sings again after the cooldown", () => {
+    world.enemies = [at("above", 0, 3)];
+    const { run, hits } = createWorld();
+    run(1.9, SONG);
+    expect(hits).toHaveLength(1);
+    run(0.2, SONG);
+    expect(hits).toHaveLength(2);
+  });
+
+  it("gets wider and longer with levels", () => {
+    world.enemies = [at("beside", 2.2, 0)];
+    const first = createWorld();
+    first.run(0.1, SONG);
+    expect(first.hits).toHaveLength(0);
+    const last = createWorld({ [WeaponId.WomensSong]: 8 });
+    last.run(1.9, SONG);
+    // Two seconds of singing reach the same enemy twice.
+    expect(last.hits.map((hit) => hit.damage)).toEqual([40, 40]);
+  });
+
+  it("hurts more in Jerusalem, and only this weapon does", () => {
+    world.enemies = [at("above", 0, 1)];
+    world.stageId = "jerusalem";
+    const { run, hits } = createWorld();
+    run(0.1, SONG);
+    expect(hits[0]?.damage).toBe(15);
+    hits.length = 0;
+    run(0.1, [WeaponId.Amba]);
+    expect(hits[0]?.damage).toBe(WEAPONS[WeaponId.Amba].stats.damage);
+    world.stageId = "tel_aviv";
   });
 });

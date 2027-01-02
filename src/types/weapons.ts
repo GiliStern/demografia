@@ -30,5 +30,10 @@ export interface WeaponDefinition extends WeaponData {
   levels?: WeaponLevel[];
   evolution?: WeaponEvolution;
   shouldSpin: boolean;
+  /**
+   * Damage multiplier on certain stages, by the stage's id (see stages.ts).
+   * An id rather than a WaveId, so a stage still being built can be named.
+   */
+  stageDamage?: Record<string, number>;
 }
 

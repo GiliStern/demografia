@@ -29,8 +29,8 @@ export const createOrbitSystem = (): OrbitSystem => {
 
       const ringExpired =
         ringStartedAt !== null &&
-        stats.duration > 0 &&
-        time - ringStartedAt > stats.duration;
+        runtime.duration > 0 &&
+        time - ringStartedAt > runtime.duration;
       if (ringExpired) {
         ringStartedAt = null;
         lastHits.clear();

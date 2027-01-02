@@ -29,7 +29,7 @@ function toBatchable(m: MeterRuntimeState): BatchableEntity {
 }
 
 /**
- * MetersManager - Spawns, culls, and renders parking meters (destructible light sources).
+ * MetersManager - Spawns and renders parking meters (destructible light sources).
  * Uses object pooling; collision with projectiles handled in projectile tick.
  */
 export const MetersManager = () => {
@@ -41,7 +41,6 @@ export const MetersManager = () => {
       const ctx = getGameplayContext();
       const viewportBounds = ctx.getViewportBounds();
       const playerPosition = ctx.getPlayerPosition();
-      const cullDistance = ctx.getCullDistance();
       const luck = ctx.getEffectivePlayerStats().luck;
 
       if (viewportBounds) {
@@ -55,19 +54,9 @@ export const MetersManager = () => {
               viewportBounds,
               VIEWPORT_CONFIG.ENEMY_SPAWN_MARGIN,
             );
-            // A meter never stands inside a tree or a kiosk.
+            // A meter never stands inside a tree.
             getObstacleField().resolve(spawnPos, METER_CONFIG.collisionRadius);
             meterManager.spawnMeter(spawnPos);
-          }
-        }
-
-        const snapshot = meterManager.getSnapshot();
-        for (const m of snapshot) {
-          const dx = m.position.x - playerPosition.x;
-          const dy = m.position.y - playerPosition.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist > cullDistance) {
-            meterManager.destroyMeter(m.id);
           }
         }
       }

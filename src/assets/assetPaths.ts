@@ -16,6 +16,8 @@ import mendelIcon from "./icons/mendel_icon.png";
 import hanmaelIcon from "./icons/hanmael_icon.png";
 import crowbarIcon from "./icons/crowbar_icon.png";
 import ambaIcon from "./icons/amba_icon.png";
+import shiraIcon from "./icons/shira_icon.png";
+import microphoneIcon from "./icons/microphone_icon.png";
 import coinIcon from "./sprites/passive-items/coin.png";
 import rerollIcon from "./icons/meta/reroll.png";
 import skipIcon from "./icons/meta/skip.png";
@@ -50,6 +52,7 @@ import nahoraiSprite from "./sprites/nahorai.png";
 import shimiSprite from "./sprites/shimi.png";
 import mendelSprite from "./sprites/mendel.png";
 import hanmaelSprite from "./sprites/hanmael.png";
+import shiraSprite from "./sprites/shira.png";
 import starOfDavidSprite from "./sprites/star_of_david.png";
 import tiktokStarSprite from "./sprites/tiktok star.png";
 import touristSprite from "./sprites/tourist.png";
@@ -108,6 +111,8 @@ export const icons = {
   starOfDavid: starOfDavidIcon,
   crowbar: crowbarIcon,
   amba: ambaIcon,
+  shira: shiraIcon,
+  microphone: microphoneIcon,
   coin: coinIcon,
   reroll: rerollIcon,
   skip: skipIcon,
@@ -154,6 +159,7 @@ export const sprites = {
   shimi: shimiSprite,
   mendel: mendelSprite,
   hanmael: hanmaelSprite,
+  shira: shiraSprite,
   meter: meterSprite,
   obstacles: obstaclesSprite,
 };

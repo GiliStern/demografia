@@ -6,7 +6,6 @@
  * Rendering uses getSnapshot(); projectile collision uses getEnemyPositions.
  */
 
-import { createDetour, type Detour } from "./obstacles";
 import { RANGED_ENEMIES, type RangedAttack } from "@/data/config/enemyScaling";
 import type { EnemyId, WeaponId } from "@/types";
 import type { EnemyDataRuntime } from "@/data/normalizeConfig";
@@ -57,8 +56,6 @@ export interface EnemyRuntimeState {
    * player: it ignores obstacles and leaves when `flightRemaining` runs out.
    */
   flightVelocity: { x: number; y: number } | null;
-  /** The way around an obstacle it is taking, if any. */
-  detour: Detour;
   flightRemaining: number;
   /** A stage boss: never culled, walks over scenery, drops a chest. */
   isBoss: boolean;
@@ -102,17 +99,6 @@ export interface EnemyTickContext {
   getCullDistance: () => number;
   /** Throttled internally; call every frame for enemies in contact range */
   reportContactDamage: (amount: number) => void;
-  /**
-   * Keeps a walking enemy out of solid scenery: moves `position` in place,
-   * steering it around what blocks the way to `toward`. `step` is how far the
-   * enemy walks this frame.
-   */
-  resolveObstacles?: (
-    position: EnemyPosition,
-    toward: EnemyPosition,
-    step: number,
-    detour: Detour,
-  ) => void;
   /** While true the enemies stand still and hurt nobody; a boss ignores it. */
   isFrozen?: () => boolean;
   /** A ranged enemy shoots from `from` along the unit vector `direction`. */
@@ -226,7 +212,6 @@ export function createEnemyManager(): EnemyManager {
         spriteFrameSize: spriteConfig.spriteFrameSize ?? 32,
         scale: spriteConfig.scale,
         isMiniboss: options?.isMiniboss ?? false,
-        detour: createDetour(),
         flightVelocity: options?.flight
           ? { ...options.flight.velocity }
           : null,
@@ -430,16 +415,6 @@ export function createEnemyManager(): EnemyManager {
         enemy.position.y += enemy.knockbackVelocity.y * delta;
         enemy.knockbackVelocity.x *= KNOCKBACK_DAMPING;
         enemy.knockbackVelocity.y *= KNOCKBACK_DAMPING;
-
-        // Flyers pass over the scenery, and a boss ploughs through it.
-        if (!flight && !enemy.isBoss) {
-          ctx.resolveObstacles?.(
-            enemy.position,
-            playerPos,
-            isMoving ? enemy.speed * delta : 0,
-            enemy.detour,
-          );
-        }
 
         enemy.flashTimer = Math.max(0, enemy.flashTimer - delta);
 
