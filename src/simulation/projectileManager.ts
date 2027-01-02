@@ -83,6 +83,12 @@ export interface TickContext {
   getViewportBounds: () => ViewportBounds | null;
   getPlayerPosition: () => { x: number; y: number };
   applyEnemyHit: (params: ApplyEnemyHitParams) => void;
+  /**
+   * The enemy list is read once per tick, so an enemy killed by one projectile
+   * is still in it for the next. When given, enemies that are no longer alive
+   * are passed through instead of being hit again.
+   */
+  isEnemyAlive?: (enemyId: string) => boolean;
   onMeterHit: (meterId: string) => void;
 }
 
@@ -146,6 +152,7 @@ export function createProjectileManager(): ProjectileManager {
         getViewportBounds,
         getPlayerPosition,
         applyEnemyHit,
+        isEnemyAlive,
         onMeterHit,
       } = ctx;
       const toRemove: string[] = [];
@@ -195,6 +202,7 @@ export function createProjectileManager(): ProjectileManager {
         for (let i = 0; i < enemyCount; i++) {
           const enemyId = enemyIds[i]!;
           const enemyPos = enemyPositions[i]!;
+          if (isEnemyAlive && !isEnemyAlive(enemyId)) continue;
           if (
             segmentIntersectsCircle(
               x0,

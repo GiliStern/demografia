@@ -82,13 +82,20 @@ export interface EnemyManager {
     enemyData: EnemyDataRuntime,
     options?: { isMiniboss?: boolean },
   ): void;
-  applyDamage(id: string, damage: number): void;
+  /** Returns false when there was no living enemy to damage. */
+  applyDamage(id: string, damage: number): boolean;
+  /**
+   * Returns false when there was no living enemy to hit: a dying enemy takes
+   * no further damage, knockback or flash.
+   */
   applyHit(
     id: string,
     damage: number,
     knockback: number,
     hitDir: { x: number; y: number },
-  ): void;
+  ): boolean;
+  /** True while the enemy exists and has HP left (a dying enemy is not alive). */
+  isAlive(id: string): boolean;
   removeEnemy(id: string): void;
   clearAll(): void;
   getSnapshot(): EnemyRuntimeState[];
@@ -172,18 +179,19 @@ export function createEnemyManager(): EnemyManager {
 
     applyDamage(id, damage) {
       const enemy = roster.get(id);
-      if (!enemy) return;
+      if (!enemy || enemy.hp <= 0) return false;
       const newHp = Math.max(0, enemy.hp - damage);
       enemy.hp = newHp;
       if (newHp <= 0) {
         enemy.deathAnimationRemaining = DEATH_ANIMATION_DURATION;
         enemy.flashTimer = DEATH_ANIMATION_DURATION;
       }
+      return true;
     },
 
     applyHit(id, damage, knockback, hitDir) {
       const enemy = roster.get(id);
-      if (!enemy) return;
+      if (!enemy || enemy.hp <= 0) return false;
       const newHp = Math.max(0, enemy.hp - damage);
       enemy.hp = newHp;
       enemy.flashTimer = newHp <= 0 ? DEATH_ANIMATION_DURATION : FLASH_DURATION;
@@ -202,6 +210,11 @@ export function createEnemyManager(): EnemyManager {
         enemy.knockbackVelocity.x += nx * impulse;
         enemy.knockbackVelocity.y += ny * impulse;
       }
+      return true;
+    },
+
+    isAlive(id) {
+      return (roster.get(id)?.hp ?? 0) > 0;
     },
 
     removeEnemy(id) {

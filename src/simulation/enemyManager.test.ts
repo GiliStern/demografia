@@ -293,3 +293,40 @@ describe("enemyManager read helpers", () => {
     expect(deaths[0]?.wasCulled).toBeUndefined();
   });
 });
+
+describe("enemyManager dying enemies (DEM-53)", () => {
+  beforeEach(() => {
+    resetEnemyManager();
+  });
+
+  it("ignores hits on an enemy that is already dying", () => {
+    const manager = getEnemyManager();
+    const enemyData = getEnemy(EnemyId.StreetCats);
+    if (!enemyData) throw new Error("Enemy data not found");
+    manager.spawnEnemy("e", EnemyId.StreetCats, { x: 3, y: 0 }, enemyData);
+
+    expect(manager.isAlive("e")).toBe(true);
+    expect(manager.applyHit("e", 9999, 0, { x: 1, y: 0 })).toBe(true);
+    expect(manager.isAlive("e")).toBe(false);
+
+    const ctx = {
+      getPlayerPosition: () => ({ x: 0, y: 0 }),
+      getViewportBounds: () => null,
+      getCullDistance: () => 9999,
+      reportContactDamage: vi.fn(),
+    };
+    manager.tick(0.2, 0, ctx);
+    const dying = manager.getEnemy("e")!;
+    const remaining = dying.deathAnimationRemaining;
+    const velocityX = dying.knockbackVelocity.x;
+
+    // Later hits neither restart the death animation nor push the body around.
+    expect(manager.applyHit("e", 5, 3, { x: 1, y: 0 })).toBe(false);
+    expect(manager.applyDamage("e", 5)).toBe(false);
+    expect(dying.deathAnimationRemaining).toBe(remaining);
+    expect(dying.knockbackVelocity.x).toBe(velocityX);
+
+    expect(manager.applyHit("missing", 5, 0, { x: 1, y: 0 })).toBe(false);
+    expect(manager.tick(0.2, 0.2, ctx)).toHaveLength(1);
+  });
+});

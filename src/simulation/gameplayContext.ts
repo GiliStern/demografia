@@ -66,14 +66,16 @@ function createDefaultGameplayContext(): GameplayContext {
     getViewportBounds: () => useGameStore.getState().viewportBounds,
     getPlayerPosition: () => usePlayerStore.getState().playerPosition,
     applyEnemyHit: ({ enemyId, damage, knockback, hitDir }) => {
-      // Read the position first: a killing blow removes the enemy from the target map.
-      const position = getEnemyManager().getEnemy(enemyId)?.position;
-      getEnemyManager().applyHit(enemyId, damage, knockback, hitDir);
+      const enemies = getEnemyManager();
+      // A dying enemy takes no more hits: no damage number and no sound either.
+      if (!enemies.applyHit(enemyId, damage, knockback, hitDir)) return;
+      const position = enemies.getEnemy(enemyId)?.position;
       if (position) {
         getFloatingDamageManager().add(position.x, position.y, damage);
       }
       playSfx(sfx.hit);
     },
+    isEnemyAlive: (enemyId) => getEnemyManager().isAlive(enemyId),
     onMeterHit: (meterId) => {
       const position = getMeterManager().destroyMeter(meterId);
       if (!position) return;
