@@ -8,6 +8,7 @@ import { WeaponViews } from "./weapons/WeaponViews";
 import { WaveManager } from "./WaveManager";
 import { BatchedEnemyRenderer } from "./BatchedEnemyRenderer";
 import { InfiniteBackground } from "./InfiniteBackground";
+import { ChestOverlay } from "./screens/ChestOverlay";
 import { LevelUpOverlay } from "./screens/LevelUpOverlay";
 import { GameLoop } from "./GameLoop";
 import { XpOrbsManager } from "./XpOrbsManager";
@@ -72,6 +73,7 @@ export const GameCanvas = ({ interactive }: GameCanvasProps) => {
         </Suspense>
       </Canvas>
       <LevelUpOverlay />
+      <ChestOverlay />
     </CanvasContainer>
   );
 };

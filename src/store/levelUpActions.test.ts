@@ -10,7 +10,13 @@ import { useWeaponsStore } from "./weaponsStore";
 import { resetEnemyManager } from "@/simulation/enemyManager";
 import { resetXpOrbManager } from "@/simulation/xpOrbManager";
 import { LEVEL_UP_ACTIONS } from "@/data/config/levelUpActions";
-import { CharacterId, ItemKind, PauseReason, WeaponId } from "@/types";
+import {
+  CharacterId,
+  FloorPickupId,
+  ItemKind,
+  PauseReason,
+  WeaponId,
+} from "@/types";
 
 const startAtLevelUp = (xp = 100) => {
   useSessionStore.getState().startGame(CharacterId.Srulik);
@@ -113,19 +119,20 @@ describe("level-up actions", () => {
     expect(after.banishesLeft).toBe(LEVEL_UP_ACTIONS.banishes);
   });
 
-  it("the actions do nothing on a chest", () => {
+  it("a chest never gives a banished item", () => {
     const state = startAtLevelUp();
-    useSessionStore.setState({ upgradeFromChest: true });
-    const before = useSessionStore.getState().upgradeChoices;
-    state.rerollUpgrades();
+    const keys = state.upgradeChoices.slice(0, 2).map(getBanishKey);
     state.skipUpgrade();
-    state.banishUpgrade(before[0]!);
+    useSessionStore.setState({ banished: keys });
 
-    const after = useSessionStore.getState();
-    expect(after.upgradeChoices).toBe(before);
-    expect(after.rerollsLeft).toBe(LEVEL_UP_ACTIONS.rerolls);
-    expect(after.skipsLeft).toBe(LEVEL_UP_ACTIONS.skips);
-    expect(after.banishesLeft).toBe(LEVEL_UP_ACTIONS.banishes);
-    expect(after.pauseReason).toBe(PauseReason.LevelUp);
+    for (let chest = 0; chest < 20; chest++) {
+      useSessionStore.getState().collectPickup(FloorPickupId.Chest);
+      const items = useSessionStore.getState().chestReward?.items ?? [];
+      for (const item of items) {
+        if (item.kind === ItemKind.Weapon && item.evolvesFrom) continue;
+        expect(keys).not.toContain(getBanishKey(item));
+      }
+      useSessionStore.getState().closeChest();
+    }
   });
 });

@@ -63,10 +63,11 @@ export const UI_STRINGS = {
   },
   chest: {
     title: "תיבת אוצר!",
-    banner: "מתנה מהמיני-בוס שהבסת",
+    banner: "מתנה מהבוס שהבסת",
     gold_suffix: "מטבעות",
-    choose_one: "בחר מתנה אחת",
-    gift_tag: "מתנה",
+    only_gold: "אין מה לשדרג, הפעם רק זהב",
+    collect: "אסוף",
+    skip_reveal: "דלג",
   },
   settings: {
     title: "הגדרות",

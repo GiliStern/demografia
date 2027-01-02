@@ -60,7 +60,8 @@ export const FLOOR_PICKUPS: Record<FloorPickupId, FloorPickupData> = {
   [FloorPickupId.Chest]: {
     id: FloorPickupId.Chest,
     name_he: "תיבה",
-    description_he: "נופלת ממיני-בוס: זהב ושדרוג חינם, או התפתחות נשק אם אחת מוכנה.",
+    description_he:
+      "נופלת מבוס: זהב ושדרוגים חינם לפי דרגת התיבה, והתפתחות נשק אם אחת מוכנה.",
     goldAmount: 25,
     sprite_config: {
       textureUrl: getPickupTexture("chest"),

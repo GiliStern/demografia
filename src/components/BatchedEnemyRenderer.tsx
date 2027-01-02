@@ -7,6 +7,7 @@ import { getPlayerPositionSnapshot } from "@/store/gameStoreAccess";
 import { getEnemyManager } from "@/simulation/enemyManager";
 import { getGameplayContext } from "@/simulation/gameplayContext";
 import { getBossSystem } from "@/simulation/bossSystem";
+import { BOSS_CHEST_TIER } from "@/data/config/chests";
 import { getXpOrbManager } from "@/simulation/xpOrbManager";
 import { buildEnemyDeathRewards } from "@/utils/entities/enemyLifecycle";
 import { useBatchedInstancing } from "@/hooks/rendering/useBatchedInstancing";
@@ -77,6 +78,7 @@ export const BatchedEnemyRenderer = () => {
             id: generatePrefixedId("pickup"),
             position: { ...ev.position },
             pickupId: FloorPickupId.Chest,
+            ...(ev.isBoss && { payload: { minChestTier: BOSS_CHEST_TIER } }),
           });
         }
       }

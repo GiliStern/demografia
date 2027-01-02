@@ -6,7 +6,11 @@
 
 import { WALKER_RADIUS } from "@/data/config/obstacles";
 import { getObstacleField } from "./obstacleField";
-import type { CentralizedProjectile, ViewportBounds } from "@/types";
+import type {
+  CentralizedProjectile,
+  FloorPickupPayload,
+  ViewportBounds,
+} from "@/types";
 import type { PlayerStats } from "@/types";
 import type { EnemyPositionMap } from "@/utils/game/waveUtils";
 import type { TickContext } from "./projectileManager";
@@ -86,7 +90,7 @@ function createDefaultGameplayContext(): GameplayContext {
       const pickup = FLOOR_PICKUPS[pickupId];
       if (!pickup) return;
 
-      const payload: { goldAmount?: number } | undefined =
+      const payload: FloorPickupPayload | undefined =
         pickup.goldAmount != null
           ? { goldAmount: pickup.goldAmount }
           : undefined;
