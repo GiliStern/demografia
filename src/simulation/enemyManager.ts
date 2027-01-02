@@ -44,6 +44,18 @@ export interface EnemyRuntimeState {
   scale: number;
   /** A tougher, outlined version of the enemy that drops a chest. */
   isMiniboss: boolean;
+  /**
+   * Set for an enemy that flies in a straight line instead of chasing the
+   * player: it ignores obstacles and leaves when `flightRemaining` runs out.
+   */
+  flightVelocity: { x: number; y: number } | null;
+  flightRemaining: number;
+}
+
+export interface EnemySpawnOptions {
+  isMiniboss?: boolean;
+  /** Fly in a straight line for `lifetime` seconds, then leave. */
+  flight?: { velocity: { x: number; y: number }; lifetime: number };
 }
 
 export interface EnemyDeathEvent {
@@ -80,7 +92,7 @@ export interface EnemyManager {
     typeId: EnemyId,
     position: EnemyPosition,
     enemyData: EnemyDataRuntime,
-    options?: { isMiniboss?: boolean },
+    options?: EnemySpawnOptions,
   ): void;
   /** Returns false when there was no living enemy to damage. */
   applyDamage(id: string, damage: number): boolean;
@@ -174,6 +186,10 @@ export function createEnemyManager(): EnemyManager {
         spriteFrameSize: spriteConfig.spriteFrameSize ?? 32,
         scale: spriteConfig.scale,
         isMiniboss: options?.isMiniboss ?? false,
+        flightVelocity: options?.flight
+          ? { ...options.flight.velocity }
+          : null,
+        flightRemaining: options?.flight?.lifetime ?? 0,
       });
     },
 
@@ -308,16 +324,23 @@ export function createEnemyManager(): EnemyManager {
           continue;
         }
 
-        const dx = playerPos.x - enemy.position.x;
-        const dy = playerPos.y - enemy.position.y;
-        const len = Math.sqrt(dx * dx + dy * dy);
+        const flight = enemy.flightVelocity;
+        let isMoving = true;
+        if (flight) {
+          enemy.position.x += flight.x * delta;
+          enemy.position.y += flight.y * delta;
+        } else {
+          const dx = playerPos.x - enemy.position.x;
+          const dy = playerPos.y - enemy.position.y;
+          const len = Math.sqrt(dx * dx + dy * dy);
 
-        const isMoving = len > 0.1;
-        if (isMoving) {
-          const nx = dx / len;
-          const ny = dy / len;
-          enemy.position.x += nx * enemy.speed * delta;
-          enemy.position.y += ny * enemy.speed * delta;
+          isMoving = len > 0.1;
+          if (isMoving) {
+            const nx = dx / len;
+            const ny = dy / len;
+            enemy.position.x += nx * enemy.speed * delta;
+            enemy.position.y += ny * enemy.speed * delta;
+          }
         }
 
         enemy.position.x += enemy.knockbackVelocity.x * delta;
@@ -325,7 +348,14 @@ export function createEnemyManager(): EnemyManager {
         enemy.knockbackVelocity.x *= KNOCKBACK_DAMPING;
         enemy.knockbackVelocity.y *= KNOCKBACK_DAMPING;
 
-        ctx.resolveObstacles?.(enemy.position, playerPos, enemy.speed * delta);
+        // Flyers pass over the scenery.
+        if (!flight) {
+          ctx.resolveObstacles?.(
+            enemy.position,
+            playerPos,
+            enemy.speed * delta,
+          );
+        }
 
         enemy.flashTimer = Math.max(0, enemy.flashTimer - delta);
 
@@ -340,8 +370,22 @@ export function createEnemyManager(): EnemyManager {
           reportContactDamage(enemy.contactDamage);
         }
 
-        // A miniboss is never dropped for being far away: it keeps coming.
-        if (viewportBounds && !enemy.isMiniboss) {
+        if (flight) {
+          // A flyer is not culled for distance: it leaves when its time is up.
+          enemy.flightRemaining -= delta;
+          if (enemy.flightRemaining <= 0) {
+            deathEvents.push({
+              id: enemy.id,
+              typeId: enemy.typeId,
+              position: { ...enemy.position },
+              xpDrop: enemy.xpDrop,
+              isMiniboss: false,
+              wasCulled: true,
+            });
+            toRemove.push(enemy.id);
+          }
+        } else if (viewportBounds && !enemy.isMiniboss) {
+          // A miniboss is never dropped for being far away: it keeps coming.
           if (distToPlayer > cullDistance) {
             deathEvents.push({
               id: enemy.id,

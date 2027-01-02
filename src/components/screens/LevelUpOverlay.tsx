@@ -4,7 +4,9 @@ import { useSessionStore } from "@/store/sessionStore";
 import { PauseReason } from "@/types";
 import { UI_STRINGS } from "@/data/config/ui";
 import { playSfx } from "@/utils/assets/audioManager";
-import { sfx } from "@/assets/assetPaths";
+import { floorPickupSprites, sfx } from "@/assets/assetPaths";
+import { FLOOR_PICKUPS } from "@/data/config/floorPickups";
+import { FloorPickupId } from "@/types";
 import { IconSlot } from "../ui/IconSlot";
 import { Screen } from "../ui/Screen";
 import { describeUpgradeChoice } from "./upgradeChoiceView";
@@ -37,6 +39,13 @@ const Choice = styled.button`
 
   &:active {
     transform: translateY(var(--px));
+  }
+
+  /* A chest gift is framed in gold. */
+  &[data-chest="true"] {
+    box-shadow:
+      var(--frame-raised),
+      0 0 0 calc(var(--px) * 2) var(--c-gold);
   }
 `;
 
@@ -84,6 +93,51 @@ const Tag = styled.span`
   }
 `;
 
+/** Shown only for a chest, so it never reads as a plain level-up. */
+const ChestBanner = styled.div`
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  width: min(620px, 100%);
+  box-sizing: border-box;
+  padding: calc(var(--px) * 3) calc(var(--px) * 4);
+  background: var(--c-gold-lo);
+  box-shadow:
+    inset var(--px) var(--px) 0 var(--c-gold-hi),
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--c-ink),
+    0 0 0 var(--px) var(--c-ink);
+  color: var(--c-ink);
+
+  img {
+    width: 72px;
+    height: 72px;
+    image-rendering: pixelated;
+    animation: chest-bounce 0.6s steps(2) infinite;
+  }
+
+  @keyframes chest-bounce {
+    50% {
+      transform: translateY(calc(var(--px) * -2));
+    }
+  }
+`;
+
+const BannerText = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: var(--px);
+  color: var(--c-gold-hi);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1.1;
+  text-shadow: var(--text-shadow);
+`;
+
+const BannerGold = styled.span`
+  color: var(--c-text);
+  font-size: var(--fs-sm);
+`;
+
 const Empty = styled.p`
   margin: 0;
   color: var(--c-muted);
@@ -107,9 +161,23 @@ export const LevelUpOverlay = () => {
     <Screen
       overlay
       title={fromChest ? UI_STRINGS.chest.title : UI_STRINGS.level_up.title}
-      subtitle={UI_STRINGS.level_up.choose_one}
+      subtitle={
+        fromChest ? UI_STRINGS.chest.choose_one : UI_STRINGS.level_up.choose_one
+      }
       focusKey={upgradeChoices}
     >
+      {fromChest && (
+        <ChestBanner>
+          <img src={floorPickupSprites.chest} alt="" />
+          <BannerText>
+            {UI_STRINGS.chest.banner}
+            <BannerGold>
+              +{FLOOR_PICKUPS[FloorPickupId.Chest]?.goldAmount ?? 0}{" "}
+              {UI_STRINGS.chest.gold_suffix}
+            </BannerGold>
+          </BannerText>
+        </ChestBanner>
+      )}
       {upgradeChoices.length === 0 && (
         <Empty>{UI_STRINGS.level_up.no_upgrades}</Empty>
       )}
@@ -122,13 +190,18 @@ export const LevelUpOverlay = () => {
               key={view.key}
               type="button"
               onClick={() => applyUpgrade(choice)}
+              data-chest={fromChest}
             >
               <IconSlot src={view.iconUrl} size={64} />
               <Text>
                 <Name>{view.name}</Name>
                 {view.detail && <Detail>{view.detail}</Detail>}
               </Text>
-              <Tag data-tone={view.tone}>{view.tag}</Tag>
+              <Tag data-tone={fromChest ? "evolution" : view.tone}>
+                {fromChest && view.tone !== "evolution"
+                  ? UI_STRINGS.chest.gift_tag
+                  : view.tag}
+              </Tag>
             </Choice>
           );
         })}

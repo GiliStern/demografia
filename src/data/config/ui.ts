@@ -56,7 +56,11 @@ export const UI_STRINGS = {
     no_upgrades: "אין שדרוגים זמינים",
   },
   chest: {
-    title: "פיצויים!",
+    title: "תיבת אוצר!",
+    banner: "מתנה מהמיני-בוס שהבסת",
+    gold_suffix: "מטבעות",
+    choose_one: "בחר מתנה אחת",
+    gift_tag: "מתנה",
   },
   settings: {
     title: "הגדרות",

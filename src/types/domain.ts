@@ -183,6 +183,7 @@ export enum EnemyId {
   Tourist = "tourist",
   ScooterSwarm = "scooter_swarm",
   TiktokStar = "tiktok_star",
+  Crows = "crows",
 }
 
 export interface EnemyData {

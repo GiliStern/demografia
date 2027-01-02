@@ -330,3 +330,45 @@ describe("enemyManager dying enemies (DEM-53)", () => {
     expect(manager.tick(0.2, 0.2, ctx)).toHaveLength(1);
   });
 });
+
+describe("enemyManager flyers", () => {
+  beforeEach(() => {
+    resetEnemyManager();
+  });
+
+  it("flies a flyer in a straight line, over obstacles, and removes it when its time is up", () => {
+    const manager = getEnemyManager();
+    const enemyData = getEnemy(EnemyId.Crows);
+    if (!enemyData) throw new Error("Enemy data not found");
+    manager.spawnEnemy("crow", EnemyId.Crows, { x: 0, y: 0 }, enemyData, {
+      flight: { velocity: { x: 10, y: 0 }, lifetime: 0.25 },
+    });
+
+    const resolveObstacles = vi.fn();
+    const ctx = {
+      // The player is the other way: a flyer must not turn towards it.
+      getPlayerPosition: () => ({ x: -50, y: 30 }),
+      getViewportBounds: () => ({
+        width: 20,
+        height: 12,
+        halfWidth: 10,
+        halfHeight: 6,
+      }),
+      getCullDistance: () => 1,
+      reportContactDamage: vi.fn(),
+      resolveObstacles,
+    };
+
+    expect(manager.tick(0.1, 0, ctx)).toEqual([]);
+    const crow = manager.getEnemy("crow")!;
+    expect(crow.position.x).toBeCloseTo(1);
+    expect(crow.position.y).toBeCloseTo(0);
+    expect(resolveObstacles).not.toHaveBeenCalled();
+
+    manager.tick(0.1, 0.1, ctx);
+    const events = manager.tick(0.1, 0.2, ctx);
+    expect(events).toHaveLength(1);
+    expect(events[0]?.wasCulled).toBe(true);
+    expect(manager.hasEnemy("crow")).toBe(false);
+  });
+});
