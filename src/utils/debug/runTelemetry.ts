@@ -45,7 +45,10 @@ const readStoredRuns = (): RunSample[][] => {
 /** Survives a reload, so a finished session can still be read afterwards. */
 const storeRuns = (): void => {
   try {
-    const runs = [...(window.__runHistory ?? readStoredRuns()), window.__runLog ?? []];
+    // Runs of earlier page loads are read once; re-reading them here would
+    // pick up this run's own earlier snapshots as if they were other runs.
+    window.__runHistory ??= readStoredRuns();
+    const runs = [...window.__runHistory, window.__runLog ?? []];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(runs.slice(-10)));
   } catch {
     // Storage full or blocked: the log in memory is still there.
@@ -58,7 +61,7 @@ export const resetRunTelemetry = (): void => {
   walked = 0;
   if (typeof window === "undefined") return;
   if (window.__runLog?.length) {
-    (window.__runHistory ??= readStoredRuns()).push(window.__runLog);
+    (window.__runHistory ??= []).push(window.__runLog);
   }
   window.__runLog = [];
 };
