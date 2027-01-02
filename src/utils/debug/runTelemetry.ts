@@ -23,6 +23,8 @@ export const SAMPLE_SECONDS = 5;
 declare global {
   interface Window {
     __runLog?: RunSample[];
+    /** Earlier runs of this page, oldest first. */
+    __runHistory?: RunSample[][];
   }
 }
 
@@ -30,11 +32,35 @@ let lastSampleAt = -Infinity;
 let lastPosition = { x: 0, y: 0 };
 let walked = 0;
 
+const STORAGE_KEY = "demografia-dev-runlog";
+
+const readStoredRuns = (): RunSample[][] => {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]") as RunSample[][];
+  } catch {
+    return [];
+  }
+};
+
+/** Survives a reload, so a finished session can still be read afterwards. */
+const storeRuns = (): void => {
+  try {
+    const runs = [...(window.__runHistory ?? readStoredRuns()), window.__runLog ?? []];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(runs.slice(-10)));
+  } catch {
+    // Storage full or blocked: the log in memory is still there.
+  }
+};
+
 export const resetRunTelemetry = (): void => {
   lastSampleAt = -Infinity;
   lastPosition = { x: 0, y: 0 };
   walked = 0;
-  if (typeof window !== "undefined") window.__runLog = [];
+  if (typeof window === "undefined") return;
+  if (window.__runLog?.length) {
+    (window.__runHistory ??= readStoredRuns()).push(window.__runLog);
+  }
+  window.__runLog = [];
 };
 
 /** Called every frame; stores a sample once every `SAMPLE_SECONDS`. */
@@ -54,5 +80,6 @@ export const trackRunFrame = (
     walked: Math.round(walked),
     ...read(),
   });
+  storeRuns();
   walked = 0;
 };

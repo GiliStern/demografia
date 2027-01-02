@@ -11,6 +11,9 @@ import type { EnemyId, WeaponId } from "@/types";
 import type { EnemyDataRuntime } from "@/data/normalizeConfig";
 import type { ViewportBounds } from "@/types";
 import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
+
+/** World units past the screen edge a flyer must reach before it is removed. */
+const FLYER_EXIT_MARGIN = 1.5;
 import { getEnemySpriteIndex } from "@/utils/entities/enemyAnimation";
 
 const CONTACT_RADIUS = 0.5;
@@ -446,9 +449,18 @@ export function createEnemyManager(): EnemyManager {
         }
 
         if (flight) {
-          // A flyer is not culled for distance: it leaves when its time is up.
+          // A flyer is not culled for distance: it leaves when its time is up,
+          // and only once it is off screen. A player walking along with a
+          // flock would otherwise see it vanish in mid-air.
           enemy.flightRemaining -= delta;
-          if (enemy.flightRemaining <= 0) {
+          const inView =
+            viewportBounds !== null &&
+            viewportBounds !== undefined &&
+            Math.abs(enemy.position.x - playerPos.x) <=
+              viewportBounds.halfWidth + FLYER_EXIT_MARGIN &&
+            Math.abs(enemy.position.y - playerPos.y) <=
+              viewportBounds.halfHeight + FLYER_EXIT_MARGIN;
+          if (enemy.flightRemaining <= 0 && !inView) {
             deathEvents.push({
               id: enemy.id,
               typeId: enemy.typeId,
