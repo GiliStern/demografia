@@ -21,6 +21,8 @@ export const UI_STRINGS = {
     unmute_music: "הפעל מוזיקה",
     mute_sfx: "השתק אפקטים",
     unmute_sfx: "הפעל אפקטים",
+    music: "מוזיקה",
+    sfx: "אפקטים",
   },
   menu: {
     title: "דמוגרפיה",
@@ -48,11 +50,9 @@ export const UI_STRINGS = {
   level_up: {
     title: "עלית רמה!",
     choose_one: "בחר אחד",
-    weapon_new_prefix: "חדש",
-    weapon_upgrade_prefix: "שדרוג",
+    new_tag: "חדש!",
     weapon_evolve_prefix: "התפתחות!",
     weapon_evolve_replaces: "מחליף את",
-    passive_prefix: "פסיבי: ",
     no_upgrades: "אין שדרוגים זמינים",
   },
   chest: {

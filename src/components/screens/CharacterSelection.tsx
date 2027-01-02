@@ -1,191 +1,121 @@
 import { styled } from "@linaria/react";
+import { ArrowRight } from "lucide-react";
 import type { CharacterId } from "@/types";
 import { CHARACTERS } from "@/data/config/characters";
 import { getWeapon } from "@/data/config/weaponsNormalized";
 import { UI_STRINGS } from "@/data/config/ui";
-import { StyledButton } from "../ui/AppButton";
-import { CharacterCard, type CharacterCardData } from "../ui/CharacterCard";
-import { ArrowRight } from "lucide-react";
+import { Button } from "../ui/Button";
+import { IconSlot } from "../ui/IconSlot";
+import { Screen } from "../ui/Screen";
 
 interface CharacterSelectionProps {
   onSelectCharacter: (characterId: CharacterId) => void;
   onBack: () => void;
 }
 
-// Mock data for coming soon characters
-const MOCK_COMING_SOON_CHARACTERS: CharacterCardData[] = [
-  { variant: "coming-soon", placeholderText: "בקרוב" },
-  { variant: "coming-soon", placeholderText: "בקרוב" },
-  { variant: "coming-soon", placeholderText: "בקרוב" },
-];
+const Grid = styled.div`
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: calc(var(--px) * 5);
+  width: min(1000px, 100%);
+  padding: var(--px);
+  box-sizing: border-box;
+`;
 
-const SelectionContainer = styled.div`
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
+const Card = styled.button`
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 4);
+  padding: calc(var(--px) * 3);
+  border: 0;
+  background: var(--c-panel);
+  box-shadow: var(--frame-raised);
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
+
+  &:hover,
+  &:focus-visible {
+    background: var(--c-panel-hi);
+    outline: var(--px) solid var(--c-gold);
+    outline-offset: var(--px);
+  }
+
+  &:active {
+    transform: translateY(var(--px));
+  }
+`;
+
+const Text = styled.div`
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: flex-start;
-  background: rgba(0, 0, 0, 0.95);
-  color: white;
-  font-family: sans-serif;
-  direction: rtl;
-  z-index: 100;
-  padding: 20px;
-  padding-bottom: 100px;
-  box-sizing: border-box;
-  overflow-y: auto;
-  overflow-x: hidden;
-  pointer-events: auto;
-
-  @media (max-width: 768px) {
-    padding: 16px;
-    padding-bottom: 80px;
-  }
-
-  @media (max-width: 480px) {
-    padding: 12px;
-    padding-bottom: 70px;
-  }
+  gap: var(--px);
 `;
 
-const SelectionTitle = styled.h1`
-  font-size: 36px;
-  margin-bottom: 20px;
-  text-align: center;
-  text-shadow: 0 4px 8px rgba(0, 0, 0, 0.5);
-  letter-spacing: 2px;
-  margin-top: 20px;
-
-  @media (max-width: 768px) {
-    font-size: 28px;
-    margin-bottom: 16px;
-    margin-top: 10px;
-  }
-
-  @media (max-width: 480px) {
-    font-size: 24px;
-    margin-bottom: 12px;
-    margin-top: 8px;
-  }
+const Name = styled.span`
+  color: var(--c-gold);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1;
 `;
 
-const CharacterGrid = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  max-height: calc(100vh - 250px);
-  overflow-y: auto;
-  gap: 20px;
-  row-gap: 20px;
-  justify-content: center;
-  align-items: center;
-  margin-bottom: 40px;
-  max-width: 1000px;
-  width: 100%;
-  padding: 20px;
-  padding-left: 45px;
-  background: rgba(0, 0, 0, 0.3);
-  border-radius: 16px;
-  border: 2px solid rgba(255, 255, 255, 0.1);
-  box-sizing: border-box;
-
-  @media (max-width: 1024px) {
-    grid-template-columns: repeat(3, 1fr);
-    gap: 20px;
-    padding-left: 20px;
-  }
-
-  @media (max-width: 768px) {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 16px;
-    padding: 16px;
-    margin-bottom: 30px;
-  }
-
-  @media (max-width: 480px) {
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    padding: 12px;
-    margin-bottom: 24px;
-  }
+const Description = styled.span`
+  color: var(--c-muted);
+  font-size: var(--fs-xs);
 `;
 
-const BackButton = styled(StyledButton)`
-  width: max-content;
-  font-size: 24px;
-  padding: 12px 24px;
-  max-width: 100%;
-  display: flex;
+const StartingWeapon = styled.span`
+  display: inline-flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
+  gap: calc(var(--px) * 2);
+  font-size: var(--fs-xs);
 
-  @media (max-width: 768px) {
-    width: 100%;
-    max-width: 400px;
-    font-size: 20px;
-  }
-
-  @media (max-width: 480px) {
-    width: 100%;
-    font-size: 18px;
-    padding: 10px 20px;
+  img {
+    width: 20px;
+    height: 20px;
+    object-fit: contain;
   }
 `;
 
 export const CharacterSelection = ({
   onSelectCharacter,
   onBack,
-}: CharacterSelectionProps) => {
-  // Build unlocked character cards
-  const unlockedCards: CharacterCardData[] = Object.values(CHARACTERS).map(
-    (character) => {
-      const weapon = getWeapon(character.starting_weapon_id);
-      return {
-        variant: "unlocked" as const,
-        character,
-        weaponName: weapon?.name_he ?? "",
-        weaponIconUrl:
-          weapon?.spriteConfig.iconUrl ?? weapon?.spriteConfig.textureUrl ?? "",
-      };
-    },
-  );
-
-  // Combine all cards
-  const allCards: CharacterCardData[] = [
-    ...unlockedCards,
-    ...MOCK_COMING_SOON_CHARACTERS,
-  ];
-
-  const handleCardClick = (cardData: CharacterCardData) => {
-    if (cardData.variant === "unlocked" && cardData.character) {
-      onSelectCharacter(cardData.character.id);
+}: CharacterSelectionProps) => (
+  <Screen
+    title={UI_STRINGS.character_select.title}
+    footer={
+      <Button onClick={onBack}>
+        <ArrowRight aria-hidden /> {UI_STRINGS.common.back}
+      </Button>
     }
-  };
-
-  return (
-    <SelectionContainer data-menu-container="true">
-      {/* Title */}
-      <SelectionTitle>{UI_STRINGS.character_select.title}</SelectionTitle>
-
-      {/* Character Grid */}
-      <CharacterGrid>
-        {allCards.map((cardData, index) => (
-          <CharacterCard
-            key={index}
-            data={cardData}
-            onClick={() => handleCardClick(cardData)}
-          />
-        ))}
-      </CharacterGrid>
-
-      {/* Back Button */}
-      <BackButton onClick={onBack}>
-        <ArrowRight /> {UI_STRINGS.common.back}
-      </BackButton>
-    </SelectionContainer>
-  );
-};
+  >
+    <Grid>
+      {Object.values(CHARACTERS).map((character) => {
+        const weapon = getWeapon(character.starting_weapon_id);
+        return (
+          <Card
+            key={character.id}
+            type="button"
+            onClick={() => onSelectCharacter(character.id)}
+          >
+            <IconSlot src={character.sprite_config.iconUrl} size={96} />
+            <Text>
+              <Name>{character.name_he}</Name>
+              <Description>{character.description_he}</Description>
+              {weapon && (
+                <StartingWeapon>
+                  {weapon.spriteConfig.iconUrl && (
+                    <img src={weapon.spriteConfig.iconUrl} alt="" aria-hidden />
+                  )}
+                  {weapon.name_he}
+                </StartingWeapon>
+              )}
+            </Text>
+          </Card>
+        );
+      })}
+    </Grid>
+  </Screen>
+);

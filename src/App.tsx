@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { styled } from "@linaria/react";
 import { GameCanvas } from "./components/GameCanvas";
-import { InGameHUD } from "./components/InGameHUD";
+import { InGameHUD } from "./components/hud/InGameHUD";
 import { MainMenu } from "./components/screens/MainMenu";
 import { GameOver } from "./components/screens/GameOver";
 import { CharacterSelection } from "./components/screens/CharacterSelection";
@@ -20,109 +20,73 @@ const AppContainer = styled.div`
   height: 100vh;
 `;
 
+type MenuScreen = "main" | "characters" | "shop";
+
 const App = () => {
   const isRunning = useSessionStore((state) => state.isRunning);
   const isGameOver = useSessionStore((state) => state.isGameOver);
   const isPaused = useSessionStore((state) => state.isPaused);
-  const pauseGame = useSessionStore((state) => state.pauseGame);
-  const resumeGame = useSessionStore((state) => state.resumeGame);
   const pauseReason = useSessionStore((state) => state.pauseReason);
+  const togglePause = useSessionStore((state) => state.togglePause);
   const startGame = useSessionStore((state) => state.startGame);
 
-  const [showCharacterSelection, setShowCharacterSelection] = useState(false);
-  const [showUpgradeShop, setShowUpgradeShop] = useState(false);
+  const [menuScreen, setMenuScreen] = useState<MenuScreen>("main");
   const isMobile = useMobileDetection();
 
-  // Derived menu visibility - single source of truth
-  const showMainMenu =
-    !showCharacterSelection &&
-    !showUpgradeShop &&
-    !isGameOver &&
-    (!isRunning || (isPaused && pauseReason === PauseReason.Manual));
-  const isMenuVisible =
-    showCharacterSelection || showUpgradeShop || showMainMenu || isGameOver;
+  const isPlaying = isRunning && !isPaused && !isGameOver;
+  const isManualPause =
+    isRunning && isPaused && pauseReason === PauseReason.Manual;
+  // The menus sit on top of the game whenever no run is being played.
+  const showMenu = !isGameOver && (!isRunning || isManualPause);
 
-  const movementInput = useUnifiedControls(
-    !isMenuVisible && isRunning && !isPaused && !isGameOver,
-  );
-
-  const handleShowCharacterSelection = () => {
-    setShowCharacterSelection(true);
-  };
+  const movementInput = useUnifiedControls(isPlaying);
 
   const handleSelectCharacter = (characterId: CharacterId) => {
-    setShowCharacterSelection(false);
+    setMenuScreen("main");
     startGame(characterId);
-  };
-
-  const handleBackToMainMenu = () => {
-    setShowCharacterSelection(false);
   };
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
 
-      // Close character selection if open
-      if (showCharacterSelection) {
-        setShowCharacterSelection(false);
+      if (showMenu && menuScreen !== "main") {
+        setMenuScreen("main");
         return;
       }
-
-      if (showUpgradeShop) {
-        setShowUpgradeShop(false);
-        return;
-      }
-
-      if (!isRunning || isGameOver) return;
-
-      if (isPaused) {
-        resumeGame();
-      } else {
-        pauseGame();
-      }
+      if (isRunning && !isGameOver) togglePause();
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [
-    isRunning,
-    isGameOver,
-    isPaused,
-    pauseGame,
-    resumeGame,
-    showCharacterSelection,
-    showUpgradeShop,
-  ]);
+  }, [isRunning, isGameOver, togglePause, showMenu, menuScreen]);
 
   return (
-    <>
-      <MovementInputProvider inputRef={movementInput.inputRef}>
-        <AppContainer>
-          {showCharacterSelection && (
-            <CharacterSelection
-              onSelectCharacter={handleSelectCharacter}
-              onBack={handleBackToMainMenu}
-            />
-          )}
-          {showUpgradeShop && (
-            <UpgradeShop onBack={() => setShowUpgradeShop(false)} />
-          )}
-          {showMainMenu && (
-            <MainMenu
-              onShowCharacterSelection={handleShowCharacterSelection}
-              onShowUpgradeShop={() => setShowUpgradeShop(true)}
-            />
-          )}
-          {isGameOver && <GameOver />}
-          <GameCanvas $menuVisible={isMenuVisible} />
-          {isRunning && !isPaused && !isGameOver && <InGameHUD />}
-          {isRunning && !isPaused && !isGameOver && isMobile && (
-            <TouchJoystick isVisible={true} touchInput={movementInput.touchInput} />
-          )}
-        </AppContainer>
-      </MovementInputProvider>
-    </>
+    <MovementInputProvider inputRef={movementInput.inputRef}>
+      <AppContainer>
+        <GameCanvas interactive={isPlaying} />
+        {isPlaying && <InGameHUD />}
+        {isPlaying && isMobile && (
+          <TouchJoystick isVisible touchInput={movementInput.touchInput} />
+        )}
+        {showMenu && menuScreen === "main" && (
+          <MainMenu
+            onPlay={() => setMenuScreen("characters")}
+            onOpenShop={() => setMenuScreen("shop")}
+          />
+        )}
+        {showMenu && menuScreen === "characters" && (
+          <CharacterSelection
+            onSelectCharacter={handleSelectCharacter}
+            onBack={() => setMenuScreen("main")}
+          />
+        )}
+        {showMenu && menuScreen === "shop" && (
+          <UpgradeShop onBack={() => setMenuScreen("main")} />
+        )}
+        {isGameOver && <GameOver />}
+      </AppContainer>
+    </MovementInputProvider>
   );
 };
 

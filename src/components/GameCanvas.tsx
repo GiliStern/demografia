@@ -9,7 +9,7 @@ import { ActiveWeapons } from "./weapons/ActiveWeapons";
 import { WaveManager } from "./WaveManager";
 import { BatchedEnemyRenderer } from "./BatchedEnemyRenderer";
 import { InfiniteBackground } from "./InfiniteBackground";
-import { LevelUpOverlay } from "./LevelUpOverlay";
+import { LevelUpOverlay } from "./screens/LevelUpOverlay";
 import { GameLoop } from "./GameLoop";
 import { XpOrbsManager } from "./XpOrbsManager";
 import { FloorPickupsManager } from "./FloorPickupsManager";
@@ -19,24 +19,28 @@ import { FloatingDamageNumbers } from "./FloatingDamageNumbers";
 import { VIEWPORT_CONFIG } from "../data/config/viewportConfig";
 import { useSessionStore } from "@/store/sessionStore";
 
-const CanvasContainer = styled.div<{ $menuVisible?: boolean }>`
+const CanvasContainer = styled.div`
   width: 100vw;
   height: 100vh;
   position: relative;
-  pointer-events: ${({ $menuVisible }) => ($menuVisible ? "none" : "auto")};
+
+  &[data-interactive="false"] {
+    pointer-events: none;
+  }
 `;
 
 interface GameCanvasProps {
-  $menuVisible?: boolean;
+  /** False while a menu is on top, so the canvas ignores pointer input. */
+  interactive: boolean;
 }
 
-export const GameCanvas = ({ $menuVisible = false }: GameCanvasProps) => {
+export const GameCanvas = ({ interactive }: GameCanvasProps) => {
   const isPaused = useSessionStore((state) => state.isPaused);
   const isRunning = useSessionStore((state) => state.isRunning);
   const physicsPaused = !isRunning || isPaused;
 
   return (
-    <CanvasContainer $menuVisible={$menuVisible}>
+    <CanvasContainer data-interactive={interactive}>
       <Canvas
         shadows={false}
         dpr={1}
