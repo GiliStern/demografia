@@ -23,6 +23,13 @@ export const INITIAL_PLAYER_STATS: PlayerStats = {
   magnet: 1,
 };
 
+/**
+ * Drawn size of a character frame in world units. The figures fill about three
+ * quarters of the frame, so they stand roughly 2.1 units tall: a head taller
+ * than the people they fight (1.8 to 1.95), so the hero stands out in a crowd.
+ */
+const CHARACTER_SCALE = 2.7;
+
 export const CHARACTERS: Record<CharacterId, CharacterData> = {
   [CharacterId.Srulik]: {
     id: CharacterId.Srulik,
@@ -35,7 +42,7 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
       textureUrl: sprites.srulik,
       iconUrl: icons.srulik,
       index: 0,
-      scale: 2,
+      scale: CHARACTER_SCALE,
       spriteFrameSize: 200,
     },
   },
@@ -50,7 +57,7 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
       textureUrl: sprites.kingOfPitas,
       iconUrl: icons.kingOfPitas,
       index: 0,
-      scale: 2,
+      scale: CHARACTER_SCALE,
       spriteFrameSize: 200,
     },
   },
@@ -65,7 +72,7 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
       textureUrl: sprites.nahorai,
       iconUrl: icons.nahorai,
       index: 0,
-      scale: 2,
+      scale: CHARACTER_SCALE,
       spriteFrameSize: 200,
     },
   },
@@ -80,7 +87,7 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
       textureUrl: sprites.shimi,
       iconUrl: icons.shimi,
       index: 0,
-      scale: 2,
+      scale: CHARACTER_SCALE,
       spriteFrameSize: 200,
     },
   },
@@ -95,7 +102,7 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
       textureUrl: sprites.mendel,
       iconUrl: icons.mendel,
       index: 0,
-      scale: 2,
+      scale: CHARACTER_SCALE,
       spriteFrameSize: 200,
     },
   },
@@ -110,7 +117,7 @@ export const CHARACTERS: Record<CharacterId, CharacterData> = {
       textureUrl: sprites.hanmael,
       iconUrl: icons.hanmael,
       index: 0,
-      scale: 2,
+      scale: CHARACTER_SCALE,
       spriteFrameSize: 200,
     },
   },

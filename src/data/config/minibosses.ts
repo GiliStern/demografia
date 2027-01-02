@@ -18,7 +18,7 @@ export const MINIBOSS_TUNING = {
   hpMultiplierPerMinute: 8,
   damageMultiplier: 2,
   speedMultiplier: 0.85,
-  scaleMultiplier: 1.6,
+  scaleMultiplier: 1.5,
   xpMultiplier: 5,
   /** Added to the enemy's own resistance; 1 means it cannot be pushed. */
   knockbackResistanceBonus: 0.7,
