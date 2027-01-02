@@ -13,6 +13,8 @@ import {
 } from "@/utils/player/playerMovement";
 import { getViewportBounds } from "@/utils/rendering/viewportBounds";
 import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
+import { WALKER_RADIUS } from "@/data/config/obstacles";
+import { getObstacleField } from "@/simulation/obstacleField";
 import { AnimationCategory, AnimationVariant } from "@/types";
 
 const CAMERA_Z = 10;
@@ -53,6 +55,7 @@ export function usePlayerBehavior() {
           playerStore.getEffectivePlayerStats().moveSpeed,
           delta,
         );
+        getObstacleField().resolve(position, WALKER_RADIUS);
         playerStore.setPlayerPosition(position);
       }
     }

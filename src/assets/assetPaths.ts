@@ -43,12 +43,14 @@ import tiktokStarSprite from "./sprites/tiktok star.png";
 import touristSprite from "./sprites/tourist.png";
 import xpSprite from "./sprites/xp.png";
 import meterSprite from "./sprites/meter.png";
+import obstaclesSprite from "./sprites/obstacles.png";
 
 // Floor pickup sprites (from meter drops)
 import coinSprite from "./sprites/passive-items/coin.png";
 import haminSprite from "./sprites/passive-items/hamin.png";
 import magnetSprite from "./sprites/passive-items/magnet.png";
 import massiveWadSprite from "./sprites/passive-items/massive_wad_of_cash.png";
+import chestSprite from "./sprites/passive-items/chest.png";
 
 // Passive item sprites
 import candlesSprite from "./sprites/passive-items/candles.png";
@@ -126,6 +128,7 @@ export const sprites = {
   mendel: mendelSprite,
   hanmael: hanmaelSprite,
   meter: meterSprite,
+  obstacles: obstaclesSprite,
 };
 
 /** Keys for floor pickup sprites */
@@ -144,7 +147,7 @@ export const floorPickupSprites: Record<FloorPickupSpriteKey, string> = {
   massive_wad_of_cash: massiveWadSprite,
   hamin: haminSprite,
   magnet: magnetSprite,
-  chest: crownSprite,
+  chest: chestSprite,
 };
 
 export const passiveSprites: Record<PassiveId, string> = {

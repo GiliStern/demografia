@@ -4,6 +4,7 @@ import { getGameplayContext } from "@/simulation/gameplayContext";
 import { getSpawnPositionOutsideViewport } from "@/utils/rendering/viewportBounds";
 import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
 import { METER_CONFIG } from "@/data/config/meters";
+import { getObstacleField } from "@/simulation/obstacleField";
 import { useBatchedInstancing } from "@/hooks/rendering/useBatchedInstancing";
 import { InstancedSprite } from "./InstancedSprite";
 import {
@@ -54,6 +55,8 @@ export const MetersManager = () => {
               viewportBounds,
               VIEWPORT_CONFIG.ENEMY_SPAWN_MARGIN,
             );
+            // A meter never stands inside a tree or a kiosk.
+            getObstacleField().resolve(spawnPos, METER_CONFIG.collisionRadius);
             meterManager.spawnMeter(spawnPos);
           }
         }

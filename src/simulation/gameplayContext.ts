@@ -4,6 +4,8 @@
  * Use getGameplayContext() in production; setGameplayContext() for tests.
  */
 
+import { WALKER_RADIUS } from "@/data/config/obstacles";
+import { getObstacleField } from "./obstacleField";
 import type { CentralizedProjectile, ViewportBounds } from "@/types";
 import type { PlayerStats } from "@/types";
 import type { EnemyPositionMap } from "@/utils/game/waveUtils";
@@ -106,6 +108,9 @@ function createDefaultGameplayContext(): GameplayContext {
         : 9999;
     },
     reportContactDamage: contactReporter,
+    resolveObstacles: (position, toward, step) => {
+      getObstacleField().resolve(position, WALKER_RADIUS, toward, step);
+    },
   };
 
   const xpOrbTickContext: XpOrbTickContext = {

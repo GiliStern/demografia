@@ -59,6 +59,16 @@ export interface EnemyTickContext {
   getCullDistance: () => number;
   /** Throttled internally; call every frame for enemies in contact range */
   reportContactDamage: (amount: number) => void;
+  /**
+   * Keeps a walking enemy out of solid scenery: moves `position` in place,
+   * steering it around what blocks the way to `toward`. `step` is how far the
+   * enemy walks this frame.
+   */
+  resolveObstacles?: (
+    position: EnemyPosition,
+    toward: EnemyPosition,
+    step: number,
+  ) => void;
 }
 
 export interface EnemyManager {
@@ -295,6 +305,8 @@ export function createEnemyManager(): EnemyManager {
         enemy.position.y += enemy.knockbackVelocity.y * delta;
         enemy.knockbackVelocity.x *= KNOCKBACK_DAMPING;
         enemy.knockbackVelocity.y *= KNOCKBACK_DAMPING;
+
+        ctx.resolveObstacles?.(enemy.position, playerPos, enemy.speed * delta);
 
         enemy.flashTimer = Math.max(0, enemy.flashTimer - delta);
 
