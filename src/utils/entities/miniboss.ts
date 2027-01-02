@@ -18,7 +18,10 @@ export const buildMinibossData = (
       ...enemy.stats,
       hp: Math.round(enemy.stats.hp * hpMultiplier),
       damage: enemy.stats.damage * tuning.damageMultiplier,
-      speed: enemy.stats.speed * tuning.speedMultiplier,
+      speed: Math.min(
+        enemy.stats.speed * tuning.speedMultiplier,
+        tuning.maxSpeed,
+      ),
       xpDrop: enemy.stats.xpDrop * tuning.xpMultiplier,
       knockbackResistance:
         (enemy.stats.knockbackResistance ?? 0) +

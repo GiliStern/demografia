@@ -118,3 +118,54 @@ describe("obstacle collision", () => {
     expect(steps).toBeLessThan(600);
   });
 });
+
+describe("obstacle formations", () => {
+  const WALL: ObstacleFieldConfig = {
+    ...CONFIG,
+    density: 1,
+    clearRadius: 0,
+    formationChance: 1,
+    formations: [
+      {
+        weight: 1,
+        parts: [-2, -1, 0, 1, 2].map((i) => ({
+          kindIndex: 0,
+          dx: i * 1.2,
+          dy: 0,
+        })),
+      },
+    ],
+  };
+
+  it("places the whole group around the centre of its cell", () => {
+    const field = createObstacleField(WALL);
+    const group = field.getCellObstacles(2, 3);
+    expect(group).toHaveLength(5);
+    expect(group.map((o) => o.x)).toEqual([17.6, 18.8, 20, 21.2, 22.4]);
+    expect(group.every((o) => o.y === 28)).toBe(true);
+  });
+
+  it("mixes single props and formations by formationChance", () => {
+    const field = createObstacleField({ ...WALL, formationChance: 0.5 });
+    let groups = 0;
+    const cells = 40 * 40;
+    for (let cellX = 0; cellX < 40; cellX++) {
+      for (let cellY = 0; cellY < 40; cellY++) {
+        if (field.getCellObstacles(cellX, cellY).length > 1) groups++;
+      }
+    }
+    expect(groups / cells).toBeGreaterThan(0.42);
+    expect(groups / cells).toBeLessThan(0.58);
+  });
+
+  it("is a wall: a walker cannot pass between the props of a group", () => {
+    const field = createObstacleField(WALL);
+    // Walk straight up at the gap between two props of the row at y = 28.
+    const walker = { x: 19.4, y: 25 };
+    for (let step = 0; step < 200; step++) {
+      walker.y += 0.05;
+      field.resolve(walker, 0.3);
+    }
+    expect(walker.y).toBeLessThan(28);
+  });
+});
