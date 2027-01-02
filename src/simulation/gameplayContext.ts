@@ -137,8 +137,14 @@ function createDefaultGameplayContext(): GameplayContext {
       const { runTimer, freezeEndTime } = useSessionStore.getState();
       return runTimer < freezeEndTime;
     },
-    resolveObstacles: (position, toward, step) => {
-      getObstacleField().resolve(position, WALKER_RADIUS, toward, step);
+    resolveObstacles: (position, toward, step, detour) => {
+      getObstacleField().walkAround(
+        position,
+        WALKER_RADIUS,
+        toward,
+        step,
+        detour,
+      );
     },
   };
 

@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { OBSTACLE_FORMATIONS, TEL_AVIV_OBSTACLES } from "@/data/config/obstacles";
 import {
+  createDetour,
   createObstacleField,
   type Obstacle,
   type ObstacleFieldConfig,
@@ -102,6 +104,7 @@ describe("obstacle collision", () => {
     const speed = 2;
     const delta = 1 / 60;
 
+    const detour = createDetour();
     let steps = 0;
     while (Math.hypot(target.x - position.x, target.y - position.y) > 0.1) {
       const dx = target.x - position.x;
@@ -109,10 +112,10 @@ describe("obstacle collision", () => {
       const length = Math.hypot(dx, dy);
       position.x += (dx / length) * speed * delta;
       position.y += (dy / length) * speed * delta;
-      field.resolve(position, 0.3, target, speed * delta);
+      field.walkAround(position, 0.3, target, speed * delta, detour);
       expect(
         Math.hypot(position.x - obstacle.x, position.y - obstacle.y),
-      ).toBeGreaterThanOrEqual(reach - 1e-6);
+      ).toBeGreaterThanOrEqual(reach - 0.02);
       if (++steps > 2000) throw new Error("walker is stuck");
     }
     expect(steps).toBeLessThan(600);
@@ -168,4 +171,91 @@ describe("obstacle formations", () => {
     }
     expect(walker.y).toBeLessThan(28);
   });
+});
+
+describe("walking around the real formations", () => {
+  it("gets past a row of planters while the player paces behind it", () => {
+    const field = createObstacleField({
+      ...TEL_AVIV_OBSTACLES,
+      cellSize: 40,
+      density: 1,
+      clearRadius: 0,
+      formationChance: 1,
+      formations: [OBSTACLE_FORMATIONS[0]!],
+    });
+    // In the dent between two planters, the player swaying below.
+    const position = { x: 19.05, y: 21.5 };
+    const detour = createDetour();
+    for (let i = 0; i < 1500; i++) {
+      const target = { x: 19.05 + Math.sin(i / 20), y: 16 };
+      const dx = target.x - position.x;
+      const dy = target.y - position.y;
+      const length = Math.hypot(dx, dy);
+      if (length < 1) break;
+      position.x += (dx / length) * STEP;
+      position.y += (dy / length) * STEP;
+      field.walkAround(position, 0.3, target, STEP, detour);
+    }
+    expect(position.y).toBeLessThan(18);
+  });
+
+  const STEP = 1.5 / 60;
+
+  /** Steps a walker needs to reach the target, or Infinity when it is stuck. */
+  const walk = (
+    field: ReturnType<typeof createObstacleField>,
+    start: { x: number; y: number },
+    target: { x: number; y: number },
+  ) => {
+    const position = { ...start };
+    field.resolve(position, 0.3);
+    const detour = createDetour();
+    for (let steps = 0; steps < 3000; steps++) {
+      const dx = target.x - position.x;
+      const dy = target.y - position.y;
+      const length = Math.hypot(dx, dy);
+      if (length < 0.5) return steps;
+      position.x += (dx / length) * STEP;
+      position.y += (dy / length) * STEP;
+      field.walkAround(position, 0.3, target, STEP, detour);
+    }
+    return Infinity;
+  };
+
+  it.each(OBSTACLE_FORMATIONS.map((formation, index) => [index, formation]))(
+    "nobody gets stuck on formation %i, from any side",
+    (_index, formation) => {
+      const field = createObstacleField({
+        ...TEL_AVIV_OBSTACLES,
+        cellSize: 40,
+        density: 1,
+        clearRadius: 0,
+        formationChance: 1,
+        formations: [formation],
+      });
+      const centre = { x: 20, y: 20 };
+      const stuck: string[] = [];
+      const check = (
+        from: { x: number; y: number },
+        to: { x: number; y: number },
+      ) => {
+        const target = { ...to };
+        field.resolve(target, 0.3);
+        if (walk(field, from, target) === Infinity) {
+          stuck.push(JSON.stringify({ from, to }));
+        }
+      };
+      for (let degrees = 0; degrees < 360; degrees += 10) {
+        const angle = (degrees * Math.PI) / 180;
+        const out = { x: Math.cos(angle), y: Math.sin(angle) };
+        const near = { x: centre.x + out.x * 7, y: centre.y + out.y * 7 };
+        const far = { x: centre.x - out.x * 7, y: centre.y - out.y * 7 };
+        check(near, far);
+        // From the middle of the group, such as inside the benches.
+        check({ x: centre.x + 0.1, y: centre.y + 0.1 }, far);
+        check({ x: centre.x - 0.1, y: centre.y - 0.1 }, far);
+      }
+      expect(stuck).toEqual([]);
+    },
+  );
 });

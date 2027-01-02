@@ -69,19 +69,39 @@ export interface ObstacleField {
     visit: (obstacle: Obstacle) => void,
   ): void;
   /**
-   * Pushes a circle out of any obstacle it overlaps, in place. With `toward`,
-   * a blocked circle also slides sideways by `slideStep` around the obstacle
-   * in the direction that brings it closer to that point, so walkers heading
-   * straight at an obstacle go around it instead of pressing against it.
-   * Returns true when something was in the way.
+   * Pushes a circle out of any obstacle it overlaps, in place. Returns true
+   * when something was in the way.
    */
-  resolve(
+  resolve(position: Point, radius: number): boolean;
+  /**
+   * The same for a walker that is heading somewhere, which also leads it
+   * around what blocks it. The walker picks the shorter way around the whole
+   * group and keeps to that side until it is past: deciding again at every
+   * prop traps it in the dent between two of them.
+   */
+  walkAround(
     position: Point,
     radius: number,
-    toward?: Point,
-    slideStep?: number,
-  ): boolean;
+    toward: Point,
+    step: number,
+    detour: Detour,
+  ): void;
 }
+
+/** A walker's way around an obstacle; lives with the walker. */
+export interface Detour {
+  /** Which way round: 1 or -1, or 0 when nothing is in the way. */
+  turn: number;
+  /** Distance walked since the obstacle was last touched. */
+  freeDistance: number;
+}
+
+export const createDetour = (): Detour => ({ turn: 0, freeDistance: 0 });
+
+/** A walker on a detour still follows an obstacle this close to it. */
+const DETOUR_SKIN = 0.1;
+/** After walking this far without touching anything the detour is over. */
+const DETOUR_END_DISTANCE = 0.5;
 
 const MAX_CACHED_CELLS = 4096;
 const CELL_KEY_OFFSET = 1 << 15;
@@ -99,6 +119,24 @@ const hashCell = (
   h = Math.imul(h ^ (h >>> 13), 3266489917);
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
+};
+
+/** Moves a circle that overlaps the obstacle to its edge. */
+const pushOut = (
+  position: Point,
+  obstacle: Obstacle,
+  radius: number,
+): boolean => {
+  const dx = position.x - obstacle.x;
+  const dy = position.y - obstacle.y;
+  const reach = obstacle.radius + radius;
+  const distanceSq = dx * dx + dy * dy;
+  if (distanceSq >= reach * reach) return false;
+  const distance = Math.sqrt(distanceSq);
+  // Dead centre has no way out; pick one.
+  position.x = obstacle.x + (distance > 1e-6 ? dx / distance : 1) * reach;
+  position.y = obstacle.y + (distance > 1e-6 ? dy / distance : 0) * reach;
+  return true;
 };
 
 export const createObstacleField = (
@@ -195,50 +233,96 @@ export const createObstacleField = (
     }
   };
 
-  const resolve: ObstacleField["resolve"] = (
-    position,
-    radius,
-    toward,
-    slideStep = 0,
-  ) => {
+  const resolve: ObstacleField["resolve"] = (position, radius) => {
     let blocked = false;
-    const lastX = Math.floor((position.x + radius) / cellSize);
-    const lastY = Math.floor((position.y + radius) / cellSize);
-    const firstY = Math.floor((position.y - radius) / cellSize);
-    for (
-      let cellX = Math.floor((position.x - radius) / cellSize);
-      cellX <= lastX;
-      cellX++
-    ) {
-      for (let cellY = firstY; cellY <= lastY; cellY++) {
-        for (const obstacle of getCellObstacles(cellX, cellY)) {
-          const dx = position.x - obstacle.x;
-          const dy = position.y - obstacle.y;
-          const reach = obstacle.radius + radius;
-          const distanceSq = dx * dx + dy * dy;
-          if (distanceSq >= reach * reach) continue;
-
-          blocked = true;
-          const distance = Math.sqrt(distanceSq);
-          // Dead centre has no way out; pick one.
-          const nx = distance > 1e-6 ? dx / distance : 1;
-          const ny = distance > 1e-6 ? dy / distance : 0;
-          position.x = obstacle.x + nx * reach;
-          position.y = obstacle.y + ny * reach;
-
-          if (toward && slideStep > 0) {
-            // Tangent of the circle, turned to the side the target is on.
-            const side =
-              -ny * (toward.x - position.x) + nx * (toward.y - position.y);
-            const turn = side >= 0 ? 1 : -1;
-            position.x += -ny * turn * slideStep;
-            position.y += nx * turn * slideStep;
-          }
-        }
-      }
-    }
+    forEachInRect(
+      position.x - radius,
+      position.y - radius,
+      position.x + radius,
+      position.y + radius,
+      (obstacle) => {
+        if (pushOut(position, obstacle, radius)) blocked = true;
+      },
+    );
     return blocked;
   };
 
-  return { getCellObstacle, getCellObstacles, forEachInRect, resolve };
+  /** 1 or -1: the shorter way around the group that holds `obstacle`. */
+  const pickTurn = (position: Point, obstacle: Obstacle, toward: Point) => {
+    const group = getCellObstacles(
+      Math.floor(obstacle.x / cellSize),
+      Math.floor(obstacle.y / cellSize),
+    );
+    const dx = toward.x - position.x;
+    const dy = toward.y - position.y;
+    const length = Math.hypot(dx, dy) || 1;
+    let left = 0;
+    let right = 0;
+    for (const part of group) {
+      // How far the part sticks out to the left of the line to the target.
+      const offset =
+        (-dy * (part.x - position.x) + dx * (part.y - position.y)) / length;
+      left = Math.max(left, offset + part.radius);
+      right = Math.max(right, part.radius - offset);
+    }
+    // Passing on the left of an obstacle is going clockwise around it.
+    return left <= right ? -1 : 1;
+  };
+
+  const walkAround: ObstacleField["walkAround"] = (
+    position,
+    radius,
+    toward,
+    step,
+    detour,
+  ) => {
+    const reach = radius + DETOUR_SKIN;
+    const length =
+      Math.hypot(toward.x - position.x, toward.y - position.y) || 1;
+    // The step towards the target the walker has just taken.
+    const walkX = ((toward.x - position.x) / length) * step;
+    const walkY = ((toward.y - position.y) / length) * step;
+    let touched = false;
+    // A standing walker is only pushed out of what it was knocked into.
+    if (step <= 0) {
+      resolve(position, radius);
+      return;
+    }
+    forEachInRect(
+      position.x - reach,
+      position.y - reach,
+      position.x + reach,
+      position.y + reach,
+      (obstacle) => {
+        const skin = detour.turn === 0 ? 0 : DETOUR_SKIN;
+        const gap =
+          Math.hypot(position.x - obstacle.x, position.y - obstacle.y) -
+          obstacle.radius -
+          radius;
+        if (gap >= skin) return;
+        touched = true;
+        if (detour.turn === 0) detour.turn = pickTurn(position, obstacle, toward);
+        pushOut(position, obstacle, radius);
+        // Along the edge, the chosen way round, at exactly walking speed: the
+        // step just taken may have been partly with it or against it.
+        const dx = position.x - obstacle.x;
+        const dy = position.y - obstacle.y;
+        const distance = Math.hypot(dx, dy) || 1;
+        const alongX = (-dy / distance) * detour.turn;
+        const alongY = (dx / distance) * detour.turn;
+        const slide = step - (walkX * alongX + walkY * alongY);
+        position.x += alongX * slide;
+        position.y += alongY * slide;
+      },
+    );
+    if (touched) {
+      detour.freeDistance = 0;
+      return;
+    }
+    if (detour.turn === 0) return;
+    detour.freeDistance += step;
+    if (detour.freeDistance >= DETOUR_END_DISTANCE) detour.turn = 0;
+  };
+
+  return { getCellObstacle, getCellObstacles, forEachInRect, resolve, walkAround };
 };

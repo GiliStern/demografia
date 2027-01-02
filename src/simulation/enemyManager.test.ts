@@ -259,6 +259,7 @@ describe("enemyManager read helpers", () => {
       expect.anything(),
       { x: 10, y: 0 },
       enemyData.stats.speed * 0.1,
+      expect.objectContaining({ turn: 0 }),
     );
     expect(manager.getEnemy("enemy-1")?.position.y).toBe(7);
   });

@@ -6,6 +6,7 @@
  * Rendering uses getSnapshot(); projectile collision uses getEnemyPositions.
  */
 
+import { createDetour, type Detour } from "./obstacles";
 import { RANGED_ENEMIES, type RangedAttack } from "@/data/config/enemyScaling";
 import type { EnemyId, WeaponId } from "@/types";
 import type { EnemyDataRuntime } from "@/data/normalizeConfig";
@@ -56,6 +57,8 @@ export interface EnemyRuntimeState {
    * player: it ignores obstacles and leaves when `flightRemaining` runs out.
    */
   flightVelocity: { x: number; y: number } | null;
+  /** The way around an obstacle it is taking, if any. */
+  detour: Detour;
   flightRemaining: number;
   /** A stage boss: never culled, walks over scenery, drops a chest. */
   isBoss: boolean;
@@ -108,6 +111,7 @@ export interface EnemyTickContext {
     position: EnemyPosition,
     toward: EnemyPosition,
     step: number,
+    detour: Detour,
   ) => void;
   /** While true the enemies stand still and hurt nobody; a boss ignores it. */
   isFrozen?: () => boolean;
@@ -222,6 +226,7 @@ export function createEnemyManager(): EnemyManager {
         spriteFrameSize: spriteConfig.spriteFrameSize ?? 32,
         scale: spriteConfig.scale,
         isMiniboss: options?.isMiniboss ?? false,
+        detour: createDetour(),
         flightVelocity: options?.flight
           ? { ...options.flight.velocity }
           : null,
@@ -431,7 +436,8 @@ export function createEnemyManager(): EnemyManager {
           ctx.resolveObstacles?.(
             enemy.position,
             playerPos,
-            enemy.speed * delta,
+            isMoving ? enemy.speed * delta : 0,
+            enemy.detour,
           );
         }
 
