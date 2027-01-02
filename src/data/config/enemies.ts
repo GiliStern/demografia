@@ -105,4 +105,57 @@ export const ENEMIES: Record<EnemyId, EnemyData> = {
       spriteFrameSize: 200,
     },
   },
+  // The Kaplan protest: arrives as one huge crowd, then joins the last wave.
+  [EnemyId.Protester]: {
+    id: EnemyId.Protester,
+    name_he: "מפגין",
+    stats: {
+      hp: 12,
+      damage: 0.8,
+      speed: 2.4,
+      knockback_resistance: 0.1,
+      xpDrop: 60,
+    },
+    sprite_config: {
+      textureUrl: sprites.protester,
+      index: 0,
+      scale: 2.9,
+      spriteFrameSize: 200,
+    },
+  },
+  // Bosses (see bosses.ts for when they come and what they do).
+  [EnemyId.LightRail]: {
+    id: EnemyId.LightRail,
+    name_he: "עבודות הרכבת הקלה",
+    stats: {
+      hp: 3200,
+      damage: 2,
+      speed: 1.3,
+      knockback_resistance: 1,
+      xpDrop: 1500,
+    },
+    sprite_config: {
+      textureUrl: sprites.lightRail,
+      index: 0,
+      scale: 6.5,
+      spriteFrameSize: 256,
+    },
+  },
+  [EnemyId.Iran]: {
+    id: EnemyId.Iran,
+    name_he: "איראן",
+    stats: {
+      hp: 9000,
+      damage: 2.5,
+      speed: 1.7,
+      knockback_resistance: 1,
+      xpDrop: 3000,
+    },
+    sprite_config: {
+      textureUrl: sprites.iran,
+      index: 0,
+      scale: 7,
+      spriteFrameSize: 256,
+    },
+  },
 };

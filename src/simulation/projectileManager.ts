@@ -46,14 +46,14 @@ function segmentIntersectsCircle(
 function collectEnemies(
   enemies: EnemyPositionMap,
   ids: string[],
-  positions: { x: number; y: number }[],
+  positions: { x: number; y: number; r?: number }[],
 ): void {
   ids.length = 0;
   positions.length = 0;
   if (enemies instanceof Map) {
     for (const [id, pos] of enemies as ReadonlyMap<
       string,
-      { x: number; y: number }
+      { x: number; y: number; r?: number }
     >) {
       ids.push(id);
       positions.push(pos);
@@ -108,7 +108,7 @@ export function createProjectileManager(): ProjectileManager {
   const projectiles = new Map<string, CentralizedProjectile>();
   // Scratch buffers reused across ticks.
   const enemyIds: string[] = [];
-  const enemyPositions: { x: number; y: number }[] = [];
+  const enemyPositions: { x: number; y: number; r?: number }[] = [];
 
   return {
     addProjectile(projectile) {
@@ -211,7 +211,8 @@ export function createProjectileManager(): ProjectileManager {
               y1,
               enemyPos.x,
               enemyPos.y,
-              hitRadius,
+              // Big enemies (bosses) carry their extra body radius.
+              hitRadius + (enemyPos.r ?? 0),
             )
           ) {
             const vx = projectile.velocity.x;

@@ -6,6 +6,7 @@ import { generatePrefixedId } from "@/utils/common/idGenerator";
 import { getPlayerPositionSnapshot } from "@/store/gameStoreAccess";
 import { getEnemyManager } from "@/simulation/enemyManager";
 import { getGameplayContext } from "@/simulation/gameplayContext";
+import { getBossSystem } from "@/simulation/bossSystem";
 import { getXpOrbManager } from "@/simulation/xpOrbManager";
 import { buildEnemyDeathRewards } from "@/utils/entities/enemyLifecycle";
 import { useBatchedInstancing } from "@/hooks/rendering/useBatchedInstancing";
@@ -64,7 +65,14 @@ export const BatchedEnemyRenderer = () => {
         if (rewards.killIncrement > 0) {
           addKill();
         }
-        if (ev.isMiniboss) {
+        if (ev.isBoss) {
+          // Beating the final boss wins the stage.
+          if (getBossSystem().handleDeath(ev.id)?.isFinal) {
+            useSessionStore.getState().endGame({ won: true });
+            break;
+          }
+        }
+        if (ev.isMiniboss || ev.isBoss) {
           useGameStore.getState().addFloorPickup({
             id: generatePrefixedId("pickup"),
             position: { ...ev.position },

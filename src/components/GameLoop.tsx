@@ -9,10 +9,6 @@ import { getWeaponManager } from "@/simulation/weapons/weaponManager";
 import { getGameplayContext } from "@/simulation/gameplayContext";
 import { useWeaponsStore } from "@/store/weaponsStore";
 import { useRef } from "react";
-import { WaveId } from "@/data/config/waves";
-import { getStageLastWaveEndTime } from "@/data/config/wavesNormalized";
-
-const DEFAULT_STAGE = WaveId.TelAviv;
 
 export const GameLoop = () => {
   const updateTimer = useSessionStore((state) => state.updateTimer);
@@ -21,16 +17,8 @@ export const GameLoop = () => {
   useFrame((state, delta) => {
     updateTimer(delta);
 
-    // Win condition: last wave over, all enemies dead, player still alive
+    // The stage is won by beating its final boss (see BatchedEnemyRenderer).
     const sessionState = useSessionStore.getState();
-    if (sessionState.isRunning && !sessionState.isPaused) {
-      const lastWaveEnd = getStageLastWaveEndTime(DEFAULT_STAGE);
-      const enemyCount = getEnemyManager().getCount();
-      if (sessionState.runTimer >= lastWaveEnd && enemyCount === 0) {
-        useSessionStore.getState().endGame({ won: true });
-        return;
-      }
-    }
 
     if (sessionState.isRunning && !sessionState.isPaused) {
       getWeaponManager().tick(

@@ -11,6 +11,10 @@ import {
   WaveId,
 } from "@/data/config/waves";
 import { SWARMS } from "@/data/config/swarms";
+import { BOSSES } from "@/data/config/bosses";
+import { getBossSystem, getDueBosses } from "@/simulation/bossSystem";
+import { getHazardManager } from "@/simulation/hazardManager";
+import { useBossStore } from "@/store/bossStore";
 import { getDueSwarms, planFlyby, planRingSwarm } from "@/utils/entities/swarm";
 import { getNormalizedWaves } from "@/data/config/wavesNormalized";
 import { MINIBOSSES } from "@/data/config/minibosses";
@@ -55,7 +59,7 @@ export function useWaveManager(): void {
     prevRunningRef.current = isRunning;
   }, [isRunning]);
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     if (isPaused || !isRunning) return;
     const viewportBounds = useViewportStore.getState().viewportBounds;
     if (!viewportBounds) return;
@@ -74,6 +78,51 @@ export function useWaveManager(): void {
       lastRunTimerRef.current,
       runTimer,
     );
+    const dueBosses = getDueBosses(
+      BOSSES[DEFAULT_STAGE],
+      lastRunTimerRef.current,
+      runTimer,
+    );
+    const bossSystem = getBossSystem();
+    for (const boss of dueBosses) {
+      const enemyData = getEnemy(boss.enemyId);
+      if (!enemyData) continue;
+      const id = generateId();
+      enemyManager.spawnEnemy(
+        id,
+        boss.enemyId,
+        getSpawnPositionOutsideViewport(
+          playerPosition,
+          viewportBounds,
+          VIEWPORT_CONFIG.ENEMY_SPAWN_MARGIN + boss.hitRadius,
+        ),
+        enemyData,
+        { boss: { hitRadius: boss.hitRadius } },
+      );
+      bossSystem.register(id, boss, enemyData.stats.speed);
+    }
+
+    // Boss abilities and the hazards they leave on the ground.
+    const getBody = (id: string) => enemyManager.getEnemy(id);
+    const hazards = getHazardManager();
+    bossSystem.tick(delta, {
+      getBody,
+      getPlayerPosition: () => playerPosition,
+      addHazard: (hazard) => hazards.add(hazard),
+    });
+    hazards.tick(delta, playerPosition, (damage) => {
+      usePlayerStore.getState().takeDamage(damage);
+    });
+
+    // Boss bar: only touch the store when what it shows changes.
+    const activeBoss = bossSystem.getActive({ getBody });
+    const bossHud = useBossStore.getState();
+    const bossName = activeBoss?.spawn.nameHe ?? null;
+    const bossHp = activeBoss ? Math.ceil(activeBoss.hpRatio * 200) / 200 : 0;
+    if (bossHud.name !== bossName || bossHud.hpRatio !== bossHp) {
+      bossHud.setBoss(bossName, bossHp);
+    }
+
     const dueSwarms = getDueSwarms(
       SWARMS[DEFAULT_STAGE],
       lastRunTimerRef.current,

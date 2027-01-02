@@ -24,8 +24,8 @@ const world = vi.hoisted(() => ({ enemies: [] as FakeEnemy[] }));
 
 vi.mock("../enemyManager", () => ({
   getEnemyManager: () => ({
-    forEachEnemy: (visit: (enemy: FakeEnemy) => void) =>
-      world.enemies.forEach(visit),
+    forEachEnemy: (visit: (enemy: FakeEnemy & { hitRadius: number }) => void) =>
+      world.enemies.forEach((enemy) => visit({ ...enemy, hitRadius: 0.5 })),
   }),
 }));
 

@@ -184,6 +184,9 @@ export enum EnemyId {
   ScooterSwarm = "scooter_swarm",
   TiktokStar = "tiktok_star",
   Crows = "crows",
+  Protester = "protester",
+  LightRail = "light_rail",
+  Iran = "iran",
 }
 
 export interface EnemyData {

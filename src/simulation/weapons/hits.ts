@@ -36,7 +36,9 @@ export const hitEverythingInArea = ({
   getEnemyManager().forEachEnemy((enemy) => {
     // Dying enemies are still drawn but can no longer be hit.
     if (enemy.hp <= 0) return;
-    if (!touches(enemy.position, ENEMY_HIT_RADIUS)) return;
+    if (!touches(enemy.position, Math.max(ENEMY_HIT_RADIUS, enemy.hitRadius))) {
+      return;
+    }
     if (canHit && !canHit(enemy.id)) return;
     applyEnemyHit({
       enemyId: enemy.id,

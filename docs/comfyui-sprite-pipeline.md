@@ -208,3 +208,11 @@ bash tools/comfy/char-sheet.sh <שם> <מאסטר בתוך art-drafts> "<תיא�
 - ייחוס: ציור החתול + "Replace the cat in the image with a different animal in the same cartoon style: a hooded crow bird in flight, full side view facing right…". העורב האפור (ראש, כנפיים וזנב שחורים, גוף אפור) הוא העורב של תל אביב.
 - **Klein לא מצליח להוריד כנפיים:** שלושה ניסוחים שונים ("wings swept down", "bottom of the wingbeat, pointing straight DOWN") החזירו שוב כנפיים מורמות. הפתרון: פריים הנפנוף נוצר ידנית — כיווץ אנכי ל-35% של השורות שמעל הראש (הכנפיים בלבד), מעוגן לתחתית החיתוך. ב-8 פריימים לשנייה זה נקרא כנפנוף.
 - ספרייט מעופף ממורכז בפריים (לא מיושר לתחתית כמו ההולכים).
+
+## Bosses and the protester (2027-01-02)
+
+- Non-human subjects work from the same character reference: "Replace the character in the image with something else entirely: <description>. It fills most of the image." gave a usable excavator and a missile villain on the first try.
+- Bosses are posted at `SCALE=4` with size 48 (256 px frames) instead of `SCALE=6` / 40, so they keep more detail at their large in-game scale.
+- A second frame that changes only part of a machine (the excavator arm) mostly comes back unchanged. The missile's "stomp with fists up" frame worked.
+- A white object inside the sprite (the protester's sign) is removed with the background. It is an enclosed transparent region, so fill enclosed regions over ~400 px as well as the specks of 60 px or less; regions in between (gaps between limbs) stay transparent.
+- When the second walking frame comes back identical, the sheet uses the first frame again drawn 5 px higher, which reads as a marching bob.

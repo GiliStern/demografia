@@ -78,6 +78,7 @@ export const WAVES: WavesConfig = {
           group_spawn: true,
         },
         { id: EnemyId.TiktokStar, spawn_interval: 2, max_active: 8 },
+        { id: EnemyId.Protester, spawn_interval: 0.6, max_active: 40 },
       ],
     },
   ],

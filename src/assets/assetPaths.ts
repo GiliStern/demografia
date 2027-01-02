@@ -26,6 +26,9 @@ import applauseSfx from "./sfx/applause.wav";
 
 import catSprite from "./sprites/cat.png";
 import crowSprite from "./sprites/crow.png";
+import iranSprite from "./sprites/iran.png";
+import lightRailSprite from "./sprites/light_rail.png";
+import protesterSprite from "./sprites/protester.png";
 import chairSprite from "./sprites/chair.png";
 import crowbarSprite from "./sprites/crowbar.png";
 import chickenSprite from "./sprites/chicken.png";
@@ -112,6 +115,9 @@ export const sfx = {
 export const sprites = {
   cat: catSprite,
   crow: crowSprite,
+  iran: iranSprite,
+  lightRail: lightRailSprite,
+  protester: protesterSprite,
   chair: chairSprite,
   chicken: chickenSprite,
   hipster: hipsterSprite,
