@@ -1,15 +1,5 @@
 import { EnemyId } from "@/types";
 
-/** How the regular enemies toughen up as a run goes on. */
-export const ENEMY_SCALING = {
-  /** The first stretch of a run is played at the base stats. */
-  graceSeconds: 45,
-  /** Extra HP for every minute after that, as a share of the base HP. */
-  hpPerMinute: 0.3,
-  /** Extra contact damage for every minute after that, the same way. */
-  damagePerMinute: 0.12,
-} as const;
-
 /**
  * An elite is a regular enemy that turned up stronger: bigger, much tougher,
  * drawn with a red outline, and worth several kills' XP.

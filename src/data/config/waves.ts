@@ -69,14 +69,14 @@ export const WAVES: WavesConfig = {
       time_start: 300,
       time_end: 360,
       enemies: [
-        { id: EnemyId.Tourist, spawn_interval: 0.5, min_alive: 35 },
+        { id: EnemyId.Tourist, spawn_interval: 1.0, min_alive: 20 },
       ],
     },
     {
       time_start: 360,
       time_end: 420,
       enemies: [
-        { id: EnemyId.Tourist, spawn_interval: 0.5, min_alive: 35 },
+        { id: EnemyId.Tourist, spawn_interval: 1.0, min_alive: 20 },
         { id: EnemyId.StreetCats, spawn_interval: 0.5, min_alive: 30 },
       ],
     },
@@ -111,7 +111,7 @@ export const WAVES: WavesConfig = {
       time_start: 600,
       time_end: 660,
       enemies: [
-        { id: EnemyId.Tourist, spawn_interval: 0.5, min_alive: 40 },
+        { id: EnemyId.Tourist, spawn_interval: 1.0, min_alive: 20 },
         { id: EnemyId.StreetCats, spawn_interval: 0.5, min_alive: 30 },
       ],
     },

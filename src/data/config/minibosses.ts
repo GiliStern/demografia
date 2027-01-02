@@ -12,10 +12,8 @@ export interface MinibossSpawn {
  * outline. It drops a chest when it dies.
  */
 export const MINIBOSS_TUNING = {
-  /** HP multiplier at the start of a run… */
-  hpMultiplier: 20,
-  /** …growing by this much for every minute played. */
-  hpMultiplierPerMinute: 8,
+  /** HP for every level the player has when it walks in, whatever it is. */
+  hpPerLevel: 50,
   damageMultiplier: 2,
   speedMultiplier: 0.85,
   /**

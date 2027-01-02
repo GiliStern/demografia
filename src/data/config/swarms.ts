@@ -47,8 +47,8 @@ export const SWARM_TUNING = {
   wallLayerGap: 1.2,
   /** A wall walks slower than its enemies normally do… */
   wallSpeedMultiplier: 0.55,
-  /** …and each of them takes this many times the usual beating. */
-  wallHpMultiplier: 3,
+  /** …and each of them has this much HP for every level of the player. */
+  wallHpPerLevel: 30,
   /** How many enemies ride side by side in a charge. */
   chargeLanes: 3,
   /** Gap between the lanes, and between one rank and the next. */

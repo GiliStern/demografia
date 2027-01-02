@@ -29,7 +29,7 @@ const writeReport = (name: string, results: AutoplayResult[]) => {
   const ends = results.map((run) => run.seconds).sort((a, b) => a - b);
   const won = results.filter((run) => run.won).length;
   const lines = [`== ${name}: ends ${ends.join(" ")} | won ${won}/${results.length}`];
-  const times = [15, 30, 45, 60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480, 540, 600];
+  const times = [15, 30, 45, 60, 90, 120, 150, 180, 210, 240, 300, 360, 420, 480, 540, 600, 660, 720, 840];
   for (const t of times) {
     const at = results.flatMap(
       (run) => run.samples.find((sample) => Math.abs(sample.t - t) <= 1) ?? [],

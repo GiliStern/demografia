@@ -61,8 +61,9 @@ export interface GameplayContext {
 }
 
 function createDefaultGameplayContext(): GameplayContext {
-  const contactReporter = createContactDamageReporter((amount) =>
-    usePlayerStore.getState().takeDamage(amount),
+  const contactReporter = createContactDamageReporter(
+    (amount) => usePlayerStore.getState().takeDamage(amount),
+    () => useSessionStore.getState().runTimer,
   );
 
   // Built once: these are requested every frame (and once per orbiting body).

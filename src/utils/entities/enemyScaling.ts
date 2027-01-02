@@ -1,39 +1,5 @@
-import { ELITE_TUNING, ENEMY_SCALING } from "@/data/config/enemyScaling";
+import { ELITE_TUNING } from "@/data/config/enemyScaling";
 import type { EnemyDataRuntime } from "@/data/normalizeConfig";
-
-/** HP multiplier of a regular enemy spawned at this point of the run. */
-export const getTimeHpMultiplier = (
-  runTimer: number,
-  scaling: typeof ENEMY_SCALING = ENEMY_SCALING,
-): number =>
-  1 +
-  (Math.max(0, runTimer - scaling.graceSeconds) / 60) * scaling.hpPerMinute;
-
-/** Contact damage multiplier of a regular enemy spawned at this point. */
-export const getTimeDamageMultiplier = (
-  runTimer: number,
-  scaling: typeof ENEMY_SCALING = ENEMY_SCALING,
-): number =>
-  1 +
-  (Math.max(0, runTimer - scaling.graceSeconds) / 60) *
-    scaling.damagePerMinute;
-
-/** The enemy as it spawns at this point of the run: tougher the later it is. */
-export const scaleEnemyForTime = (
-  enemy: EnemyDataRuntime,
-  runTimer: number,
-): EnemyDataRuntime => {
-  const multiplier = getTimeHpMultiplier(runTimer);
-  if (multiplier === 1) return enemy;
-  return {
-    ...enemy,
-    stats: {
-      ...enemy.stats,
-      hp: Math.round(enemy.stats.hp * multiplier),
-      damage: enemy.stats.damage * getTimeDamageMultiplier(runTimer),
-    },
-  };
-};
 
 /** Chance that a regular spawn at this point of the run is an elite. */
 export const getEliteChance = (

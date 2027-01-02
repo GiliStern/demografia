@@ -17,7 +17,7 @@ import {
   stepPlayerPosition,
 } from "@/utils/player/playerMovement";
 import { handleEnemyDeaths } from "../enemyDeaths";
-import { getEnemyManager } from "../enemyManager";
+import { getEnemyManager, type EnemyRuntimeState } from "../enemyManager";
 import { getGameplayContext } from "../gameplayContext";
 import { getObstacleField } from "../obstacleField";
 import { getProjectileManager } from "../projectileManager";
@@ -62,11 +62,12 @@ const STEP = 1 / 30;
 const DECIDE_SECONDS = 0.25;
 const SAMPLE_SECONDS = 15;
 const DIRECTIONS = 16;
-const LOOK_AHEAD = 1.6;
-const DANGER_RADIUS = 5;
+/** Moments, in seconds from now, at which a path is checked for enemies. */
+const LOOK_AHEAD_SECONDS = [0.15, 0.4, 0.8, 1.3];
+const SIGHT = 7;
 const PICKUP_RANGE = 2.5;
-/** How much a crowd puts the player off; set to match a recorded real run. */
-const CAUTION = 0.3;
+/** How much room the player keeps, in units; set to match a recorded run. */
+const CAUTION = 1;
 
 const seededRandom = (seed: number) => {
   let state = seed >>> 0;
@@ -84,16 +85,23 @@ interface Vec2 {
   y: number;
 }
 
-/** Keeps walking: away from the thick of the crowd, towards dropped XP. */
-const chooseDirection = (position: Vec2, previous: Vec2): Vec2 => {
-  const near: Vec2[] = [];
+/**
+ * Keeps walking: where nobody will be touching the player a moment from now,
+ * and, as long as that holds, towards dropped XP.
+ */
+const chooseDirection = (
+  position: Vec2,
+  previous: Vec2,
+  moveSpeed: number,
+): Vec2 => {
+  const near: EnemyRuntimeState[] = [];
   getEnemyManager().forEachEnemy((enemy) => {
     if (enemy.hp <= 0) return;
     const gap = Math.hypot(
       enemy.position.x - position.x,
       enemy.position.y - position.y,
     );
-    if (gap < DANGER_RADIUS + LOOK_AHEAD) near.push(enemy.position);
+    if (gap < SIGHT + enemy.hitRadius) near.push(enemy);
   });
 
   let goal: Vec2 | null = null;
@@ -115,16 +123,23 @@ const chooseDirection = (position: Vec2, previous: Vec2): Vec2 => {
   for (let i = 0; i < DIRECTIONS; i++) {
     const angle = (i / DIRECTIONS) * Math.PI * 2;
     const direction = { x: Math.cos(angle), y: Math.sin(angle) };
-    const spot = {
-      x: position.x + direction.x * LOOK_AHEAD,
-      y: position.y + direction.y * LOOK_AHEAD,
-    };
     let danger = 0;
-    for (const enemy of near) {
-      const gap = Math.hypot(enemy.x - spot.x, enemy.y - spot.y);
-      if (gap < DANGER_RADIUS) danger += 1 / (0.3 + gap * gap);
+    for (const ahead of LOOK_AHEAD_SECONDS) {
+      const x = position.x + direction.x * moveSpeed * ahead;
+      const y = position.y + direction.y * moveSpeed * ahead;
+      for (const enemy of near) {
+        const dx = position.x - enemy.position.x;
+        const dy = position.y - enemy.position.y;
+        const gapNow = Math.hypot(dx, dy) || 1;
+        const walk = Math.min(enemy.speed * ahead, gapNow) / gapNow;
+        const flight = enemy.flightVelocity;
+        const enemyX = enemy.position.x + (flight ? flight.x * ahead : dx * walk);
+        const enemyY = enemy.position.y + (flight ? flight.y * ahead : dy * walk);
+        const gap = Math.hypot(enemyX - x, enemyY - y) - enemy.hitRadius;
+        if (gap < CAUTION) danger += (1 - Math.max(0, gap) / CAUTION) ** 2;
+      }
     }
-    let score = -danger * CAUTION;
+    let score = -danger * 4;
     score += (direction.x * previous.x + direction.y * previous.y) * 0.3;
     if (goal) {
       const { x, y } = goal as Vec2;
@@ -160,7 +175,7 @@ const answerScreens = () => {
 };
 
 export const autoplay = ({
-  maxSeconds = 660,
+  maxSeconds = 900,
   seed = 1,
   upgradeRanks = {},
   characterId = CharacterId.Srulik,
@@ -197,7 +212,11 @@ export const autoplay = ({
 
       const player = usePlayerStore.getState();
       if (clock >= decideAt) {
-        direction = chooseDirection(player.playerPosition, direction);
+        direction = chooseDirection(
+          player.playerPosition,
+          direction,
+          player.getEffectivePlayerStats().moveSpeed,
+        );
         decideAt = clock + DECIDE_SECONDS;
       }
       const stats = player.getEffectivePlayerStats();

@@ -16,11 +16,7 @@ import { getHazardManager } from "@/simulation/hazardManager";
 import { useBossStore } from "@/store/bossStore";
 import { addShake, SHAKE } from "@/simulation/screenShake";
 import { getEnemyShotManager } from "@/simulation/enemyShotManager";
-import {
-  buildEliteData,
-  getEliteChance,
-  scaleEnemyForTime,
-} from "@/utils/entities/enemyScaling";
+import { buildEliteData, getEliteChance } from "@/utils/entities/enemyScaling";
 import {
   getDueSwarms,
   planCharge,
@@ -73,7 +69,7 @@ export const createStageDirector = (): StageDirector => {
     const viewportBounds = useViewportStore.getState().viewportBounds;
     if (!viewportBounds) return;
     const enemyManager = getEnemyManager();
-    const { runTimer, stageId: stage } = useSessionStore.getState();
+    const { runTimer, stageId: stage, level } = useSessionStore.getState();
 
     // Curse: enemies spawn faster and arrive tougher and quicker.
     const curse = Math.max(
@@ -175,9 +171,8 @@ export const createStageDirector = (): StageDirector => {
     lastRunTimer = runTimer;
 
     for (const swarm of dueSwarms) {
-      const baseData = getEnemy(swarm.enemyId);
-      if (!baseData) continue;
-      const enemyData = scaleEnemyForTime(baseData, runTimer);
+      const enemyData = getEnemy(swarm.enemyId);
+      if (!enemyData) continue;
       if (swarm.kind === "flyby") {
         const plan = planFlyby(
           playerPosition,
@@ -210,7 +205,7 @@ export const createStageDirector = (): StageDirector => {
               ...enemyData,
               stats: {
                 ...enemyData.stats,
-                hp: enemyData.stats.hp * SWARM_TUNING.wallHpMultiplier,
+                hp: SWARM_TUNING.wallHpPerLevel * level,
               },
             }
           : enemyData;
@@ -245,7 +240,7 @@ export const createStageDirector = (): StageDirector => {
           viewportBounds,
           VIEWPORT_CONFIG.ENEMY_SPAWN_MARGIN,
         ),
-        buildMinibossData(enemyData, runTimer),
+        buildMinibossData(enemyData, level),
         { isMiniboss: true },
       );
     }
@@ -273,10 +268,8 @@ export const createStageDirector = (): StageDirector => {
     const eliteChance = getEliteChance(runTimer);
     for (const order of orders) {
       const typeId = order.id;
-      const baseData = getEnemy(typeId);
-      if (!baseData) continue;
-      // Later in the run the same enemy arrives with more HP.
-      const enemyData = scaleEnemyForTime(baseData, runTimer);
+      const enemyData = getEnemy(typeId);
+      if (!enemyData) continue;
       const pickEdge = () =>
         getSpawnPositionOutsideViewport(
           playerPosition,

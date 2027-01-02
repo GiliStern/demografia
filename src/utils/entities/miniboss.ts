@@ -7,16 +7,14 @@ import type { EnemyDataRuntime } from "@/data/normalizeConfig";
 /** The stats and size of an enemy when it walks in as a miniboss. */
 export const buildMinibossData = (
   enemy: EnemyDataRuntime,
-  runTimer: number,
+  playerLevel: number,
   tuning: typeof MINIBOSS_TUNING = MINIBOSS_TUNING,
 ): EnemyDataRuntime => {
-  const hpMultiplier =
-    tuning.hpMultiplier + tuning.hpMultiplierPerMinute * (runTimer / 60);
   return {
     ...enemy,
     stats: {
       ...enemy.stats,
-      hp: Math.round(enemy.stats.hp * hpMultiplier),
+      hp: tuning.hpPerLevel * playerLevel,
       damage: enemy.stats.damage * tuning.damageMultiplier,
       speed: Math.min(
         enemy.stats.speed * tuning.speedMultiplier,

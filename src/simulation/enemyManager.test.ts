@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetEnemyManager, getEnemyManager } from "./enemyManager";
+import { resetEnemyManager, getEnemyManager,
+  createContactDamageReporter,
+} from "./enemyManager";
 import { EnemyId } from "@/types";
 import { getEnemy } from "@/data/config/enemiesNormalized";
 
@@ -164,7 +166,7 @@ describe("enemyManager", () => {
       expect(enemy).toBeDefined();
       expect(enemy!.knockbackVelocity.x).toBe(0);
       expect(enemy!.knockbackVelocity.y).toBe(0);
-      expect(enemy!.hp).toBe(9); // 10 - 1 damage
+      expect(enemy!.hp).toBe(hipsterData.stats.hp - 1);
       expect(enemy!.flashTimer).toBeGreaterThan(0); // flash still applies
     });
 
@@ -370,5 +372,26 @@ describe("enemyManager flyers", () => {
     expect(events).toHaveLength(1);
     expect(events[0]?.wasCulled).toBe(true);
     expect(manager.hasEnemy("crow")).toBe(false);
+  });
+});
+
+describe("contact damage", () => {
+  it("lands by the time of the run, however fast the run is played", () => {
+    const takeDamage = vi.fn();
+    let time = 1;
+    const report = createContactDamageReporter(takeDamage, () => time);
+
+    report(1);
+    report(1);
+    expect(takeDamage).toHaveBeenCalledExactlyOnceWith(1);
+
+    time = 1.6;
+    report(1);
+    expect(takeDamage).toHaveBeenLastCalledWith(2);
+
+    // A new run starts its clock over.
+    time = 0;
+    report(3);
+    expect(takeDamage).toHaveBeenLastCalledWith(3);
   });
 });

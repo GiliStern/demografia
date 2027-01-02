@@ -169,13 +169,15 @@ export interface EnemyManager {
 
 function createThrottledContactDamage(
   takeDamage: (amount: number) => number | void,
+  getTime: () => number,
 ): (amount: number) => void {
   let lastTime = 0;
   let accumulated = 0;
   return (amount: number) => {
     accumulated += amount;
-    const now = performance.now() / 1000;
-    if (now - lastTime >= CONTACT_DAMAGE_INTERVAL) {
+    const now = getTime();
+    // A clock that went back means a new run.
+    if (now < lastTime || now - lastTime >= CONTACT_DAMAGE_INTERVAL) {
       if (accumulated > 0) {
         takeDamage(accumulated);
         accumulated = 0;
@@ -519,10 +521,13 @@ export function resetEnemyManager(): void {
 
 /**
  * Creates a throttled contact damage reporter for use in EnemyTickContext.
- * Pass the result to tick context's reportContactDamage.
+ * Pass the result to tick context's reportContactDamage. `getTime` is the time
+ * of the run in seconds, not the wall clock, so that a run played faster than
+ * real time hurts the same.
  */
 export function createContactDamageReporter(
   takeDamage: (amount: number) => number | void,
+  getTime: () => number,
 ): (amount: number) => void {
-  return createThrottledContactDamage(takeDamage);
+  return createThrottledContactDamage(takeDamage, getTime);
 }

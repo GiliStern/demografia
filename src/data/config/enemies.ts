@@ -1,6 +1,11 @@
 import { sprites } from "../../assets/assetPaths";
 import { type EnemyData, EnemyId } from "../../types";
 
+/**
+ * As in Vampire Survivors, these never change during a run: it gets harder
+ * because tougher kinds arrive and more of them, not because a cat grows. A
+ * tourist is the mudman of Mad Forest: slow, and takes real firepower.
+ */
 export const ENEMIES: Record<EnemyId, EnemyData> = {
   [EnemyId.StreetCats]: {
     id: EnemyId.StreetCats,
@@ -23,7 +28,7 @@ export const ENEMIES: Record<EnemyId, EnemyData> = {
     id: EnemyId.Hipster,
     name_he: "היפסטר",
     stats: {
-      hp: 10,
+      hp: 15,
       damage: 0.5,
       speed: 1.0,
       knockback_resistance: 0.1,
@@ -40,11 +45,11 @@ export const ENEMIES: Record<EnemyId, EnemyData> = {
     id: EnemyId.Tourist,
     name_he: "תייר",
     stats: {
-      hp: 12,
+      hp: 70,
       damage: 0.7,
       speed: 1.0,
       knockback_resistance: 0.2,
-      xpDrop: 1.2,
+      xpDrop: 1.7,
     },
     sprite_config: {
       textureUrl: sprites.tourist,
@@ -74,7 +79,7 @@ export const ENEMIES: Record<EnemyId, EnemyData> = {
     id: EnemyId.TiktokStar,
     name_he: "טיקטוקיסט",
     stats: {
-      hp: 16,
+      hp: 60,
       damage: 1.1,
       speed: 4.5,
       knockback_resistance: 0.3,
