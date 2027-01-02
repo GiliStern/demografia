@@ -1,5 +1,9 @@
 import { sprites } from "@/assets/assetPaths";
-import type { ObstacleFieldConfig, ObstacleKind } from "@/simulation/obstacles";
+import type {
+  ObstacleFieldConfig,
+  ObstacleFormation,
+  ObstacleKind,
+} from "@/simulation/obstacles";
 
 export interface ObstacleKindConfig extends ObstacleKind {
   id: string;
@@ -29,12 +33,71 @@ export const OBSTACLE_SPRITE = {
   spriteFrameSize: 96,
 } as const;
 
+const kindIndex = (id: string): number =>
+  OBSTACLE_KINDS.findIndex((kind) => kind.id === id);
+
+/** `count` props of one kind in a straight line through the cell centre. */
+const line = (
+  id: string,
+  count: number,
+  spacing: number,
+  vertical = false,
+): ObstacleFormation["parts"] =>
+  Array.from({ length: count }, (_, i) => {
+    const offset = (i - (count - 1) / 2) * spacing;
+    return {
+      kindIndex: kindIndex(id),
+      dx: vertical ? 0 : offset,
+      dy: vertical ? offset : 0,
+    };
+  });
+
+const BENCH = kindIndex("bench");
+const PLANTER = kindIndex("planter");
+
+/**
+ * Groups that block the way. The props of a group stand closer together than
+ * a walker is wide (see WALKER_RADIUS), so the only way past is around.
+ */
+export const OBSTACLE_FORMATIONS: readonly ObstacleFormation[] = [
+  // A long row of concrete planters across the street.
+  { weight: 4, parts: line("planter", 5, 1.9) },
+  // The same row, along the street.
+  { weight: 3, parts: line("planter", 5, 1.9, true) },
+  // Three benches in a ח: open at the bottom, a dead end inside.
+  {
+    weight: 4,
+    parts: [
+      { kindIndex: BENCH, dx: 0, dy: 2.1 },
+      { kindIndex: BENCH, dx: -2, dy: 0.5 },
+      { kindIndex: BENCH, dx: 2, dy: 0.5 },
+    ],
+  },
+  // Roadworks: a fence of barriers.
+  { weight: 3, parts: line("barrier", 4, 2.3) },
+  // Bin day: a line of green bins.
+  { weight: 2, parts: line("bin", 5, 1.4) },
+  // An L-shaped corner of planters.
+  {
+    weight: 2,
+    parts: [
+      { kindIndex: PLANTER, dx: -3.6, dy: 3.6 },
+      { kindIndex: PLANTER, dx: -1.7, dy: 3.6 },
+      { kindIndex: PLANTER, dx: 0.2, dy: 3.6 },
+      { kindIndex: PLANTER, dx: -3.6, dy: 1.7 },
+      { kindIndex: PLANTER, dx: -3.6, dy: -0.2 },
+    ],
+  },
+];
+
 export const TEL_AVIV_OBSTACLES: ObstacleFieldConfig = {
   cellSize: 10,
   density: 0.4,
   clearRadius: 6,
   seed: 1909,
   kinds: OBSTACLE_KINDS,
+  formationChance: 0.45,
+  formations: OBSTACLE_FORMATIONS,
 };
 
 /** How far above the solid circle's centre the sprite's centre is drawn. */

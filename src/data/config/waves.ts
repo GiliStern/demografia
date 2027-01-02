@@ -10,27 +10,27 @@ export const WAVES: WavesConfig = {
       time_start: 0,
       time_end: 30,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 1.0, max_active: 20 },
+        { id: EnemyId.StreetCats, spawn_interval: 0.5, max_active: 30 },
       ],
     },
     {
       time_start: 30,
       time_end: 120,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 1.0, max_active: 15 },
-        { id: EnemyId.Hipster, spawn_interval: 2.5, max_active: 6 },
+        { id: EnemyId.StreetCats, spawn_interval: 0.4, max_active: 40 },
+        { id: EnemyId.Hipster, spawn_interval: 1.2, max_active: 14 },
       ],
     },
     {
       time_start: 120,
       time_end: 240,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.5, max_active: 20 },
-        { id: EnemyId.Hipster, spawn_interval: 1.5, max_active: 20 },
+        { id: EnemyId.StreetCats, spawn_interval: 0.3, max_active: 50 },
+        { id: EnemyId.Hipster, spawn_interval: 0.8, max_active: 30 },
         {
           id: EnemyId.ScooterSwarm,
-          spawn_interval: 0.5,
-          max_active: 10,
+          spawn_interval: 4,
+          max_active: 12,
           group_spawn: true,
         },
       ],
@@ -41,37 +41,49 @@ export const WAVES: WavesConfig = {
       enemies: [
         {
           id: EnemyId.StreetCats,
-          spawn_interval: 1.0,
-          max_active: 20,
+          spawn_interval: 2,
+          max_active: 60,
           group_spawn: true,
         },
         {
           id: EnemyId.Hipster,
-          spawn_interval: 1.5,
-          max_active: 20,
+          spawn_interval: 3,
+          max_active: 40,
           group_spawn: true,
         },
-        { id: EnemyId.TiktokStar, spawn_interval: 3.0, max_active: 5 },
+        { id: EnemyId.TiktokStar, spawn_interval: 2.5, max_active: 6 },
       ],
     },
     {
       time_start: 360,
       time_end: 480,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 1.0, max_active: 40 },
-        { id: EnemyId.Tourist, spawn_interval: 2.0, max_active: 15 },
-        { id: EnemyId.TiktokStar, spawn_interval: 3.0, max_active: 5 },
+        { id: EnemyId.StreetCats, spawn_interval: 0.25, max_active: 70 },
+        { id: EnemyId.Hipster, spawn_interval: 0.8, max_active: 30 },
+        { id: EnemyId.Tourist, spawn_interval: 1.0, max_active: 25 },
+        { id: EnemyId.TiktokStar, spawn_interval: 2.5, max_active: 6 },
       ],
     },
     {
       time_start: 480,
       time_end: 600,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.5, max_active: 40 },
-        { id: EnemyId.Hipster, spawn_interval: 1, max_active: 20 },
-        { id: EnemyId.Tourist, spawn_interval: 1, max_active: 20 },
-        { id: EnemyId.TiktokStar, spawn_interval: 2, max_active: 5 },
+        { id: EnemyId.StreetCats, spawn_interval: 0.2, max_active: 80 },
+        { id: EnemyId.Hipster, spawn_interval: 0.5, max_active: 40 },
+        { id: EnemyId.Tourist, spawn_interval: 0.6, max_active: 35 },
+        {
+          id: EnemyId.ScooterSwarm,
+          spawn_interval: 5,
+          max_active: 12,
+          group_spawn: true,
+        },
+        { id: EnemyId.TiktokStar, spawn_interval: 2, max_active: 8 },
       ],
     },
   ],
 };
+
+/** Enemies that arrive together when a wave entry has `group_spawn`. */
+export const GROUP_SPAWN_SIZE = 6;
+/** How far apart the members of a group start, in world units. */
+export const GROUP_SPAWN_SPREAD = 1.5;

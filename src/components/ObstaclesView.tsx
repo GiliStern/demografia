@@ -18,7 +18,7 @@ const OBSTACLE_RENDER_ORDER = 10;
 const HIDING_OPACITY = 0.4;
 /** Extra world units drawn around the screen, so tall props never pop in. */
 const VIEW_MARGIN = 6;
-const MAX_VISIBLE = 64;
+const MAX_VISIBLE = 256;
 
 /** Draws the obstacles around the player. Collision lives in the simulation. */
 export const ObstaclesView = () => {
@@ -59,6 +59,9 @@ export const ObstaclesView = () => {
       },
     );
 
+    // Props stand close together in formations: draw the far ones first so
+    // the near ones overlap them.
+    instances.sort((a, b) => b.position[1] - a.position[1]);
     return [{ ...OBSTACLE_SPRITE, instances }];
   }, []);
 

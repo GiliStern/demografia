@@ -202,3 +202,9 @@ bash tools/comfy/char-sheet.sh <שם> <מאסטר בתוך art-drafts> "<תיא�
 - Klein נוטה להוסיף שפם ואף אדום ל"middle-aged tourist"; צריך לכתוב במפורש "no moustache"/"clean-shaven".
 - חיה על ארבע: פריים ריצה עם "front legs stretched forward and back legs stretched backward". הפריים רחב מגבוה, אז קנה המידה נמוך (חתול 1.7).
 - קני מידה: חתול 1.7, תייר 2.6, טיקטוקרית 2.8 (מקל הסלפי תופס חלק מהגובה).
+
+### עורב (אויב מעופף)
+
+- ייחוס: ציור החתול + "Replace the cat in the image with a different animal in the same cartoon style: a hooded crow bird in flight, full side view facing right…". העורב האפור (ראש, כנפיים וזנב שחורים, גוף אפור) הוא העורב של תל אביב.
+- **Klein לא מצליח להוריד כנפיים:** שלושה ניסוחים שונים ("wings swept down", "bottom of the wingbeat, pointing straight DOWN") החזירו שוב כנפיים מורמות. הפתרון: פריים הנפנוף נוצר ידנית — כיווץ אנכי ל-35% של השורות שמעל הראש (הכנפיים בלבד), מעוגן לתחתית החיתוך. ב-8 פריימים לשנייה זה נקרא כנפנוף.
+- ספרייט מעופף ממורכז בפריים (לא מיושר לתחתית כמו ההולכים).

@@ -5,7 +5,13 @@ import { usePlayerStore } from "@/store/playerStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { getEnemyManager } from "@/simulation/enemyManager";
 import { getEnemy } from "@/data/config/enemiesNormalized";
-import { WaveId } from "@/data/config/waves";
+import {
+  GROUP_SPAWN_SIZE,
+  GROUP_SPAWN_SPREAD,
+  WaveId,
+} from "@/data/config/waves";
+import { SWARMS } from "@/data/config/swarms";
+import { getDueSwarms, planFlyby, planRingSwarm } from "@/utils/entities/swarm";
 import { getNormalizedWaves } from "@/data/config/wavesNormalized";
 import { MINIBOSSES } from "@/data/config/minibosses";
 import { buildMinibossData, getDueMinibosses } from "@/utils/entities/miniboss";
@@ -68,7 +74,39 @@ export function useWaveManager(): void {
       lastRunTimerRef.current,
       runTimer,
     );
+    const dueSwarms = getDueSwarms(
+      SWARMS[DEFAULT_STAGE],
+      lastRunTimerRef.current,
+      runTimer,
+    );
     lastRunTimerRef.current = runTimer;
+
+    for (const swarm of dueSwarms) {
+      const enemyData = getEnemy(swarm.enemyId);
+      if (!enemyData) continue;
+      if (swarm.kind === "flyby") {
+        const plan = planFlyby(
+          playerPosition,
+          viewportBounds,
+          swarm.count,
+          enemyData.stats.speed,
+        );
+        for (const position of plan.positions) {
+          enemyManager.spawnEnemy(generateId(), swarm.enemyId, position, enemyData, {
+            flight: { velocity: plan.velocity, lifetime: plan.lifetime },
+          });
+        }
+      } else {
+        for (const position of planRingSwarm(
+          playerPosition,
+          viewportBounds,
+          swarm.count,
+        )) {
+          enemyManager.spawnEnemy(generateId(), swarm.enemyId, position, enemyData);
+        }
+      }
+    }
+
     for (const { enemyId } of dueMinibosses) {
       const enemyData = getEnemy(enemyId);
       if (!enemyData) continue;
@@ -86,7 +124,10 @@ export function useWaveManager(): void {
     }
 
     const stageWaves = getNormalizedWaves(DEFAULT_STAGE);
-    const currentWave = findCurrentWave(stageWaves, runTimer);
+    // Past the last wave the stage keeps going at its final, hardest pace.
+    const currentWave =
+      findCurrentWave(stageWaves, runTimer) ??
+      stageWaves[stageWaves.length - 1];
     if (!currentWave) return;
 
     const toSpawn = getEnemyTypesToSpawnByCount(
@@ -109,7 +150,6 @@ export function useWaveManager(): void {
         VIEWPORT_CONFIG.ENEMY_SPAWN_MARGIN,
       );
 
-      const id = generateId();
       const cursedData =
         curse === 1
           ? enemyData
@@ -121,7 +161,20 @@ export function useWaveManager(): void {
                 speed: enemyData.stats.speed * curse,
               },
             };
-      enemyManager.spawnEnemy(id, typeId, spawnPos, cursedData);
+      const isGroup = currentWave.enemies.some(
+        (config) => config.id === typeId && config.groupSpawn,
+      );
+      const groupSize = isGroup ? GROUP_SPAWN_SIZE : 1;
+      for (let i = 0; i < groupSize; i++) {
+        const position =
+          i === 0
+            ? spawnPos
+            : {
+                x: spawnPos.x + (Math.random() - 0.5) * 2 * GROUP_SPAWN_SPREAD,
+                y: spawnPos.y + (Math.random() - 0.5) * 2 * GROUP_SPAWN_SPREAD,
+              };
+        enemyManager.spawnEnemy(generateId(), typeId, position, cursedData);
+      }
       spawnTrackerRef.current[typeId] = { lastSpawn: runTimer };
     }
   });

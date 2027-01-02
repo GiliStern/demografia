@@ -25,6 +25,7 @@ import menuClickSfx from "./sfx/menu_click.wav";
 import applauseSfx from "./sfx/applause.wav";
 
 import catSprite from "./sprites/cat.png";
+import crowSprite from "./sprites/crow.png";
 import chairSprite from "./sprites/chair.png";
 import crowbarSprite from "./sprites/crowbar.png";
 import chickenSprite from "./sprites/chicken.png";
@@ -110,6 +111,7 @@ export const sfx = {
 
 export const sprites = {
   cat: catSprite,
+  crow: crowSprite,
   chair: chairSprite,
   chicken: chickenSprite,
   hipster: hipsterSprite,

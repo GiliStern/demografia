@@ -18,6 +18,11 @@ export const MINIBOSS_TUNING = {
   hpMultiplierPerMinute: 8,
   damageMultiplier: 2,
   speedMultiplier: 0.85,
+  /**
+   * A miniboss is never faster than this, however fast the enemy it is made
+   * from: it has to be possible to walk away from it (the player moves at 4).
+   */
+  maxSpeed: 2.8,
   scaleMultiplier: 1.5,
   xpMultiplier: 5,
   /** Added to the enemy's own resistance; 1 means it cannot be pushed. */

@@ -87,4 +87,22 @@ export const ENEMIES: Record<EnemyId, EnemyData> = {
       spriteFrameSize: 200,
     },
   },
+  // Only arrives as a flock that crosses the screen (see swarms.ts).
+  [EnemyId.Crows]: {
+    id: EnemyId.Crows,
+    name_he: "להקת עורבים",
+    stats: {
+      hp: 4,
+      damage: 0.6,
+      speed: 7,
+      knockback_resistance: 0,
+      xpDrop: 30,
+    },
+    sprite_config: {
+      textureUrl: sprites.crow,
+      index: 0,
+      scale: 1.6,
+      spriteFrameSize: 200,
+    },
+  },
 };

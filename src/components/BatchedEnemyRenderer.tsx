@@ -21,7 +21,10 @@ function toBatchable(
   e: EnemyRuntimeState,
   playerPos: { x: number; y: number },
 ): BatchableEntity {
-  const flipX = playerPos.x < e.position.x;
+  // Sprites face right. A flyer faces where it flies, the rest face the player.
+  const flipX = e.flightVelocity
+    ? e.flightVelocity.x < 0
+    : playerPos.x < e.position.x;
   return {
     id: e.id,
     position: [e.position.x, e.position.y, 0],
