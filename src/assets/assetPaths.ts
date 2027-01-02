@@ -25,6 +25,7 @@ import stickerAlbumIcon from "./icons/meta/sticker_album.png";
 import mitzvahTankIcon from "./icons/meta/mitzvah_tank.png";
 import lockIcon from "./icons/meta/lock.png";
 import tlvBg from "./music/tlv_bg.mpeg";
+import menuBg from "./music/menu_bg.mpeg";
 
 import hitSfx from "./sfx/hit.wav";
 import levelUpSfx from "./sfx/levelup.wav";
@@ -119,6 +120,7 @@ export const icons = {
 
 export const music = {
   tlvBg,
+  menuBg,
 };
 
 export const sfx = {

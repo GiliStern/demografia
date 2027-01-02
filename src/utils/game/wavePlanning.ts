@@ -97,6 +97,44 @@ export function getEnemyTypesToSpawnByCount(
   return toSpawn;
 }
 
+export interface SpawnOrder {
+  id: EnemyId;
+  /** How many to bring in now. */
+  count: number;
+  groupSpawn: boolean;
+}
+
+/**
+ * What to spawn this frame, and how many of each. As in Vampire Survivors, a
+ * type that is below its quota is topped up in a burst, not one at a time, so
+ * enemies left behind by a running player are replaced at once. `maxBurst`
+ * keeps one tick from dropping a whole crowd on the same frame.
+ */
+export function getSpawnOrders(
+  wave: WaveDataRuntime,
+  getActiveCount: (typeId: EnemyId) => number,
+  tracker: SpawnTracker,
+  now: number,
+  spawnRateMultiplier = 1,
+  maxBurst = Infinity
+): SpawnOrder[] {
+  const orders: SpawnOrder[] = [];
+  for (const config of wave.enemies) {
+    const lastSpawn = tracker[config.id]?.lastSpawn ?? 0;
+    const active = getActiveCount(config.id);
+    if (!shouldSpawnEnemy(config, active, lastSpawn, now, spawnRateMultiplier)) {
+      continue;
+    }
+    const missing = Math.ceil(config.maxActive - active);
+    orders.push({
+      id: config.id,
+      count: Math.max(1, Math.min(missing, maxBurst)),
+      groupSpawn: config.groupSpawn ?? false,
+    });
+  }
+  return orders;
+}
+
 /**
  * Updates the spawn tracker after spawning an enemy.
  */

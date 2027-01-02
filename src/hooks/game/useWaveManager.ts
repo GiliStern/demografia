@@ -8,6 +8,7 @@ import { getEnemy } from "@/data/config/enemiesNormalized";
 import {
   GROUP_SPAWN_SIZE,
   GROUP_SPAWN_SPREAD,
+  MAX_SPAWN_BURST,
 } from "@/data/config/waves";
 import { SWARMS, SWARM_TUNING } from "@/data/config/swarms";
 import { BOSSES } from "@/data/config/bosses";
@@ -32,12 +33,14 @@ import { getNormalizedWaves } from "@/data/config/wavesNormalized";
 import { MINIBOSSES } from "@/data/config/minibosses";
 import { buildMinibossData, getDueMinibosses } from "@/utils/entities/miniboss";
 import type { SpawnTracker } from "@/types/hooks/game";
-import { getSpawnPositionOutsideViewport } from "@/utils/rendering/viewportBounds";
-import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
 import {
-  findCurrentWave,
-  getEnemyTypesToSpawnByCount,
-} from "@/utils/game/wavePlanning";
+  getSpawnPositionOutsideViewport,
+  isInViewport,
+} from "@/utils/rendering/viewportBounds";
+import { trackRunFrame } from "@/utils/debug/runTelemetry";
+import { useWeaponsStore } from "@/store/weaponsStore";
+import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
+import { findCurrentWave, getSpawnOrders } from "@/utils/game/wavePlanning";
 
 function generateId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -52,6 +55,7 @@ function generateId(): string {
 export function useWaveManager(): void {
   const spawnTrackerRef = useRef<SpawnTracker>({});
   const lastRunTimerRef = useRef(0);
+  const lastPlayerPositionRef = useRef({ x: 0, y: 0 });
   const prevRunningRef = useRef(false);
 
   // Per-frame values (timer, player position, viewport) are read from the
@@ -82,6 +86,36 @@ export function useWaveManager(): void {
     );
 
     const playerPosition = usePlayerStore.getState().playerPosition;
+    // Where the player went since the last frame: new enemies favour that side.
+    const heading = {
+      x: playerPosition.x - lastPlayerPositionRef.current.x,
+      y: playerPosition.y - lastPlayerPositionRef.current.y,
+    };
+    lastPlayerPositionRef.current = { x: playerPosition.x, y: playerPosition.y };
+
+    if (import.meta.env.DEV) {
+      trackRunFrame(runTimer, playerPosition, () => {
+        const session = useSessionStore.getState();
+        const player = usePlayerStore.getState();
+        let onScreen = 0;
+        for (const position of enemyManager.getEnemyPositions().values()) {
+          if (isInViewport(position, playerPosition, viewportBounds)) onScreen++;
+        }
+        return {
+          level: session.level,
+          kills: session.killCount,
+          health:
+            Math.round(
+              (player.currentHealth /
+                player.getEffectivePlayerStats().maxHealth) *
+                100,
+            ) / 100,
+          enemies: enemyManager.getCount(),
+          onScreen,
+          weapons: useWeaponsStore.getState().activeWeapons.length,
+        };
+      });
+    }
 
     const dueMinibosses = getDueMinibosses(
       MINIBOSSES[stage],
@@ -227,28 +261,32 @@ export function useWaveManager(): void {
       stageWaves[stageWaves.length - 1];
     if (!currentWave) return;
 
-    const toSpawn = getEnemyTypesToSpawnByCount(
+    const orders = getSpawnOrders(
       currentWave,
       (typeId) => enemyManager.countByType(typeId),
       spawnTrackerRef.current,
       runTimer,
       curse,
+      MAX_SPAWN_BURST,
     );
 
-    if (toSpawn.length === 0) return;
+    if (orders.length === 0) return;
 
     const eliteChance = getEliteChance(runTimer);
-    for (const typeId of toSpawn) {
+    for (const order of orders) {
+      const typeId = order.id;
       const baseData = getEnemy(typeId);
       if (!baseData) continue;
       // Later in the run the same enemy arrives with more HP.
       const enemyData = scaleEnemyForTime(baseData, runTimer);
-
-      const spawnPos = getSpawnPositionOutsideViewport(
-        playerPosition,
-        viewportBounds,
-        VIEWPORT_CONFIG.ENEMY_SPAWN_MARGIN,
-      );
+      const pickEdge = () =>
+        getSpawnPositionOutsideViewport(
+          playerPosition,
+          viewportBounds,
+          VIEWPORT_CONFIG.ENEMY_SPAWN_MARGIN,
+          heading,
+        );
+      const spawnPos = pickEdge();
 
       const cursedData =
         curse === 1
@@ -261,15 +299,16 @@ export function useWaveManager(): void {
                 speed: enemyData.stats.speed * curse,
               },
             };
-      const isGroup = currentWave.enemies.some(
-        (config) => config.id === typeId && config.groupSpawn,
-      );
-      const groupSize = isGroup ? GROUP_SPAWN_SIZE : 1;
+      // A group arrives as one pack; a top-up comes in from all round.
+      const isGroup = order.groupSpawn;
+      const groupSize = isGroup ? GROUP_SPAWN_SIZE : order.count;
       for (let i = 0; i < groupSize; i++) {
         const position =
           i === 0
             ? spawnPos
-            : {
+            : !isGroup
+              ? pickEdge()
+              : {
                 x: spawnPos.x + (Math.random() - 0.5) * 2 * GROUP_SPAWN_SPREAD,
                 y: spawnPos.y + (Math.random() - 0.5) * 2 * GROUP_SPAWN_SPREAD,
               };

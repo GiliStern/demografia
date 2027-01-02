@@ -15,6 +15,14 @@ import type { EnemyPositionMap } from "@/utils/game/waveUtils";
 import { METER_COLLISION_RADIUS } from "@/data/config/meters";
 
 const COLLISION_RADIUS = 0.5;
+/**
+ * A projectile that goes through a few enemies hits each of them once. One
+ * with this much pierce or more (a bouncing chair) may hit the same enemy
+ * again whenever it passes over it.
+ */
+const REPEAT_HIT_PIERCE = 50;
+/** Enemies each piercing projectile already went through, by projectile id. */
+const alreadyHit = new Map<string, Set<string>>();
 
 /** Returns true if the segment from (x0,y0) to (x1,y1) intersects the circle at (cx,cy) with radius r. */
 function segmentIntersectsCircle(
@@ -126,10 +134,12 @@ export function createProjectileManager(): ProjectileManager {
 
     removeProjectile(id) {
       projectiles.delete(id);
+      alreadyHit.delete(id);
     },
 
     clearProjectiles() {
       projectiles.clear();
+      alreadyHit.clear();
     },
 
     getSnapshot() {
@@ -206,6 +216,7 @@ export function createProjectileManager(): ProjectileManager {
           const enemyId = enemyIds[i]!;
           const enemyPos = enemyPositions[i]!;
           if (isEnemyAlive && !isEnemyAlive(enemyId)) continue;
+          if (alreadyHit.get(projectile.id)?.has(enemyId)) continue;
           if (
             segmentIntersectsCircle(
               x0,
@@ -243,6 +254,11 @@ export function createProjectileManager(): ProjectileManager {
               weaponId: projectile.weaponId,
             });
             hitEnemy = true;
+            if ((projectile.pierce ?? 0) < REPEAT_HIT_PIERCE) {
+              let seen = alreadyHit.get(projectile.id);
+              if (!seen) alreadyHit.set(projectile.id, (seen = new Set()));
+              seen.add(enemyId);
+            }
             const pierceLeft = (projectile.pierce ?? 0) - 1;
             if (pierceLeft < 0) {
               shouldRemoveOnHit = true;
@@ -292,6 +308,7 @@ export function createProjectileManager(): ProjectileManager {
       }
 
       for (const id of toRemove) {
+        alreadyHit.delete(id);
         projectiles.delete(id);
       }
     },

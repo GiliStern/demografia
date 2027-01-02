@@ -22,6 +22,8 @@ import { useMobileDetection } from "./hooks/utils/useMobileDetection";
 import { useUnifiedControls } from "./hooks/controls/useUnifiedControls";
 import { MovementInputProvider } from "./hooks/controls/MovementInputProvider";
 import { PauseReason, CharacterId } from "./types";
+import { music } from "./assets/assetPaths";
+import { playMusic } from "./utils/assets/audioManager";
 import "./styles/GlobalStyles";
 
 const AppContainer = styled.div`
@@ -76,6 +78,12 @@ const App = () => {
   };
 
   const backToMain = () => setMenuScreen("main");
+
+  // The title theme plays on every screen outside a run.
+  useEffect(() => {
+    if (isRunning) return;
+    playMusic(music.menuBg, true, useSettingsStore.getState().musicMuted);
+  }, [isRunning, isGameOver]);
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {

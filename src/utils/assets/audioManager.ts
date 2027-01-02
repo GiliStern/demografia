@@ -53,10 +53,17 @@ export function playMusic(path: string, loop = true, muted = false) {
   const audio = new Audio(path);
   audio.loop = loop;
   audio.volume = muted ? 0 : DEFAULT_MUSIC_VOLUME;
-  audio.play().catch(() => {
-    console.error(`Failed to play music: ${path}`);
-  });
   musicHandle = { id: path, audio };
+  audio.play().catch(() => {
+    // Browsers hold music back until the first tap or key press: start then.
+    const retry = () => {
+      window.removeEventListener("pointerdown", retry);
+      window.removeEventListener("keydown", retry);
+      if (musicHandle?.audio === audio) void audio.play().catch(() => undefined);
+    };
+    window.addEventListener("pointerdown", retry);
+    window.addEventListener("keydown", retry);
+  });
 }
 
 export function stopMusic() {

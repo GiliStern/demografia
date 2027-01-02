@@ -4,6 +4,7 @@ import { UI_STRINGS } from "@/data/config/ui";
 import { useProgressStore } from "@/store/progressStore";
 import { Button } from "../ui/Button";
 import { CodexCard, CodexGrid } from "../ui/Codex";
+import { SpritePortrait } from "../ui/SpritePortrait";
 import { Screen } from "../ui/Screen";
 
 interface BestiaryProps {
@@ -31,11 +32,18 @@ export const Bestiary = ({ onBack }: BestiaryProps) => {
       <CodexGrid>
         {ENEMY_LIST.map((enemy) => {
           const count = kills[enemy.id] ?? 0;
+          const portrait = (
+            <SpritePortrait
+              src={enemy.sprite_config.textureUrl}
+              frameSize={enemy.sprite_config.spriteFrameSize ?? 200}
+              locked={count === 0}
+            />
+          );
           if (count === 0) {
             return (
               <CodexCard
                 key={enemy.id}
-                iconUrl={enemy.sprite_config.textureUrl}
+                portrait={portrait}
                 name={UI_STRINGS.unlocks.secret}
                 detail={UI_STRINGS.unlocks.secret_hint}
                 locked
@@ -46,7 +54,7 @@ export const Bestiary = ({ onBack }: BestiaryProps) => {
           return (
             <CodexCard
               key={enemy.id}
-              iconUrl={enemy.sprite_config.textureUrl}
+              portrait={portrait}
               name={enemy.name_he}
               detail={`${strings.kills}: ${count}`}
             >

@@ -107,6 +107,7 @@ export const UI_STRINGS = {
     revivals: "תחיות",
   },
   hud: {
+    relic_distance_unit: "מ׳",
     timer: "זמן",
     level: "רמה",
     gold: "מטבעות זהב",

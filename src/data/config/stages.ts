@@ -32,12 +32,14 @@ export const STAGES: readonly Stage[] = [
       {
         relicId: RelicId.StickerAlbum,
         pickupId: FloorPickupId.StickerAlbum,
-        position: { x: -34, y: 24 },
+        // About a minute's walk through the crowd.
+        position: { x: -130, y: 95 },
       },
       {
         relicId: RelicId.MitzvahTank,
         pickupId: FloorPickupId.MitzvahTank,
-        position: { x: 58, y: -40 },
+        // About two minutes' walk.
+        position: { x: 260, y: -190 },
       },
     ],
   },

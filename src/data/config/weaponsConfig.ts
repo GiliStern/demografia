@@ -55,13 +55,13 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
       { level: 6, description: "+1 קליע", statChanges: { add: { amount: 1 } } },
       {
         level: 7,
-        description: "+10 נזק",
-        statChanges: { add: { damage: 10 } },
+        description: "חודר דרך אויב נוסף",
+        statChanges: { add: { pierce: 1 } },
       },
       {
         level: 8,
-        description: "+1 חדירה",
-        statChanges: { add: { pierce: 1 } },
+        description: "+10 נזק",
+        statChanges: { add: { damage: 10 } },
       },
     ],
     evolution: {
@@ -208,7 +208,8 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
       duration: 2,
       area: 1,
       amount: 1,
-      pierce: 0,
+      // Like the Axe of Vampire Survivors: it goes through three enemies.
+      pierce: 2,
       knockback: 1,
     },
     maxLevel: 8,
@@ -221,8 +222,8 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
       },
       {
         level: 4,
-        description: "+20% שטח",
-        statChanges: { mult: { area: 1.2 } },
+        description: "חודרת דרך 2 אויבים נוספים",
+        statChanges: { add: { pierce: 2 } },
       },
       { level: 5, description: "+1 כמות", statChanges: { add: { amount: 1 } } },
       {
@@ -232,13 +233,13 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
       },
       {
         level: 7,
-        description: "+20% שטח",
-        statChanges: { mult: { area: 1.2 } },
+        description: "חודרת דרך 2 אויבים נוספים",
+        statChanges: { add: { pierce: 2 } },
       },
       {
         level: 8,
-        description: "+1 חדירה",
-        statChanges: { add: { pierce: 1 } },
+        description: "+10 נזק",
+        statChanges: { add: { damage: 10 } },
       },
     ],
     evolution: {
@@ -281,7 +282,7 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
       { level: 4, description: "+1 כמות", statChanges: { add: { amount: 1 } } },
       {
         level: 5,
-        description: "+1 חדירה",
+        description: "חודר דרך אויב נוסף",
         statChanges: { add: { pierce: 1 } },
       },
       { level: 6, description: "+1 כמות", statChanges: { add: { amount: 1 } } },
@@ -292,7 +293,7 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
       },
       {
         level: 8,
-        description: "+1 חדירה",
+        description: "חודר דרך אויב נוסף",
         statChanges: { add: { pierce: 1 } },
       },
     ],

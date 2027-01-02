@@ -25,6 +25,13 @@ export const WAVES: WavesConfig = {
     },
     {
       time_start: 60,
+      time_end: 90,
+      enemies: [
+        { id: EnemyId.StreetCats, spawn_interval: 0.6, max_active: 24 },
+      ],
+    },
+    {
+      time_start: 90,
       time_end: 120,
       enemies: [
         { id: EnemyId.StreetCats, spawn_interval: 0.6, max_active: 24 },
@@ -33,6 +40,14 @@ export const WAVES: WavesConfig = {
     },
     {
       time_start: 120,
+      time_end: 180,
+      enemies: [
+        { id: EnemyId.StreetCats, spawn_interval: 0.5, max_active: 30 },
+        { id: EnemyId.Hipster, spawn_interval: 1.5, max_active: 12 },
+      ],
+    },
+    {
+      time_start: 180,
       time_end: 240,
       enemies: [
         { id: EnemyId.StreetCats, spawn_interval: 0.4, max_active: 36 },
@@ -99,6 +114,9 @@ export const WAVES: WavesConfig = {
  * come this many times as often, and this many times as many may be alive.
  */
 export const WAVE_PRESSURE = { spawnRate: 1.4, maxActive: 1.4 } as const;
+
+/** The most enemies of one type that one spawn tick may bring in. */
+export const MAX_SPAWN_BURST = 3;
 
 /** Enemies that arrive together when a wave entry has `group_spawn`. */
 export const GROUP_SPAWN_SIZE = 6;

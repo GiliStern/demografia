@@ -10,6 +10,7 @@ import { RANGED_ENEMIES, type RangedAttack } from "@/data/config/enemyScaling";
 import type { EnemyId, WeaponId } from "@/types";
 import type { EnemyDataRuntime } from "@/data/normalizeConfig";
 import type { ViewportBounds } from "@/types";
+import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
 import { getEnemySpriteIndex } from "@/utils/entities/enemyAnimation";
 
 const CONTACT_RADIUS = 0.5;
@@ -461,7 +462,14 @@ export function createEnemyManager(): EnemyManager {
           }
         } else if (viewportBounds && !enemy.isMiniboss && !enemy.isBoss) {
           // A miniboss is never dropped for being far away: it keeps coming.
-          if (distToPlayer > cullDistance) {
+          // Anyone else is dropped a little way off screen and comes back at
+          // its edge, so the crowd stays around a player who runs.
+          const offScreen =
+            Math.abs(enemy.position.x - playerPos.x) >
+              viewportBounds.halfWidth + VIEWPORT_CONFIG.ENEMY_CULL_MARGIN ||
+            Math.abs(enemy.position.y - playerPos.y) >
+              viewportBounds.halfHeight + VIEWPORT_CONFIG.ENEMY_CULL_MARGIN;
+          if (offScreen || distToPlayer > cullDistance) {
             deathEvents.push({
               id: enemy.id,
               typeId: enemy.typeId,

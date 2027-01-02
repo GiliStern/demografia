@@ -144,7 +144,7 @@ describe("secret quests", () => {
   });
 
   it("reports a quest as new only once", () => {
-    const stats = statsAfter(run({ level: 5 }));
+    const stats = statsAfter(run({ level: 10 }));
     const first = findNewlyCompletedQuests(stats, []);
     expect(first.map((quest) => quest.id)).toContain("wassach");
     const again = findNewlyCompletedQuests(

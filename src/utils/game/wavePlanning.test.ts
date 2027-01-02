@@ -4,6 +4,7 @@ import {
   shouldSpawnEnemy,
   getEnemyTypesToSpawn,
   getEnemyTypesToSpawnByCount,
+  getSpawnOrders,
 } from "./wavePlanning";
 import { EnemyId } from "@/types";
 import type { WaveDataRuntime } from "@/data/normalizeConfig";
@@ -136,5 +137,40 @@ describe("getEnemyTypesToSpawnByCount", () => {
     expect(
       getEnemyTypesToSpawnByCount(wave, (t) => counts[t] ?? 0, tracker, 45),
     ).toEqual([EnemyId.Hipster]);
+  });
+});
+
+describe("getSpawnOrders", () => {
+  const wave = {
+    timeStart: 0,
+    timeEnd: 60,
+    enemies: [
+      { id: EnemyId.StreetCats, spawnInterval: 1, maxActive: 15 },
+      { id: EnemyId.Hipster, spawnInterval: 1, maxActive: 6, groupSpawn: true },
+    ],
+  };
+
+  it("tops a type up to its quota in one burst", () => {
+    const orders = getSpawnOrders(wave, () => 5, {}, 10);
+    expect(orders[0]).toEqual({
+      id: EnemyId.StreetCats,
+      count: 10,
+      groupSpawn: false,
+    });
+    expect(orders[1]?.groupSpawn).toBe(true);
+  });
+
+  it("limits one burst", () => {
+    const orders = getSpawnOrders(wave, () => 0, {}, 10, 1, 8);
+    expect(orders[0]?.count).toBe(8);
+  });
+
+  it("orders nothing for a type that is full or still waiting", () => {
+    expect(getSpawnOrders(wave, () => 15, {}, 10)).toHaveLength(0);
+    const tracker = {
+      [EnemyId.StreetCats]: { lastSpawn: 9.5 },
+      [EnemyId.Hipster]: { lastSpawn: 9.5 },
+    };
+    expect(getSpawnOrders(wave, () => 0, tracker, 10)).toHaveLength(0);
   });
 });

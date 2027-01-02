@@ -60,6 +60,8 @@ const Detail = styled.span`
 
 interface CodexCardProps {
   iconUrl?: string | undefined;
+  /** Drawn in place of the small icon frame, e.g. a close-up portrait. */
+  portrait?: ReactNode;
   name: string;
   detail?: ReactNode;
   locked?: boolean;
@@ -69,6 +71,7 @@ interface CodexCardProps {
 
 export const CodexCard = ({
   iconUrl,
+  portrait,
   name,
   detail,
   locked = false,
@@ -76,7 +79,7 @@ export const CodexCard = ({
   children,
 }: CodexCardProps) => (
   <Card data-locked={locked} data-highlight={highlight}>
-    <SpriteFrame src={iconUrl} size={56} locked={locked} />
+    {portrait ?? <SpriteFrame src={iconUrl} size={56} locked={locked} />}
     <Text>
       <Name>{name}</Name>
       {detail && <Detail>{detail}</Detail>}

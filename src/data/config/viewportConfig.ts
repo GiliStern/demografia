@@ -17,8 +17,11 @@ export const VIEWPORT_CONFIG = {
   /** Distance in world units outside viewport where enemies spawn */
   ENEMY_SPAWN_MARGIN: 2,
 
-  /** Multiplier of viewport diagonal for enemy culling distance */
+  /** Multiplier of viewport diagonal for the culling distance of meters */
   ENEMY_CULL_MULTIPLIER: 2,
+
+  /** World units past the screen edge at which a regular enemy is dropped */
+  ENEMY_CULL_MARGIN: 6,
 
   /** Optional margin for bounce weapon reflection boundaries */
   BOUNCE_MARGIN: 0.5,
