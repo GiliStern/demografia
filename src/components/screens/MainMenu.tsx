@@ -1,10 +1,11 @@
 import { styled } from "@linaria/react";
-import { Music, Volume2 } from "lucide-react";
+import { Music, RefreshCw, Volume2 } from "lucide-react";
 import { useSessionStore } from "@/store/sessionStore";
 import { useSettingsStore } from "@/store/settingsStore";
 import { useProgressStore } from "@/store/progressStore";
 import { UI_STRINGS } from "@/data/config/ui";
 import { banners } from "@/assets/assetPaths";
+import { forceReload } from "@/utils/app/freshBuild";
 import { Button } from "../ui/Button";
 import { CoinCounter } from "../ui/CoinCounter";
 import { Panel, Title } from "../ui/Panel";
@@ -50,12 +51,22 @@ const SoundRow = styled.div`
   }
 `;
 
-const Version = styled.div`
+/* The build id, and a tap on it loads the newest build past every cache. */
+const Version = styled.button`
   position: absolute;
-  bottom: calc(var(--px) * 3);
-  left: calc(var(--px) * 3);
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 1.5);
+  padding: calc(var(--px) * 2);
+  margin: calc(var(--px) * -2);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  bottom: calc(var(--px) * 3 + env(safe-area-inset-bottom, 0px));
+  left: calc(var(--px) * 3 + env(safe-area-inset-left, 0px));
   color: var(--c-muted);
   font-size: var(--fs-xs);
+  direction: ltr;
 `;
 
 const SoundToggles = () => {
@@ -139,8 +150,14 @@ export const MainMenu = ({
         </Button>
       </Column>
       <SoundToggles />
-      <Version>
-        {UI_STRINGS.menu.version} {APP_VERSION}
+      <Version
+        type="button"
+        onClick={forceReload}
+        aria-label={UI_STRINGS.menu.refresh}
+        title={UI_STRINGS.menu.refresh}
+      >
+        <RefreshCw size={12} aria-hidden />
+        {[APP_VERSION, APP_BUILD].filter(Boolean).join(" · ")}
       </Version>
     </Screen>
   );
