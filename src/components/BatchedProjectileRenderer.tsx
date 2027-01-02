@@ -45,10 +45,10 @@ export const BatchedProjectileRenderer = () => {
   const getBatches = useCallback(
     ({ delta, currentTime }: { delta: number; currentTime: number }) => {
       manager.tick(delta, currentTime, getProjectileTickContext());
-      const snapshot = manager.getSnapshot();
-      const batchableEntities = snapshot.map((p) =>
-        toBatchable(p, currentTime),
-      );
+      const batchableEntities: BatchableEntity[] = [];
+      for (const p of manager.getMap().values()) {
+        batchableEntities.push(toBatchable(p, currentTime));
+      }
       return batchEntitiesByTexture(batchableEntities);
     },
     [manager],

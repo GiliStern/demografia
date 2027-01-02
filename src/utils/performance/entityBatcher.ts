@@ -11,6 +11,10 @@ export interface EntityInstance {
   flipX?: boolean | undefined;
   /** 0-1 flash intensity for hit feedback; blend toward white when > 0 */
   flash?: number;
+  /** 1 draws a blue outline around the sprite (minibosses). */
+  outline?: number;
+  /** 0-1; defaults to fully opaque. */
+  opacity?: number;
 }
 
 export interface BatchableEntity extends EntityInstance {
@@ -45,14 +49,9 @@ export function batchEntitiesByTexture(
       batchMap.set(key, batch);
     }
 
-    batch.instances.push({
-      id: entity.id,
-      position: entity.position,
-      scale: entity.scale,
-      spriteIndex: entity.spriteIndex,
-      flipX: entity.flipX,
-      ...(entity.flash !== undefined && { flash: entity.flash }),
-    });
+    // A BatchableEntity already is an EntityInstance; reuse it instead of
+    // allocating a second object per entity per frame.
+    batch.instances.push(entity);
   }
 
   return Array.from(batchMap.values());

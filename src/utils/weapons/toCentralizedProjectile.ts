@@ -1,6 +1,9 @@
 import type { CentralizedProjectile, ProjectileData, WeaponId } from "@/types";
 import type { WeaponDefinitionRuntime } from "@/data/normalizeConfig";
 
+/** Enemy collision radius of a projectile at Area 1. */
+export const PROJECTILE_BASE_HIT_RADIUS = 0.5;
+
 /** Overrides for weapon-specific fields (e.g. arc acceleration). */
 export interface ToCentralizedProjectileOverrides {
   acceleration?: { x: number; y: number; z?: number };
@@ -19,6 +22,7 @@ export function toCentralizedProjectile(
   spawnTime: number,
   behaviorType: CentralizedProjectile["behaviorType"] = "normal",
   overrides?: ToCentralizedProjectileOverrides,
+  area = 1,
 ): CentralizedProjectile {
   const pos = shot.position;
   const vel = shot.velocity;
@@ -30,7 +34,8 @@ export function toCentralizedProjectile(
     textureUrl: weapon.spriteConfig.textureUrl,
     spriteIndex: weapon.spriteConfig.index,
     spriteFrameSize: weapon.spriteConfig.spriteFrameSize ?? 32,
-    scale: weapon.spriteConfig.scale,
+    scale: weapon.spriteConfig.scale * area,
+    hitRadius: PROJECTILE_BASE_HIT_RADIUS * area,
     spawnTime,
     duration: shot.duration,
     weaponId,

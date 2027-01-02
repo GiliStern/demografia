@@ -117,6 +117,10 @@ export interface FloorPickupData {
 export enum CharacterId {
   Srulik = "sruLik",
   KingOfPitas = "king_of_pitas",
+  Nahorai = "nahorai",
+  Shimi = "shimi",
+  Mendel = "mendel",
+  Hanmael = "hanmael",
 }
 
 export enum WeaponId {
@@ -125,6 +129,8 @@ export enum WeaponId {
   Kaparot = "kaparot",
   Pitas = "pitas",
   StarOfDavid = "star_of_david",
+  Crowbar = "crowbar",
+  Amba = "amba",
   HolyCactus = "holy_cactus",
   NoFuture = "no_future",
   UnholySelichot = "unholy_selichot",

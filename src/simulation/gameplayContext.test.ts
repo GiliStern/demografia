@@ -64,6 +64,11 @@ describe("gameplayContext", () => {
         getCullDistance: () => 9999,
         reportContactDamage: vi.fn(),
       }),
+      getXpOrbTickContext: () => ({
+        getPlayerPosition: () => ({ x: 10, y: 20 }),
+        getAttractionRange: () => 2.5,
+        collectXp: vi.fn(),
+      }),
     };
 
     setGameplayContext(fakeCtx);
@@ -87,7 +92,9 @@ describe("gameplayContext", () => {
       reportContactDamage,
     };
 
-    const deathEvents = manager.tick(0.016, 0, tickCtx);
+    // A killed enemy plays its death animation before it is removed.
+    expect(manager.tick(0.016, 0, tickCtx)).toHaveLength(0);
+    const deathEvents = manager.tick(1, 0.016, tickCtx);
     expect(deathEvents).toHaveLength(1);
     expect(deathEvents[0]!.id).toBe("e1");
   });

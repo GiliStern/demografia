@@ -10,16 +10,17 @@ import {
   WeaponId,
 } from "../types";
 import { createViewportStore } from "./viewportStore";
-import { createXpOrbsStore } from "./xpOrbsStore";
 import { createProjectilesStore } from "./projectilesStore";
-import { createFloatingDamageStore } from "./floatingDamageStore";
 import { createFloorPickupsStore } from "./floorPickupsStore";
+import {
+  getAvailableEvolution,
+  hasEvolvedForm,
+  pickUpgradeChoices,
+} from "../utils/weapons/weaponEvolution";
 
 const useGameStore = create<GameStore>()((...args) => ({
   ...createViewportStore(...args),
-  ...createXpOrbsStore(...args),
   ...createProjectilesStore(...args),
-  ...createFloatingDamageStore(...args),
   ...createFloorPickupsStore(...args),
 }));
 
@@ -27,9 +28,7 @@ export { useGameStore };
 
 /** Slice-specific hooks - same store, clearer intent per consumer */
 export const useViewportStore = useGameStore;
-export const useXpOrbsStore = useGameStore;
 export const useProjectilesStore = useGameStore;
-export const useFloatingDamageStore = useGameStore;
 export const useFloorPickupsStore = useGameStore;
 
 const BASE_WEAPON_POOL: WeaponId[] = [
@@ -38,6 +37,8 @@ const BASE_WEAPON_POOL: WeaponId[] = [
   WeaponId.Kaparot,
   WeaponId.Pitas,
   WeaponId.StarOfDavid,
+  WeaponId.Crowbar,
+  WeaponId.Amba,
 ];
 
 type UpgradeChoiceState = Pick<
@@ -90,11 +91,12 @@ export const collectUpgradeChoices = (
 ): UpgradeOption[] => {
   const choices: UpgradeOption[] = [];
 
-  // Upgradable existing weapons
+  // Upgradable existing weapons; a maxed weapon can only evolve
   state.activeWeapons.forEach((weaponId: WeaponId) => {
     const def = WEAPONS[weaponId];
     const level = state.weaponLevels[weaponId] ?? 1;
     const max = def?.maxLevel ?? level;
+    const evolution = getAvailableEvolution(weaponId, state);
     if (def && level < max) {
       choices.push({
         kind: ItemKind.Weapon,
@@ -102,14 +104,10 @@ export const collectUpgradeChoices = (
         isNew: false,
         currentLevel: level,
       });
-    } else if (
-      def?.evolution &&
-      state.activeItems.includes(def.evolution.passiveRequired) &&
-      !state.activeWeapons.includes(def.evolution.evolvesTo)
-    ) {
+    } else if (evolution) {
       choices.push({
         kind: ItemKind.Weapon,
-        weaponId: def.evolution.evolvesTo,
+        weaponId: evolution.evolvesTo,
         isNew: false,
         currentLevel: level,
         evolvesFrom: weaponId,
@@ -117,17 +115,19 @@ export const collectUpgradeChoices = (
     }
   });
 
-  // New weapons
-  BASE_WEAPON_POOL.filter((id) => !state.activeWeapons.includes(id)).forEach(
-    (weaponId) => {
-      choices.push({
-        kind: ItemKind.Weapon,
-        weaponId,
-        isNew: true,
-        currentLevel: 0,
-      });
-    },
-  );
+  // New weapons (an evolved weapon's base form never comes back)
+  BASE_WEAPON_POOL.filter(
+    (id) =>
+      !state.activeWeapons.includes(id) &&
+      !hasEvolvedForm(id, state.activeWeapons),
+  ).forEach((weaponId) => {
+    choices.push({
+      kind: ItemKind.Weapon,
+      weaponId,
+      isNew: true,
+      currentLevel: 0,
+    });
+  });
 
   // Upgradable existing passives
   state.activeItems.forEach((passiveId: PassiveId) => {
@@ -165,8 +165,9 @@ export const collectUpgradeChoices = (
 export const buildUpgradeChoices = (
   state: UpgradeChoiceState,
 ): UpgradeOption[] => {
-  // Shuffle and return first 3 choices (or fewer if not enough available)
-  return shuffleArray(collectUpgradeChoices(state)).slice(0, 3);
+  // Shuffle and return 3 choices (or fewer if not enough available).
+  // An available evolution is always among them.
+  return pickUpgradeChoices(shuffleArray(collectUpgradeChoices(state)), 3);
 };
 
 /** Fisher-Yates shuffle */

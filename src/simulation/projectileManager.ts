@@ -39,21 +39,35 @@ function segmentIntersectsCircle(
   return distSq <= r * r;
 }
 
-function enemyEntries(
+/**
+ * Flattens the enemy map into parallel id/position arrays. Called once per
+ * tick (not once per projectile) so the collision loop allocates nothing.
+ */
+function collectEnemies(
   enemies: EnemyPositionMap,
-): [string, { x: number; y: number }][] {
+  ids: string[],
+  positions: { x: number; y: number }[],
+): void {
+  ids.length = 0;
+  positions.length = 0;
   if (enemies instanceof Map) {
-    return Array.from(
-      (enemies as ReadonlyMap<string, { x: number; y: number }>).entries(),
-    );
+    for (const [id, pos] of enemies as ReadonlyMap<
+      string,
+      { x: number; y: number }
+    >) {
+      ids.push(id);
+      positions.push(pos);
+    }
+    return;
   }
-  const entries: [string, { x: number; y: number }][] = [];
   const record = enemies as Record<string, { x: number; y: number }>;
   for (const id of Object.keys(record)) {
     const pos = record[id];
-    if (pos) entries.push([id, pos]);
+    if (pos) {
+      ids.push(id);
+      positions.push(pos);
+    }
   }
-  return entries;
 }
 
 export interface ApplyEnemyHitParams {
@@ -69,6 +83,12 @@ export interface TickContext {
   getViewportBounds: () => ViewportBounds | null;
   getPlayerPosition: () => { x: number; y: number };
   applyEnemyHit: (params: ApplyEnemyHitParams) => void;
+  /**
+   * The enemy list is read once per tick, so an enemy killed by one projectile
+   * is still in it for the next. When given, enemies that are no longer alive
+   * are passed through instead of being hit again.
+   */
+  isEnemyAlive?: (enemyId: string) => boolean;
   onMeterHit: (meterId: string) => void;
 }
 
@@ -86,6 +106,9 @@ export interface ProjectileManager {
 
 export function createProjectileManager(): ProjectileManager {
   const projectiles = new Map<string, CentralizedProjectile>();
+  // Scratch buffers reused across ticks.
+  const enemyIds: string[] = [];
+  const enemyPositions: { x: number; y: number }[] = [];
 
   return {
     addProjectile(projectile) {
@@ -129,10 +152,12 @@ export function createProjectileManager(): ProjectileManager {
         getViewportBounds,
         getPlayerPosition,
         applyEnemyHit,
+        isEnemyAlive,
         onMeterHit,
       } = ctx;
       const toRemove: string[] = [];
-      const currentEnemies = getEnemyPositions();
+      collectEnemies(getEnemyPositions(), enemyIds, enemyPositions);
+      const enemyCount = enemyIds.length;
       const currentMeters = getMeterPositions();
       const viewportBounds = getViewportBounds();
       const playerPosition = getPlayerPosition();
@@ -156,8 +181,13 @@ export function createProjectileManager(): ProjectileManager {
           );
         }
 
-        const projectileWithVel = { ...projectile, velocity };
-        const nextState = advanceProjectile(projectileWithVel, delta);
+        // Only bounce projectiles get a reflected velocity; avoid copying otherwise.
+        const nextState = advanceProjectile(
+          velocity === projectile.velocity
+            ? projectile
+            : { ...projectile, velocity },
+          delta,
+        );
         const newPosition = nextState.position;
 
         const x0 = projectile.position.x;
@@ -168,7 +198,11 @@ export function createProjectileManager(): ProjectileManager {
         let hitEnemy = false;
         let hitMeter = false;
         let shouldRemoveOnHit = false;
-        for (const [enemyId, enemyPos] of enemyEntries(currentEnemies)) {
+        const hitRadius = projectile.hitRadius ?? COLLISION_RADIUS;
+        for (let i = 0; i < enemyCount; i++) {
+          const enemyId = enemyIds[i]!;
+          const enemyPos = enemyPositions[i]!;
+          if (isEnemyAlive && !isEnemyAlive(enemyId)) continue;
           if (
             segmentIntersectsCircle(
               x0,
@@ -177,7 +211,7 @@ export function createProjectileManager(): ProjectileManager {
               y1,
               enemyPos.x,
               enemyPos.y,
-              COLLISION_RADIUS,
+              hitRadius,
             )
           ) {
             const vx = projectile.velocity.x;
@@ -236,23 +270,18 @@ export function createProjectileManager(): ProjectileManager {
         if (shouldRemoveOnHit) {
           toRemove.push(projectile.id);
         } else if (hitEnemy || hitMeter) {
+          // The manager owns these objects (copied on add), so update in place.
           const existing = projectiles.get(projectile.id);
           if (existing) {
-            projectiles.set(projectile.id, {
-              ...existing,
-              position: newPosition,
-              velocity: nextState.velocity,
-              pierce: (existing.pierce ?? 0) - 1,
-            });
+            existing.position = newPosition;
+            existing.velocity = nextState.velocity;
+            existing.pierce = (existing.pierce ?? 0) - 1;
           }
         } else {
           const existing = projectiles.get(projectile.id);
           if (existing) {
-            projectiles.set(projectile.id, {
-              ...existing,
-              position: newPosition,
-              velocity: nextState.velocity,
-            });
+            existing.position = newPosition;
+            existing.velocity = nextState.velocity;
           }
         }
       }

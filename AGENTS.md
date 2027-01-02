@@ -21,6 +21,6 @@ See `README.md` for full list of scripts and project structure.
 - Node v22+ is required (`.nvmrc` pins 22.14.0). The environment ships with nvm; `nvm use` will activate the correct version if needed.
 - The project uses Yarn Classic (v1). A `yarn.lock` is committed; prefer `yarn install` over `npm install`.
 - A `package-lock.json` also exists in the repo, which triggers a Yarn warning during install. This is harmless.
-- There is one pre-existing test failure in `src/utils/weapons/weapons.test.ts` (`resolveWeaponStats > applies Sabra level bonuses`). This is not caused by environment issues.
+- All tests are expected to pass. Tests run in a `node` environment (no DOM), so browser-only APIs such as `Audio` must be guarded.
 - No environment variables are required for local development.
 - The Vite dev server supports `--host` for LAN access.

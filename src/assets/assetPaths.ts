@@ -1,4 +1,5 @@
 import telAvivLoopBg from "./bg/tel_aviv_loop2.png";
+import telAvivGroundAtlas from "./bg/telaviv_ground_atlas.png";
 
 import mainBanner from "./main_banner.png";
 
@@ -9,6 +10,12 @@ import pitaIcon from "./icons/pita_icon.png";
 import srulikIcon from "./icons/srulik_icon.png";
 import starOfDavidIcon from "./icons/star_of_david_icon.png";
 import kingOfPitasIcon from "./icons/king_of_pitas_icon.png";
+import nahoraiIcon from "./icons/nahorai_icon.png";
+import shimiIcon from "./icons/shimi_icon.png";
+import mendelIcon from "./icons/mendel_icon.png";
+import hanmaelIcon from "./icons/hanmael_icon.png";
+import crowbarIcon from "./icons/crowbar_icon.png";
+import ambaIcon from "./icons/amba_icon.png";
 import coinIcon from "./sprites/passive-items/coin.png";
 import tlvBg from "./music/tlv_bg.mpeg";
 
@@ -19,24 +26,31 @@ import applauseSfx from "./sfx/applause.wav";
 
 import catSprite from "./sprites/cat.png";
 import chairSprite from "./sprites/chair.png";
+import crowbarSprite from "./sprites/crowbar.png";
 import chickenSprite from "./sprites/chicken.png";
 import hipsterSprite from "./sprites/hipster.png";
 import pitaSprite from "./sprites/Pita.png";
 import pricklySprite from "./sprites/prickly.png";
 import scooterSwarmSprite from "./sprites/scooter swarm.png";
-import srulik512Sprite from "./sprites/srulik_512x512.png";
+import srulikSprite from "./sprites/srulik.png";
 import kingOfPitasSprite from "./sprites/king_of_pitas.png";
+import nahoraiSprite from "./sprites/nahorai.png";
+import shimiSprite from "./sprites/shimi.png";
+import mendelSprite from "./sprites/mendel.png";
+import hanmaelSprite from "./sprites/hanmael.png";
 import starOfDavidSprite from "./sprites/star_of_david.png";
 import tiktokStarSprite from "./sprites/tiktok star.png";
 import touristSprite from "./sprites/tourist.png";
 import xpSprite from "./sprites/xp.png";
 import meterSprite from "./sprites/meter.png";
+import obstaclesSprite from "./sprites/obstacles.png";
 
 // Floor pickup sprites (from meter drops)
 import coinSprite from "./sprites/passive-items/coin.png";
 import haminSprite from "./sprites/passive-items/hamin.png";
 import magnetSprite from "./sprites/passive-items/magnet.png";
 import massiveWadSprite from "./sprites/passive-items/massive_wad_of_cash.png";
+import chestSprite from "./sprites/passive-items/chest.png";
 
 // Passive item sprites
 import candlesSprite from "./sprites/passive-items/candles.png";
@@ -58,6 +72,7 @@ import { PassiveId } from "@/types";
 
 export const bg = {
   telAvivLoop: telAvivLoopBg,
+  telAvivGroundAtlas,
 };
 
 export const banners = {
@@ -71,7 +86,13 @@ export const icons = {
   pita: pitaIcon,
   srulik: srulikIcon,
   kingOfPitas: kingOfPitasIcon,
+  nahorai: nahoraiIcon,
+  shimi: shimiIcon,
+  mendel: mendelIcon,
+  hanmael: hanmaelIcon,
   starOfDavid: starOfDavidIcon,
+  crowbar: crowbarIcon,
+  amba: ambaIcon,
   coin: coinIcon,
 };
 
@@ -95,13 +116,19 @@ export const sprites = {
   pita: pitaSprite,
   prickly: pricklySprite,
   scooterSwarm: scooterSwarmSprite,
-  srulik512: srulik512Sprite,
+  srulik: srulikSprite,
   starOfDavid: starOfDavidSprite,
+  crowbar: crowbarSprite,
   tiktokStar: tiktokStarSprite,
   tourist: touristSprite,
   xp: xpSprite,
   kingOfPitas: kingOfPitasSprite,
+  nahorai: nahoraiSprite,
+  shimi: shimiSprite,
+  mendel: mendelSprite,
+  hanmael: hanmaelSprite,
   meter: meterSprite,
+  obstacles: obstaclesSprite,
 };
 
 /** Keys for floor pickup sprites */
@@ -120,7 +147,7 @@ export const floorPickupSprites: Record<FloorPickupSpriteKey, string> = {
   massive_wad_of_cash: massiveWadSprite,
   hamin: haminSprite,
   magnet: magnetSprite,
-  chest: crownSprite,
+  chest: chestSprite,
 };
 
 export const passiveSprites: Record<PassiveId, string> = {

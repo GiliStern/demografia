@@ -11,16 +11,26 @@ export interface ViewportBounds {
  * Calculate the visible world-space bounds for an orthographic camera
  * In Vampire Survivors style, this represents the player's visible area
  */
-export function getViewportBounds(camera: Camera, zoom: number): ViewportBounds {
+export function getViewportBounds(
+  camera: Camera,
+  zoom: number,
+  /** Canvas size in CSS pixels, when the caller already has it (e.g. R3F `state.size`). */
+  canvasSize?: { width: number; height: number },
+): ViewportBounds {
   // For orthographic camera, calculate visible area based on viewport size and zoom
-  // Access the actual rendering canvas size
-  const canvas = document.querySelector("canvas");
-  const width = canvas
-    ? canvas.clientWidth / zoom
-    : window.innerWidth / zoom;
-  const height = canvas
-    ? canvas.clientHeight / zoom
-    : window.innerHeight / zoom;
+  let pixelWidth: number;
+  let pixelHeight: number;
+  if (canvasSize) {
+    // Avoids a DOM query and a forced layout read on every frame.
+    pixelWidth = canvasSize.width;
+    pixelHeight = canvasSize.height;
+  } else {
+    const canvas = document.querySelector("canvas");
+    pixelWidth = canvas ? canvas.clientWidth : window.innerWidth;
+    pixelHeight = canvas ? canvas.clientHeight : window.innerHeight;
+  }
+  const width = pixelWidth / zoom;
+  const height = pixelHeight / zoom;
 
   return {
     halfWidth: width / 2,

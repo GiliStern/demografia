@@ -34,11 +34,6 @@ export type {
 export { ItemKind } from "./types/upgrades";
 
 export type {
-  ActiveWeaponRenderItem,
-  ProjectileWeaponInstance,
-  WeaponComponent,
-  WeaponComponentRegistry,
-  WeaponComponentProps,
   WeaponDefinition,
   WeaponEvolution,
   WeaponLevel,
@@ -58,18 +53,9 @@ export {
   AnimationVariant,
 } from "./types/rendering";
 
-export type {
-  EnemyUserData,
-  PlayerUserData,
-  ProjectileUserData,
-  RigidBodyUserData,
-  XpOrbUserData,
-} from "./types/physics";
 
 export type {
   CoreGameState,
-  FloatingDamageEntry,
-  FloatingDamageStore,
   FloorPickupInstance,
   FloorPickupsStore,
   GameSlice,
@@ -82,6 +68,5 @@ export type {
   ViewportStore,
   WeaponsStore,
   XpOrbData,
-  XpOrbsStore,
 } from "./types/store";
 export { PauseReason } from "./types/store";

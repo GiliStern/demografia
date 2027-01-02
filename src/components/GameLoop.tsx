@@ -1,10 +1,13 @@
 import { useFrame } from "@react-three/fiber";
 import { useSessionStore } from "@/store/sessionStore";
-import { useGameStore } from "@/store/gameStore";
 import { usePlayerStore } from "@/store/playerStore";
 import { performanceMonitor } from "../utils/performance/performanceMonitor";
 import { getEnemyManager } from "@/simulation/enemyManager";
 import { getProjectileManager } from "@/simulation/projectileManager";
+import { getXpOrbManager } from "@/simulation/xpOrbManager";
+import { getWeaponManager } from "@/simulation/weapons/weaponManager";
+import { getGameplayContext } from "@/simulation/gameplayContext";
+import { useWeaponsStore } from "@/store/weaponsStore";
 import { useRef } from "react";
 import { WaveId } from "@/data/config/waves";
 import { getStageLastWaveEndTime } from "@/data/config/wavesNormalized";
@@ -29,6 +32,15 @@ export const GameLoop = () => {
       }
     }
 
+    if (sessionState.isRunning && !sessionState.isPaused) {
+      getWeaponManager().tick(
+        delta,
+        state.clock.getElapsedTime(),
+        useWeaponsStore.getState().activeWeapons,
+        getGameplayContext(),
+      );
+    }
+
     // MDA recovery: heal by recovery * delta (HP per second) when running and not paused
     const session = useSessionStore.getState();
     if (session.isRunning && !session.isPaused && delta > 0) {
@@ -46,7 +58,7 @@ export const GameLoop = () => {
     // Feed live entity counts and draw calls
     const enemies = getEnemyManager().getCount();
     const projectiles = getProjectileManager().getCount();
-    const xpOrbs = useGameStore.getState().xpOrbsMap.size;
+    const xpOrbs = getXpOrbManager().getCount();
     performanceMonitor.setEntityCounts({ enemies, projectiles, xpOrbs });
     performanceMonitor.setPoolStats({
       enemies: { active: enemies, available: 0, total: enemies },

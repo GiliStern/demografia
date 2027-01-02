@@ -35,9 +35,6 @@ export default defineConfig(({ mode }) => ({
     },
   },
   assetsInclude: ["**/*.mpeg"],
-  optimizeDeps: {
-    exclude: ["@react-three/rapier"],
-  },
   server: {
     watch: {
       ignored: ["./node_modules/**/*"],

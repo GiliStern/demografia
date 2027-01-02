@@ -1,9 +1,12 @@
 import { useCallback } from "react";
 import { useSessionStore } from "@/store/sessionStore";
-import { useXpOrbsStore } from "@/store/gameStore";
+import { useGameStore } from "@/store/gameStore";
+import { FloorPickupId } from "@/types";
+import { generatePrefixedId } from "@/utils/common/idGenerator";
 import { getPlayerPositionSnapshot } from "@/store/gameStoreAccess";
 import { getEnemyManager } from "@/simulation/enemyManager";
 import { getGameplayContext } from "@/simulation/gameplayContext";
+import { getXpOrbManager } from "@/simulation/xpOrbManager";
 import { buildEnemyDeathRewards } from "@/utils/entities/enemyLifecycle";
 import { useBatchedInstancing } from "@/hooks/rendering/useBatchedInstancing";
 import { InstancedSprite } from "./InstancedSprite";
@@ -26,6 +29,7 @@ function toBatchable(
     spriteIndex: e.spriteIndex,
     flipX,
     flash: e.flashTimer > 0 ? 1 : 0,
+    outline: e.isMiniboss ? 1 : 0,
     textureUrl: e.textureUrl,
     spriteFrameSize: e.spriteFrameSize,
   };
@@ -37,10 +41,10 @@ function toBatchable(
  * Processes death events for rewards (XP, gold, kills).
  */
 export const BatchedEnemyRenderer = () => {
-  const addXpOrb = useXpOrbsStore((state) => state.addXpOrb);
   const addKill = useSessionStore((state) => state.addKill);
 
   const enemyManager = getEnemyManager();
+  const xpOrbManager = getXpOrbManager();
   const tickContext = getGameplayContext().getEnemyTickContext();
 
   const getBatches = useCallback(
@@ -53,18 +57,27 @@ export const BatchedEnemyRenderer = () => {
           position: ev.position,
           xpValue: ev.xpDrop,
         });
-        addXpOrb(rewards.xpOrb);
+        xpOrbManager.addOrb(rewards.xpOrb);
         if (rewards.killIncrement > 0) {
           addKill();
         }
+        if (ev.isMiniboss) {
+          useGameStore.getState().addFloorPickup({
+            id: generatePrefixedId("pickup"),
+            position: { ...ev.position },
+            pickupId: FloorPickupId.Chest,
+          });
+        }
       }
 
-      const snapshot = enemyManager.getSnapshot();
       const playerPos = getPlayerPositionSnapshot();
-      const batchableEntities = snapshot.map((e) => toBatchable(e, playerPos));
+      const batchableEntities: BatchableEntity[] = [];
+      enemyManager.forEachEnemy((e) => {
+        batchableEntities.push(toBatchable(e, playerPos));
+      });
       return batchEntitiesByTexture(batchableEntities);
     },
-    [enemyManager, tickContext, addXpOrb, addKill],
+    [enemyManager, xpOrbManager, tickContext, addKill],
   );
 
   const { batchKeys, batchDataRef, spriteSyncRefs } =

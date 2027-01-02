@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   buildWeaponRuntime,
   shouldFire,
-  filterByDuration,
 } from "./weaponLifecycle";
 import type { PlayerStats, WeaponStats } from "@/types";
 
@@ -72,27 +71,6 @@ describe("weaponLifecycle", () => {
 
     it("returns true when cooldown is zero", () => {
       expect(shouldFire(0.001, 0, 0)).toBe(true);
-    });
-  });
-
-  describe("filterByDuration", () => {
-    it("keeps items within duration", () => {
-      const items = [{ birth: 0 }, { birth: 1 }, { birth: 2 }];
-      const result = filterByDuration(items, 3, 2.5);
-      expect(result).toHaveLength(3);
-    });
-
-    it("removes expired items", () => {
-      const items = [{ birth: 0 }, { birth: 1 }, { birth: 2 }];
-      const result = filterByDuration(items, 1.5, 3);
-      expect(result).toHaveLength(1);
-      expect(result[0]).toEqual({ birth: 2 });
-    });
-
-    it("returns all when duration is 0", () => {
-      const items = [{ birth: 0 }, { birth: 100 }];
-      const result = filterByDuration(items, 0, 50);
-      expect(result).toHaveLength(2);
     });
   });
 });

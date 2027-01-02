@@ -4,6 +4,7 @@ import { usePlayerStore } from "./playerStore";
 import { useSessionStore } from "./sessionStore";
 import { useWeaponsStore } from "./weaponsStore";
 import { resetEnemyManager } from "@/simulation/enemyManager";
+import { getXpOrbManager, resetXpOrbManager } from "@/simulation/xpOrbManager";
 import { buildEnemyDeathRewards } from "@/utils/entities/enemyLifecycle";
 import {
   CharacterId,
@@ -16,7 +17,7 @@ import {
 const resetStore = () => {
   resetEnemyManager();
   useGameStore.getState().clearProjectiles();
-  useGameStore.getState().resetXpOrbs();
+  resetXpOrbManager();
   useGameStore.setState(useGameStore.getInitialState(), true);
   usePlayerStore.setState(usePlayerStore.getInitialState(), true);
   useSessionStore.setState(useSessionStore.getInitialState(), true);
@@ -183,17 +184,62 @@ describe("enemy death rewards flow", () => {
       createOrbId: () => "xp-death-test",
     });
 
-    useGameStore.getState().addXpOrb(rewards.xpOrb);
+    getXpOrbManager().addOrb(rewards.xpOrb);
     if (rewards.killIncrement > 0) {
       useSessionStore.getState().addKill();
     }
 
-    const gameState = useGameStore.getState();
-    expect(gameState.xpOrbsMap.has("xp-death-test")).toBe(true);
-    expect(gameState.xpOrbsMap.get("xp-death-test")?.xpValue).toBe(25);
+    const orb = getXpOrbManager().getOrb("xp-death-test");
+    expect(orb?.xpValue).toBe(25);
+    expect(orb?.position).toEqual({ x: 10, y: 5 });
 
     const sessionState = useSessionStore.getState();
     expect(sessionState.gold).toBe(0);
     expect(sessionState.killCount).toBe(1);
+  });
+});
+
+describe("per-frame store writes", () => {
+  beforeEach(() => {
+    resetStore();
+  });
+
+  it("setPlayerPosition / setPlayerDirection do not notify when the value is unchanged", () => {
+    let notifications = 0;
+    const unsubscribe = usePlayerStore.subscribe(() => notifications++);
+
+    usePlayerStore.getState().setPlayerPosition({ x: 3, y: 4 });
+    expect(notifications).toBe(1);
+    const position = usePlayerStore.getState().playerPosition;
+    expect(position).toEqual({ x: 3, y: 4 });
+
+    usePlayerStore.getState().setPlayerPosition({ x: 3, y: 4 });
+    expect(notifications).toBe(1);
+    expect(usePlayerStore.getState().playerPosition).toBe(position);
+
+    usePlayerStore.getState().setPlayerDirection({ x: 1, y: 0 });
+    expect(notifications).toBe(1);
+    usePlayerStore.getState().setPlayerDirection({ x: -1, y: 1 });
+    expect(notifications).toBe(2);
+    expect(usePlayerStore.getState().playerDirection).toEqual({ x: -1, y: 1 });
+
+    unsubscribe();
+  });
+
+  it("updateViewportBounds only publishes when the size changes", () => {
+    let notifications = 0;
+    const unsubscribe = useGameStore.subscribe(() => notifications++);
+    const bounds = { width: 20, height: 10, halfWidth: 10, halfHeight: 5 };
+
+    useGameStore.getState().updateViewportBounds(bounds);
+    useGameStore.getState().updateViewportBounds({ ...bounds });
+    expect(notifications).toBe(1);
+    expect(useGameStore.getState().viewportBounds).toBe(bounds);
+
+    useGameStore.getState().updateViewportBounds({ ...bounds, width: 30, halfWidth: 15 });
+    expect(notifications).toBe(2);
+    expect(useGameStore.getState().viewportBounds?.width).toBe(30);
+
+    unsubscribe();
   });
 });

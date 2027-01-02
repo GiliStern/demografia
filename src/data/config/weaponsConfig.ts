@@ -8,6 +8,7 @@ const weaponSprites = {
   chicken: sprites.chicken,
   pita: sprites.pita,
   star: sprites.starOfDavid,
+  crowbar: sprites.crowbar,
 };
 
 const weaponIcons = {
@@ -16,6 +17,8 @@ const weaponIcons = {
   chicken: icons.chicken,
   pita: icons.pita,
   star: icons.starOfDavid,
+  crowbar: icons.crowbar,
+  amba: icons.amba,
 };
 
 export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
@@ -306,6 +309,114 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
       spriteFrameCount: 2,
     },
   },
+  [WeaponId.Crowbar]: {
+    id: WeaponId.Crowbar,
+    name_he: "לום ברזל",
+    description_he: "עמוד תמרור שנעקר מהמדרכה. מצליף בכל מי שנעמד קרוב מדי.",
+    type: "melee_slash",
+    shouldSpin: false,
+    stats: {
+      damage: 10,
+      speed: 0,
+      cooldown: 1.35,
+      duration: 0,
+      area: 1,
+      amount: 1,
+      pierce: 99,
+      knockback: 1,
+    },
+    maxLevel: 8,
+    levels: [
+      {
+        level: 2,
+        description: "+1 הצלפה (גם מאחורה)",
+        statChanges: { add: { amount: 1 } },
+      },
+      { level: 3, description: "+5 נזק", statChanges: { add: { damage: 5 } } },
+      {
+        level: 4,
+        description: "+5 נזק, +10% שטח",
+        statChanges: { add: { damage: 5, area: 0.1 } },
+      },
+      { level: 5, description: "+5 נזק", statChanges: { add: { damage: 5 } } },
+      {
+        level: 6,
+        description: "+5 נזק, +10% שטח",
+        statChanges: { add: { damage: 5, area: 0.1 } },
+      },
+      { level: 7, description: "+5 נזק", statChanges: { add: { damage: 5 } } },
+      { level: 8, description: "+5 נזק", statChanges: { add: { damage: 5 } } },
+    ],
+    sprite_config: {
+      textureUrl: weaponSprites.crowbar,
+      iconUrl: weaponIcons.crowbar,
+      index: 0,
+      scale: 1,
+    },
+  },
+  [WeaponId.Amba]: {
+    id: WeaponId.Amba,
+    name_he: "עמבה",
+    description_he: "ענן ריח שלא יורד גם אחרי שלוש מקלחות. מי שמתקרב נצרב ועף אחורה.",
+    type: "aura",
+    shouldSpin: false,
+    // cooldown = seconds between hits on the same enemy.
+    stats: {
+      damage: 5,
+      speed: 0,
+      cooldown: 1.3,
+      duration: 0,
+      area: 1,
+      amount: 1,
+      pierce: 99,
+      knockback: 0.6,
+    },
+    maxLevel: 8,
+    levels: [
+      {
+        level: 2,
+        description: "+40% שטח, +2 נזק",
+        statChanges: { add: { area: 0.4, damage: 2 } },
+      },
+      {
+        level: 3,
+        description: "צורב מהר יותר, +1 נזק",
+        statChanges: { add: { cooldown: -0.1, damage: 1 } },
+      },
+      {
+        level: 4,
+        description: "+20% שטח, +1 נזק",
+        statChanges: { add: { area: 0.2, damage: 1 } },
+      },
+      {
+        level: 5,
+        description: "צורב מהר יותר, +2 נזק",
+        statChanges: { add: { cooldown: -0.1, damage: 2 } },
+      },
+      {
+        level: 6,
+        description: "+20% שטח, +1 נזק",
+        statChanges: { add: { area: 0.2, damage: 1 } },
+      },
+      {
+        level: 7,
+        description: "צורב מהר יותר, +1 נזק",
+        statChanges: { add: { cooldown: -0.1, damage: 1 } },
+      },
+      {
+        level: 8,
+        description: "+20% שטח, +1 נזק",
+        statChanges: { add: { area: 0.2, damage: 1 } },
+      },
+    ],
+    // The aura is drawn by a shader; only the icon is an image.
+    sprite_config: {
+      textureUrl: weaponIcons.amba,
+      iconUrl: weaponIcons.amba,
+      index: 0,
+      scale: 1,
+    },
+  },
   [WeaponId.HolyCactus]: {
     id: WeaponId.HolyCactus,
     name_he: "קקטוס קדוש",
@@ -324,6 +435,7 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
     },
     sprite_config: {
       textureUrl: weaponSprites.prickly,
+      iconUrl: weaponIcons.prickly,
       index: 0,
       spriteFrameSize: 256,
       scale: 1,
@@ -347,9 +459,10 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
     },
     sprite_config: {
       textureUrl: weaponSprites.chair,
+      iconUrl: weaponIcons.chair,
       index: 0,
-      spriteFrameSize: 512,
-      scale: 1,
+      spriteFrameSize: 170,
+      scale: 2,
     },
   },
   [WeaponId.UnholySelichot]: {
@@ -370,6 +483,7 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
     },
     sprite_config: {
       textureUrl: weaponSprites.chicken,
+      iconUrl: weaponIcons.chicken,
       index: 0,
       spriteFrameSize: 170,
       scale: 1,
@@ -393,6 +507,7 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
     },
     sprite_config: {
       textureUrl: weaponSprites.pita,
+      iconUrl: weaponIcons.pita,
       index: 0,
       spriteFrameSize: 256,
       scale: 1,
@@ -416,6 +531,7 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
     },
     sprite_config: {
       textureUrl: weaponSprites.star,
+      iconUrl: weaponIcons.star,
       index: 0,
       spriteFrameSize: 256,
       scale: 1,

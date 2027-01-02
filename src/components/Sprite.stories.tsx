@@ -222,9 +222,9 @@ A React Three Fiber component for rendering sprite sheets with animation support
 - **Srulik** - Main character (256px frames, scale 2)
 
 ### Enemies
-- **Cat** - Street cat sprite (170px frames, scale 2)
+- **Cat** - Street cat sprite (200px frames)
 - **Hipster** - Hipster character (116px frames, scale 3)
-- **Tourist** - Tourist character (256px frames, scale 3)
+- **Tourist** - Tourist character (200px frames)
 - **Scooter Swarm** - Scooter sprite (512px frames, scale 3)
 - **Tiktok Star** - Tiktok influencer (512px frames, scale 3)
 

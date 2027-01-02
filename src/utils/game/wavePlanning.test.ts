@@ -3,6 +3,7 @@ import {
   findCurrentWave,
   shouldSpawnEnemy,
   getEnemyTypesToSpawn,
+  getEnemyTypesToSpawnByCount,
 } from "./wavePlanning";
 import { EnemyId } from "@/types";
 import type { WaveDataRuntime } from "@/data/normalizeConfig";
@@ -102,5 +103,38 @@ describe("getEnemyTypesToSpawn", () => {
 
     const toSpawn = getEnemyTypesToSpawn(wave, enemies, tracker, now);
     expect(toSpawn).not.toContain(EnemyId.StreetCats);
+  });
+});
+
+describe("getEnemyTypesToSpawnByCount", () => {
+  it("matches getEnemyTypesToSpawn for the same active counts", () => {
+    const wave = stageWaves[1]!;
+    const enemies: ActiveEnemy[] = [
+      { id: "a", typeId: EnemyId.StreetCats, position: [0, 0, 0] },
+      { id: "b", typeId: EnemyId.StreetCats, position: [0, 0, 0] },
+      { id: "c", typeId: EnemyId.StreetCats, position: [0, 0, 0] },
+      { id: "d", typeId: EnemyId.Hipster, position: [0, 0, 0] },
+    ];
+    const tracker = {};
+    const counts: Record<string, number> = {
+      [EnemyId.StreetCats]: 3,
+      [EnemyId.Hipster]: 1,
+    };
+
+    for (const multiplier of [1, 2]) {
+      expect(
+        getEnemyTypesToSpawnByCount(
+          wave,
+          (typeId) => counts[typeId] ?? 0,
+          tracker,
+          45,
+          multiplier,
+        ),
+      ).toEqual(getEnemyTypesToSpawn(wave, enemies, tracker, 45, multiplier));
+    }
+    // Cats are at max_active (3); only the hipster may spawn.
+    expect(
+      getEnemyTypesToSpawnByCount(wave, (t) => counts[t] ?? 0, tracker, 45),
+    ).toEqual([EnemyId.Hipster]);
   });
 });

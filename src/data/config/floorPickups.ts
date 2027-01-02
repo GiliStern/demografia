@@ -60,11 +60,12 @@ export const FLOOR_PICKUPS: Record<FloorPickupId, FloorPickupData> = {
   [FloorPickupId.Chest]: {
     id: FloorPickupId.Chest,
     name_he: "תיבה",
-    description_he: "חיזוק אקראי (Placeholder).",
+    description_he: "נופלת ממיני-בוס: זהב ושדרוג חינם, או התפתחות נשק אם אחת מוכנה.",
+    goldAmount: 25,
     sprite_config: {
       textureUrl: getPickupTexture("chest"),
       index: 0,
-      scale: 3,
+      scale: 1.6,
       spriteFrameSize: 64,
     },
   },

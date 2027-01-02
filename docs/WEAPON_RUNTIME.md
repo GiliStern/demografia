@@ -1,30 +1,33 @@
-# Weapon Runtime Models
+# Weapon Runtime
 
-Demografia supports two weapon runtime models. New weapons should use one of these; do not introduce additional architectures.
+All weapon logic runs in the simulation, outside React. React components only draw.
 
-## 1. Centralized Projectile Runtime
+## Flow
 
-**Used by:** Sabra, Keter Chairs, Pitas, Star of David, Burekas of Death, Thousand Edge, No Future, Holy Cactus, and similar flying-projectile weapons.
+1. `GameLoop` calls `getWeaponManager().tick()` once per frame while the run is not paused.
+2. The manager (`src/simulation/weapons/weaponManager.ts`) keeps one system per weapon the player holds and drops the system when the weapon is gone (for example after an evolution).
+3. Each system works on game time (the sum of unpaused frame deltas), reads the world through `GameplayContext`, and either adds projectiles or hits enemies directly.
 
-**Flow:**
-1. Weapon hook (e.g. `useArcWeapon`, `useBounceWeapon`) fires by calling `addProjectiles()` on the game store.
-2. Projectiles are added to the projectile manager (`src/simulation/projectileManager.ts`).
-3. `BatchedProjectileRenderer` runs the manager's `tick()` each frame (advance, expiry, collision, bounce).
-4. Rendering uses GPU instancing over a snapshot from the manager. No per-projectile React components or physics bodies.
+## Patterns
 
-**Behavior types:** `normal`, `bounce`, `homing`, `arc` — all handled inside the manager.
+`src/data/config/weaponPatterns.ts` maps every `WeaponId` to a pattern. The compiler rejects a weapon without one.
 
-**To add a new projectile weapon:** Implement a hook that calls `addProjectiles()` with `CentralizedProjectile` data; add a thin component that invokes the hook and returns `null`.
+| Pattern | System | What it does | Drawn by |
+| --- | --- | --- | --- |
+| `projectile_directional`, `_closest`, `_bounce`, `_arc`, `_radial` | `projectileSystem.ts` | Fires volleys into the projectile manager | `BatchedProjectileRenderer` |
+| `melee_slash` | `meleeSlashSystem.ts` | Hits a box beside the player on each swing | `SlashView` |
+| `aura` | `auraSystem.ts` | Hits everything in a circle around the player, per-enemy timer | `AuraView` |
+| `orbital` | `orbitSystem.ts` | Orbiters circle the player and hit what they touch | `OrbitView` |
 
-## 2. Orbit Runtime
+Area hits (slash, aura, orbit) share `hits.ts`, which damages enemies and breaks parking meters.
 
-**Used by:** Kaparot, Unholy Selichot (orbiting bodies around the player).
+Projectiles themselves (movement, expiry, collision, bounce, arc) live in `src/simulation/projectileManager.ts`.
 
-**Flow:**
-1. `useOrbitWeapon` manages local state for orbiters (angle, radius, spawn time).
-2. `OrbitWeapon` component renders `OrbitingBody` for each orbiter.
-3. Each `OrbitingBody` uses a Rapier kinematic body for collision and `usePauseAwareFrame` for position updates.
+## Adding a weapon
 
-**Why separate:** Orbiting bodies are persistent, player-centered, and need Rapier collision for enemy hits. They do not fit the fly-and-expire projectile model.
+- **Existing pattern:** add its stats to `weaponsConfig.ts` and one line to `weaponPatterns.ts`. No new code.
+- **New pattern:** add a system in `src/simulation/weapons/`, register it in `weaponManager.ts`, and add a view in `src/components/weapons/WeaponViews.tsx` only if it draws something that is not a projectile.
 
-**To add a new orbit weapon:** Follow the `useOrbitWeapon` + `OrbitingBody` pattern; ensure the weapon is registered in `ActiveWeapons`.
+## No physics engine
+
+The game has no physics engine. Every collision is a distance or box check in the simulation: player movement is `stepPlayerPosition`, contact damage is in `enemyManager`, pickups and XP orbs measure their distance to the player.

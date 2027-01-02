@@ -42,6 +42,8 @@ export interface EnemyRuntimeState {
   baseSpriteIndex: number;
   spriteFrameSize: number;
   scale: number;
+  /** A tougher, outlined version of the enemy that drops a chest. */
+  isMiniboss: boolean;
 }
 
 export interface EnemyDeathEvent {
@@ -49,6 +51,7 @@ export interface EnemyDeathEvent {
   typeId: EnemyId;
   position: EnemyPosition;
   xpDrop: number;
+  isMiniboss: boolean;
   /** True when removed for being beyond cull distance (no rewards) */
   wasCulled?: boolean;
 }
@@ -59,6 +62,16 @@ export interface EnemyTickContext {
   getCullDistance: () => number;
   /** Throttled internally; call every frame for enemies in contact range */
   reportContactDamage: (amount: number) => void;
+  /**
+   * Keeps a walking enemy out of solid scenery: moves `position` in place,
+   * steering it around what blocks the way to `toward`. `step` is how far the
+   * enemy walks this frame.
+   */
+  resolveObstacles?: (
+    position: EnemyPosition,
+    toward: EnemyPosition,
+    step: number,
+  ) => void;
 }
 
 export interface EnemyManager {
@@ -67,17 +80,32 @@ export interface EnemyManager {
     typeId: EnemyId,
     position: EnemyPosition,
     enemyData: EnemyDataRuntime,
+    options?: { isMiniboss?: boolean },
   ): void;
-  applyDamage(id: string, damage: number): void;
+  /** Returns false when there was no living enemy to damage. */
+  applyDamage(id: string, damage: number): boolean;
+  /**
+   * Returns false when there was no living enemy to hit: a dying enemy takes
+   * no further damage, knockback or flash.
+   */
   applyHit(
     id: string,
     damage: number,
     knockback: number,
     hitDir: { x: number; y: number },
-  ): void;
+  ): boolean;
+  /** True while the enemy exists and has HP left (a dying enemy is not alive). */
+  isAlive(id: string): boolean;
   removeEnemy(id: string): void;
   clearAll(): void;
   getSnapshot(): EnemyRuntimeState[];
+  /**
+   * Visits every enemy (including dying ones) without copying. The callback
+   * must treat the state as read-only and must not add or remove enemies.
+   */
+  forEachEnemy(callback: (enemy: EnemyRuntimeState) => void): void;
+  /** Number of enemies of a type currently in the roster (including dying ones). */
+  countByType(typeId: EnemyId): number;
   getEnemyPositions(): ReadonlyMap<string, EnemyPosition>;
   getEnemy(id: string): EnemyRuntimeState | undefined;
   getCount(): number;
@@ -124,7 +152,7 @@ export function createEnemyManager(): EnemyManager {
   const roster = new Map<string, EnemyRuntimeState>();
 
   return {
-    spawnEnemy(id, typeId, position, enemyData) {
+    spawnEnemy(id, typeId, position, enemyData, options) {
       const { stats, spriteConfig } = enemyData;
       const baseIndex = spriteConfig.index ?? 0;
       roster.set(id, {
@@ -145,23 +173,25 @@ export function createEnemyManager(): EnemyManager {
         baseSpriteIndex: baseIndex,
         spriteFrameSize: spriteConfig.spriteFrameSize ?? 32,
         scale: spriteConfig.scale,
+        isMiniboss: options?.isMiniboss ?? false,
       });
     },
 
     applyDamage(id, damage) {
       const enemy = roster.get(id);
-      if (!enemy) return;
+      if (!enemy || enemy.hp <= 0) return false;
       const newHp = Math.max(0, enemy.hp - damage);
       enemy.hp = newHp;
       if (newHp <= 0) {
         enemy.deathAnimationRemaining = DEATH_ANIMATION_DURATION;
         enemy.flashTimer = DEATH_ANIMATION_DURATION;
       }
+      return true;
     },
 
     applyHit(id, damage, knockback, hitDir) {
       const enemy = roster.get(id);
-      if (!enemy) return;
+      if (!enemy || enemy.hp <= 0) return false;
       const newHp = Math.max(0, enemy.hp - damage);
       enemy.hp = newHp;
       enemy.flashTimer = newHp <= 0 ? DEATH_ANIMATION_DURATION : FLASH_DURATION;
@@ -180,6 +210,11 @@ export function createEnemyManager(): EnemyManager {
         enemy.knockbackVelocity.x += nx * impulse;
         enemy.knockbackVelocity.y += ny * impulse;
       }
+      return true;
+    },
+
+    isAlive(id) {
+      return (roster.get(id)?.hp ?? 0) > 0;
     },
 
     removeEnemy(id) {
@@ -197,9 +232,25 @@ export function createEnemyManager(): EnemyManager {
       }));
     },
 
+    forEachEnemy(callback) {
+      for (const enemy of roster.values()) {
+        callback(enemy);
+      }
+    },
+
+    countByType(typeId) {
+      let count = 0;
+      for (const enemy of roster.values()) {
+        if (enemy.typeId === typeId) count++;
+      }
+      return count;
+    },
+
     getEnemyPositions() {
       const map = new Map<string, EnemyPosition>();
       for (const [id, e] of roster) {
+        // Dying enemies are still drawn but can no longer be targeted or hit.
+        if (e.hp <= 0) continue;
         map.set(id, { ...e.position });
       }
       return map as ReadonlyMap<string, EnemyPosition>;
@@ -244,6 +295,7 @@ export function createEnemyManager(): EnemyManager {
               typeId: enemy.typeId,
               position: { ...enemy.position },
               xpDrop: enemy.xpDrop,
+              isMiniboss: enemy.isMiniboss,
             });
             toRemove.push(enemy.id);
           }
@@ -273,6 +325,8 @@ export function createEnemyManager(): EnemyManager {
         enemy.knockbackVelocity.x *= KNOCKBACK_DAMPING;
         enemy.knockbackVelocity.y *= KNOCKBACK_DAMPING;
 
+        ctx.resolveObstacles?.(enemy.position, playerPos, enemy.speed * delta);
+
         enemy.flashTimer = Math.max(0, enemy.flashTimer - delta);
 
         enemy.spriteIndex = getEnemySpriteIndex(
@@ -286,14 +340,15 @@ export function createEnemyManager(): EnemyManager {
           reportContactDamage(enemy.contactDamage);
         }
 
-        if (viewportBounds) {
-          const distFromPlayer = distance(enemy.position, playerPos);
-          if (distFromPlayer > cullDistance) {
+        // A miniboss is never dropped for being far away: it keeps coming.
+        if (viewportBounds && !enemy.isMiniboss) {
+          if (distToPlayer > cullDistance) {
             deathEvents.push({
               id: enemy.id,
               typeId: enemy.typeId,
               position: { ...enemy.position },
               xpDrop: enemy.xpDrop,
+              isMiniboss: false,
               wasCulled: true,
             });
             toRemove.push(enemy.id);

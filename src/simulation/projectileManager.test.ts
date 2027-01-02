@@ -230,4 +230,84 @@ describe("projectileManager", () => {
       expect(hits[0]!.hitDir.y).toBeCloseTo(0);
     });
   });
+
+  describe("per-tick bookkeeping", () => {
+    it("checks every enemy for every projectile and leaves the caller's projectile untouched", () => {
+      const manager = createProjectileManager();
+      const source = createProjectile({ id: "a", pierce: 5 });
+      manager.addProjectiles([
+        source,
+        createProjectile({ id: "b", position: { x: 0, y: 5, z: 0 }, pierce: 5 }),
+      ]);
+
+      const hits: string[] = [];
+      let positionLookups = 0;
+      const ctx = {
+        getEnemyPositions: () => {
+          positionLookups++;
+          return new Map([
+            ["far", { x: 100, y: 100 }],
+            ["on-a", { x: 0.5, y: 0 }],
+            ["on-b", { x: 0.5, y: 5 }],
+          ]);
+        },
+        getMeterPositions: () => new Map<string, { x: number; y: number }>(),
+        getViewportBounds: () => null,
+        getPlayerPosition: () => ({ x: 0, y: 0 }),
+        applyEnemyHit: ({ enemyId }: { enemyId: string }) => hits.push(enemyId),
+        onMeterHit: () => {},
+      };
+
+      manager.tick(0.1, 0, ctx);
+
+      expect(positionLookups).toBe(1);
+      expect(hits).toEqual(["on-a", "on-b"]);
+      expect(manager.getProjectile("a")!.position.x).toBeCloseTo(1);
+      expect(manager.getProjectile("a")!.pierce).toBe(4);
+      expect(manager.getProjectile("b")!.position).toEqual({ x: 1, y: 5, z: 0 });
+      // The manager works on its own copy.
+      expect(source.position).toEqual({ x: 0, y: 0, z: 0 });
+      expect(source.pierce).toBe(5);
+    });
+
+    it("passes through an enemy another projectile killed earlier in the same tick (DEM-53)", () => {
+      const manager = createProjectileManager();
+      const shot = (id: string) => ({
+        id,
+        weaponId: WeaponId.Pitas,
+        position: { x: 0, y: 0, z: 0 },
+        velocity: { x: 10, y: 0 },
+        damage: 5,
+        textureUrl: "test.png",
+        spriteIndex: 0,
+        spriteFrameSize: 32,
+        scale: 1,
+        spawnTime: 0,
+        duration: 5,
+        pierce: 0,
+      });
+      manager.addProjectiles([shot("first"), shot("second")]);
+
+      const alive = new Set(["weak", "behind"]);
+      const hits: string[] = [];
+      manager.tick(0.1, 0, {
+        getEnemyPositions: () =>
+          new Map([
+            ["weak", { x: 0.4, y: 0 }],
+            ["behind", { x: 0.8, y: 0 }],
+          ]),
+        getMeterPositions: () => new Map<string, { x: number; y: number }>(),
+        getViewportBounds: () => null,
+        getPlayerPosition: () => ({ x: 0, y: 0 }),
+        applyEnemyHit: ({ enemyId }) => {
+          hits.push(enemyId);
+          alive.delete(enemyId);
+        },
+        isEnemyAlive: (enemyId) => alive.has(enemyId),
+        onMeterHit: () => {},
+      });
+
+      expect(hits).toEqual(["weak", "behind"]);
+    });
+  });
 });

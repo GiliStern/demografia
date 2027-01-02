@@ -7,12 +7,14 @@ import { getEnemyManager } from "@/simulation/enemyManager";
 import { getEnemy } from "@/data/config/enemiesNormalized";
 import { WaveId } from "@/data/config/waves";
 import { getNormalizedWaves } from "@/data/config/wavesNormalized";
+import { MINIBOSSES } from "@/data/config/minibosses";
+import { buildMinibossData, getDueMinibosses } from "@/utils/entities/miniboss";
 import type { SpawnTracker } from "@/types/hooks/game";
 import { getSpawnPositionOutsideViewport } from "@/utils/rendering/viewportBounds";
 import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
 import {
   findCurrentWave,
-  getEnemyTypesToSpawn,
+  getEnemyTypesToSpawnByCount,
 } from "@/utils/game/wavePlanning";
 
 const DEFAULT_STAGE = WaveId.TelAviv;
@@ -29,43 +31,73 @@ function generateId(): string {
  */
 export function useWaveManager(): void {
   const spawnTrackerRef = useRef<SpawnTracker>({});
+  const lastRunTimerRef = useRef(0);
   const prevRunningRef = useRef(false);
 
-  const runTimer = useSessionStore((state) => state.runTimer);
-  const playerPosition = usePlayerStore((state) => state.playerPosition);
+  // Per-frame values (timer, player position, viewport) are read from the
+  // stores inside useFrame; subscribing to them would re-render every frame.
   const isPaused = useSessionStore((state) => state.isPaused);
   const isRunning = useSessionStore((state) => state.isRunning);
-  const viewportBounds = useViewportStore((state) => state.viewportBounds);
 
   const enemyManager = getEnemyManager();
 
   useEffect(() => {
     if (isRunning && !prevRunningRef.current) {
       spawnTrackerRef.current = {};
+      lastRunTimerRef.current = 0;
     }
     prevRunningRef.current = isRunning;
   }, [isRunning]);
 
   useFrame(() => {
-    if (isPaused || !isRunning || !viewportBounds) return;
+    if (isPaused || !isRunning) return;
+    const viewportBounds = useViewportStore.getState().viewportBounds;
+    if (!viewportBounds) return;
+    const runTimer = useSessionStore.getState().runTimer;
+
+    // Curse: enemies spawn faster and arrive tougher and quicker.
+    const curse = Math.max(
+      1,
+      usePlayerStore.getState().getEffectivePlayerStats().curse,
+    );
+
+    const playerPosition = usePlayerStore.getState().playerPosition;
+
+    const dueMinibosses = getDueMinibosses(
+      MINIBOSSES[DEFAULT_STAGE],
+      lastRunTimerRef.current,
+      runTimer,
+    );
+    lastRunTimerRef.current = runTimer;
+    for (const { enemyId } of dueMinibosses) {
+      const enemyData = getEnemy(enemyId);
+      if (!enemyData) continue;
+      enemyManager.spawnEnemy(
+        generateId(),
+        enemyId,
+        getSpawnPositionOutsideViewport(
+          playerPosition,
+          viewportBounds,
+          VIEWPORT_CONFIG.ENEMY_SPAWN_MARGIN,
+        ),
+        buildMinibossData(enemyData, runTimer),
+        { isMiniboss: true },
+      );
+    }
 
     const stageWaves = getNormalizedWaves(DEFAULT_STAGE);
     const currentWave = findCurrentWave(stageWaves, runTimer);
     if (!currentWave) return;
 
-    const snapshot = enemyManager.getSnapshot();
-    const enemiesForPlanning = snapshot.map((e) => ({
-      id: e.id,
-      typeId: e.typeId,
-      position: [e.position.x, e.position.y, 0] as [number, number, number],
-    }));
-
-    const toSpawn = getEnemyTypesToSpawn(
+    const toSpawn = getEnemyTypesToSpawnByCount(
       currentWave,
-      enemiesForPlanning,
+      (typeId) => enemyManager.countByType(typeId),
       spawnTrackerRef.current,
       runTimer,
+      curse,
     );
+
+    if (toSpawn.length === 0) return;
 
     for (const typeId of toSpawn) {
       const enemyData = getEnemy(typeId);
@@ -78,7 +110,18 @@ export function useWaveManager(): void {
       );
 
       const id = generateId();
-      enemyManager.spawnEnemy(id, typeId, spawnPos, enemyData);
+      const cursedData =
+        curse === 1
+          ? enemyData
+          : {
+              ...enemyData,
+              stats: {
+                ...enemyData.stats,
+                hp: enemyData.stats.hp * curse,
+                speed: enemyData.stats.speed * curse,
+              },
+            };
+      enemyManager.spawnEnemy(id, typeId, spawnPos, cursedData);
       spawnTrackerRef.current[typeId] = { lastSpawn: runTimer };
     }
   });

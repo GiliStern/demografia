@@ -29,15 +29,18 @@ export function findCurrentWave(
 
 /**
  * Determines if an enemy of this type should spawn this frame.
+ * `spawnRateMultiplier` above 1 shortens the wait between spawns (Curse).
  */
 export function shouldSpawnEnemy(
   config: WaveEnemyConfigRuntime,
   activeCount: number,
   lastSpawn: number,
-  now: number
+  now: number,
+  spawnRateMultiplier = 1
 ): boolean {
   return (
-    activeCount < config.maxActive && now - lastSpawn >= config.spawnInterval
+    activeCount < config.maxActive &&
+    now - lastSpawn >= config.spawnInterval / spawnRateMultiplier
   );
 }
 
@@ -49,15 +52,44 @@ export function getEnemyTypesToSpawn(
   wave: WaveDataRuntime,
   enemies: ActiveEnemy[],
   tracker: SpawnTracker,
-  now: number
+  now: number,
+  spawnRateMultiplier = 1
+): EnemyId[] {
+  return getEnemyTypesToSpawnByCount(
+    wave,
+    (typeId) => countActiveEnemiesOfType(enemies, typeId),
+    tracker,
+    now,
+    spawnRateMultiplier
+  );
+}
+
+/**
+ * Same as getEnemyTypesToSpawn, but asks the caller for the active count per
+ * type, so the frame loop does not have to build an enemy list every frame.
+ */
+export function getEnemyTypesToSpawnByCount(
+  wave: WaveDataRuntime,
+  getActiveCount: (typeId: EnemyId) => number,
+  tracker: SpawnTracker,
+  now: number,
+  spawnRateMultiplier = 1
 ): EnemyId[] {
   const toSpawn: EnemyId[] = [];
 
   for (const config of wave.enemies) {
     const lastSpawn = tracker[config.id]?.lastSpawn ?? 0;
-    const activeOfType = countActiveEnemiesOfType(enemies, config.id);
+    const activeOfType = getActiveCount(config.id);
 
-    if (shouldSpawnEnemy(config, activeOfType, lastSpawn, now)) {
+    if (
+      shouldSpawnEnemy(
+        config,
+        activeOfType,
+        lastSpawn,
+        now,
+        spawnRateMultiplier
+      )
+    ) {
       toSpawn.push(config.id);
     }
   }

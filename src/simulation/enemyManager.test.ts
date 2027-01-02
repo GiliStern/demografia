@@ -209,3 +209,124 @@ describe("enemyManager", () => {
     });
   });
 });
+
+describe("enemyManager read helpers", () => {
+  beforeEach(() => {
+    resetEnemyManager();
+  });
+
+  it("countByType and forEachEnemy cover the whole roster, including dying enemies", () => {
+    const manager = getEnemyManager();
+    const cat = getEnemy(EnemyId.StreetCats);
+    const hipster = getEnemy(EnemyId.Hipster);
+    if (!cat || !hipster) throw new Error("Enemy data not found");
+
+    manager.spawnEnemy("c1", EnemyId.StreetCats, { x: 1, y: 0 }, cat);
+    manager.spawnEnemy("c2", EnemyId.StreetCats, { x: 2, y: 0 }, cat);
+    manager.spawnEnemy("h1", EnemyId.Hipster, { x: 3, y: 0 }, hipster);
+    manager.applyDamage("c2", 1e9); // dying: still in the roster until its animation ends
+
+    expect(manager.countByType(EnemyId.StreetCats)).toBe(2);
+    expect(manager.countByType(EnemyId.Hipster)).toBe(1);
+    expect(manager.countByType(EnemyId.Tourist)).toBe(0);
+
+    const visited: string[] = [];
+    manager.forEachEnemy((e) => visited.push(e.id));
+    expect(visited).toEqual(manager.getSnapshot().map((e) => e.id));
+    expect(visited).toEqual(["c1", "c2", "h1"]);
+  });
+
+  it("lets the tick context keep walking enemies out of obstacles", () => {
+    const manager = getEnemyManager();
+    const enemyData = getEnemy(EnemyId.StreetCats);
+    if (!enemyData) throw new Error("Enemy data not found");
+    manager.spawnEnemy("enemy-1", EnemyId.StreetCats, { x: 0, y: 0 }, enemyData);
+
+    const resolveObstacles = vi.fn((position: { x: number; y: number }) => {
+      position.y = 7;
+    });
+    manager.tick(0.1, 0, {
+      getPlayerPosition: () => ({ x: 10, y: 0 }),
+      getViewportBounds: () => null,
+      getCullDistance: () => 9999,
+      reportContactDamage: vi.fn(),
+      resolveObstacles,
+    });
+
+    expect(resolveObstacles).toHaveBeenCalledWith(
+      expect.anything(),
+      { x: 10, y: 0 },
+      enemyData.stats.speed * 0.1,
+    );
+    expect(manager.getEnemy("enemy-1")?.position.y).toBe(7);
+  });
+
+  it("marks a miniboss's death and never culls it for distance", () => {
+    const manager = getEnemyManager();
+    const enemyData = getEnemy(EnemyId.StreetCats);
+    if (!enemyData) throw new Error("Enemy data not found");
+    manager.spawnEnemy("boss", EnemyId.StreetCats, { x: 500, y: 0 }, enemyData, {
+      isMiniboss: true,
+    });
+    manager.spawnEnemy("cat", EnemyId.StreetCats, { x: 500, y: 0 }, enemyData);
+
+    const ctx = {
+      getPlayerPosition: () => ({ x: 0, y: 0 }),
+      getViewportBounds: () => ({
+        halfWidth: 10,
+        halfHeight: 10,
+        width: 20,
+        height: 20,
+      }),
+      getCullDistance: () => 50,
+      reportContactDamage: vi.fn(),
+    };
+
+    const culled = manager.tick(0.016, 0, ctx);
+    expect(culled.map((event) => event.id)).toEqual(["cat"]);
+    expect(manager.hasEnemy("boss")).toBe(true);
+
+    manager.applyDamage("boss", 9999);
+    const deaths = manager.tick(1, 1, ctx);
+    expect(deaths).toHaveLength(1);
+    expect(deaths[0]).toMatchObject({ id: "boss", isMiniboss: true });
+    expect(deaths[0]?.wasCulled).toBeUndefined();
+  });
+});
+
+describe("enemyManager dying enemies (DEM-53)", () => {
+  beforeEach(() => {
+    resetEnemyManager();
+  });
+
+  it("ignores hits on an enemy that is already dying", () => {
+    const manager = getEnemyManager();
+    const enemyData = getEnemy(EnemyId.StreetCats);
+    if (!enemyData) throw new Error("Enemy data not found");
+    manager.spawnEnemy("e", EnemyId.StreetCats, { x: 3, y: 0 }, enemyData);
+
+    expect(manager.isAlive("e")).toBe(true);
+    expect(manager.applyHit("e", 9999, 0, { x: 1, y: 0 })).toBe(true);
+    expect(manager.isAlive("e")).toBe(false);
+
+    const ctx = {
+      getPlayerPosition: () => ({ x: 0, y: 0 }),
+      getViewportBounds: () => null,
+      getCullDistance: () => 9999,
+      reportContactDamage: vi.fn(),
+    };
+    manager.tick(0.2, 0, ctx);
+    const dying = manager.getEnemy("e")!;
+    const remaining = dying.deathAnimationRemaining;
+    const velocityX = dying.knockbackVelocity.x;
+
+    // Later hits neither restart the death animation nor push the body around.
+    expect(manager.applyHit("e", 5, 3, { x: 1, y: 0 })).toBe(false);
+    expect(manager.applyDamage("e", 5)).toBe(false);
+    expect(dying.deathAnimationRemaining).toBe(remaining);
+    expect(dying.knockbackVelocity.x).toBe(velocityX);
+
+    expect(manager.applyHit("missing", 5, 0, { x: 1, y: 0 })).toBe(false);
+    expect(manager.tick(0.2, 0.2, ctx)).toHaveLength(1);
+  });
+});

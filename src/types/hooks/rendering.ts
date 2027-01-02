@@ -17,6 +17,10 @@ export interface InstanceData {
   flipX?: boolean | undefined;
   /** 0-1 flash intensity for hit feedback; blend toward white when > 0 */
   flash?: number;
+  /** 1 draws a blue outline around the sprite (minibosses). */
+  outline?: number;
+  /** 0-1; defaults to fully opaque. */
+  opacity?: number;
 }
 
 export interface UseInstancedSpriteParams {
