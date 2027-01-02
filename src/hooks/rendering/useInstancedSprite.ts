@@ -145,6 +145,7 @@ export function useInstancedSprite({
         varying float vOpacity;
 
         const vec3 OUTLINE_COLOR = vec3(0.16, 0.5, 1.0);
+        const vec3 ELITE_OUTLINE_COLOR = vec3(0.9, 0.16, 0.2);
         // Outline thickness as a fraction of the frame.
         const float OUTLINE_WIDTH = 0.022;
 
@@ -175,7 +176,11 @@ export function useInstancedSprite({
               near = max(near, frameTexel(vLocalUv + offset).a);
             }
             if (near < 0.5) discard;
-            gl_FragColor = vec4(OUTLINE_COLOR, 1.0);
+            // 1: a miniboss (blue). 2: an elite (red).
+            gl_FragColor = vec4(
+              vOutline > 1.5 ? ELITE_OUTLINE_COLOR : OUTLINE_COLOR,
+              1.0
+            );
           } else {
             // Blend toward white for hit flash
             texColor.rgb = mix(texColor.rgb, vec3(1.0), clamp(vFlash, 0.0, 1.0));

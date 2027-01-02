@@ -4,6 +4,7 @@
  * Use getGameplayContext() in production; setGameplayContext() for tests.
  */
 
+import { getEnemyShotManager } from "./enemyShotManager";
 import { WALKER_RADIUS } from "@/data/config/obstacles";
 import { getObstacleField } from "./obstacleField";
 import type {
@@ -114,6 +115,17 @@ function createDefaultGameplayContext(): GameplayContext {
         : 9999;
     },
     reportContactDamage: contactReporter,
+    fireShot: (from, direction, attack) => {
+      getEnemyShotManager().add({
+        x: from.x,
+        y: from.y,
+        vx: direction.x * attack.shotSpeed,
+        vy: direction.y * attack.shotSpeed,
+        radius: attack.shotRadius,
+        damage: attack.shotDamage,
+        remaining: attack.shotLifetime,
+      });
+    },
     isFrozen: () => {
       const { runTimer, freezeEndTime } = useSessionStore.getState();
       return runTimer < freezeEndTime;

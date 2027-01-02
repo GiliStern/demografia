@@ -9,6 +9,7 @@ import { WaveManager } from "./WaveManager";
 import { BatchedEnemyRenderer } from "./BatchedEnemyRenderer";
 import { InfiniteBackground } from "./InfiniteBackground";
 import { DeathParticles } from "./DeathParticles";
+import { EnemyShotsView } from "./EnemyShotsView";
 import { ChestOverlay } from "./screens/ChestOverlay";
 import { LevelUpOverlay } from "./screens/LevelUpOverlay";
 import { GameLoop } from "./GameLoop";
@@ -70,6 +71,7 @@ export const GameCanvas = ({ interactive }: GameCanvasProps) => {
           <BatchedProjectileRenderer />
           <BatchedEnemyRenderer />
           <MetersManager />
+          <EnemyShotsView />
           <DeathParticles />
           <FloatingDamageNumbers />
         </Suspense>

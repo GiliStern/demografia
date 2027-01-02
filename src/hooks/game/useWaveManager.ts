@@ -16,6 +16,12 @@ import { getBossSystem, getDueBosses } from "@/simulation/bossSystem";
 import { getHazardManager } from "@/simulation/hazardManager";
 import { useBossStore } from "@/store/bossStore";
 import { addShake, SHAKE } from "@/simulation/screenShake";
+import { getEnemyShotManager } from "@/simulation/enemyShotManager";
+import {
+  buildEliteData,
+  getEliteChance,
+  scaleEnemyForTime,
+} from "@/utils/entities/enemyScaling";
 import { getDueSwarms, planFlyby, planRingSwarm } from "@/utils/entities/swarm";
 import { getNormalizedWaves } from "@/data/config/wavesNormalized";
 import { MINIBOSSES } from "@/data/config/minibosses";
@@ -115,6 +121,9 @@ export function useWaveManager(): void {
     hazards.tick(delta, playerPosition, (damage) => {
       usePlayerStore.getState().takeDamage(damage);
     });
+    getEnemyShotManager().tick(delta, playerPosition, (damage) => {
+      usePlayerStore.getState().takeDamage(damage);
+    });
 
     // Boss bar: only touch the store when what it shows changes.
     const activeBoss = bossSystem.getActive({ getBody });
@@ -133,8 +142,9 @@ export function useWaveManager(): void {
     lastRunTimerRef.current = runTimer;
 
     for (const swarm of dueSwarms) {
-      const enemyData = getEnemy(swarm.enemyId);
-      if (!enemyData) continue;
+      const baseData = getEnemy(swarm.enemyId);
+      if (!baseData) continue;
+      const enemyData = scaleEnemyForTime(baseData, runTimer);
       if (swarm.kind === "flyby") {
         const plan = planFlyby(
           playerPosition,
@@ -191,9 +201,12 @@ export function useWaveManager(): void {
 
     if (toSpawn.length === 0) return;
 
+    const eliteChance = getEliteChance(runTimer);
     for (const typeId of toSpawn) {
-      const enemyData = getEnemy(typeId);
-      if (!enemyData) continue;
+      const baseData = getEnemy(typeId);
+      if (!baseData) continue;
+      // Later in the run the same enemy arrives with more HP.
+      const enemyData = scaleEnemyForTime(baseData, runTimer);
 
       const spawnPos = getSpawnPositionOutsideViewport(
         playerPosition,
@@ -224,7 +237,15 @@ export function useWaveManager(): void {
                 x: spawnPos.x + (Math.random() - 0.5) * 2 * GROUP_SPAWN_SPREAD,
                 y: spawnPos.y + (Math.random() - 0.5) * 2 * GROUP_SPAWN_SPREAD,
               };
-        enemyManager.spawnEnemy(generateId(), typeId, position, cursedData);
+        // Now and then one of them is an elite.
+        const isElite = Math.random() < eliteChance;
+        enemyManager.spawnEnemy(
+          generateId(),
+          typeId,
+          position,
+          isElite ? buildEliteData(cursedData) : cursedData,
+          { isElite },
+        );
       }
       spawnTrackerRef.current[typeId] = { lastSpawn: runTimer };
     }
