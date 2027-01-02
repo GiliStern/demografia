@@ -1,19 +1,9 @@
 import { useSettingsStore } from "@/store/settingsStore";
-import { runStats } from "@/simulation/runStats";
 import { useCallback } from "react";
-import { useSessionStore } from "@/store/sessionStore";
-import { useGameStore } from "@/store/gameStore";
-import { FloorPickupId } from "@/types";
-import { generatePrefixedId } from "@/utils/common/idGenerator";
+import { handleEnemyDeaths } from "@/simulation/enemyDeaths";
 import { getPlayerPositionSnapshot } from "@/store/gameStoreAccess";
 import { getEnemyManager } from "@/simulation/enemyManager";
 import { getGameplayContext } from "@/simulation/gameplayContext";
-import { getBossSystem } from "@/simulation/bossSystem";
-import { BOSS_CHEST_TIER } from "@/data/config/chests";
-import { getParticleManager, PARTICLES } from "@/simulation/particleManager";
-import { addShake, SHAKE } from "@/simulation/screenShake";
-import { getXpOrbManager } from "@/simulation/xpOrbManager";
-import { buildEnemyDeathRewards } from "@/utils/entities/enemyLifecycle";
 import { useBatchedInstancing } from "@/hooks/rendering/useBatchedInstancing";
 import { InstancedSprite } from "./InstancedSprite";
 import {
@@ -52,50 +42,14 @@ function toBatchable(
  * Processes death events for rewards (XP, gold, kills).
  */
 export const BatchedEnemyRenderer = () => {
-  const addKill = useSessionStore((state) => state.addKill);
-
   const enemyManager = getEnemyManager();
-  const xpOrbManager = getXpOrbManager();
   const tickContext = getGameplayContext().getEnemyTickContext();
 
   const getBatches = useCallback(
     ({ delta, currentTime }: { delta: number; currentTime: number }) => {
       const deathEvents = enemyManager.tick(delta, currentTime, tickContext);
 
-      for (const ev of deathEvents) {
-        if (ev.wasCulled) continue;
-        const rewards = buildEnemyDeathRewards({
-          position: ev.position,
-          xpValue: ev.xpDrop,
-        });
-        xpOrbManager.addOrb(rewards.xpOrb);
-        if (rewards.killIncrement > 0) {
-          addKill();
-          runStats.recordKill(ev.typeId, ev.killedBy ?? null);
-        }
-        if (ev.isBoss) {
-          runStats.recordBossBeaten();
-          // Beating the final boss wins the stage.
-          if (getBossSystem().handleDeath(ev.id)?.isFinal) {
-            useSessionStore.getState().endGame({ won: true });
-            break;
-          }
-        }
-        const isBig = ev.isMiniboss || ev.isBoss;
-        getParticleManager().burst(
-          ev.position,
-          isBig ? PARTICLES.bigDeath : PARTICLES.death,
-        );
-        if (isBig) addShake(SHAKE.bigDeath);
-        if (isBig) {
-          useGameStore.getState().addFloorPickup({
-            id: generatePrefixedId("pickup"),
-            position: { ...ev.position },
-            pickupId: FloorPickupId.Chest,
-            ...(ev.isBoss && { payload: { minChestTier: BOSS_CHEST_TIER } }),
-          });
-        }
-      }
+      handleEnemyDeaths(deathEvents);
 
       const playerPos = getPlayerPositionSnapshot();
       const batchableEntities: BatchableEntity[] = [];
@@ -104,7 +58,7 @@ export const BatchedEnemyRenderer = () => {
       });
       return batchEntitiesByTexture(batchableEntities);
     },
-    [enemyManager, xpOrbManager, tickContext, addKill],
+    [enemyManager, tickContext],
   );
 
   const { batchKeys, batchDataRef, spriteSyncRefs } =

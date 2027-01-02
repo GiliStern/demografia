@@ -15,15 +15,15 @@ const stageWaves: WaveDataRuntime[] = [
     timeStart: 0,
     timeEnd: 30,
     enemies: [
-      { id: EnemyId.StreetCats, spawnInterval: 1.0, maxActive: 5 },
+      { id: EnemyId.StreetCats, spawnInterval: 1.0, minAlive: 5 },
     ],
   },
   {
     timeStart: 30,
     timeEnd: 60,
     enemies: [
-      { id: EnemyId.StreetCats, spawnInterval: 1.0, maxActive: 3 },
-      { id: EnemyId.Hipster, spawnInterval: 2.0, maxActive: 2 },
+      { id: EnemyId.StreetCats, spawnInterval: 1.0, minAlive: 3 },
+      { id: EnemyId.Hipster, spawnInterval: 2.0, minAlive: 2 },
     ],
   },
 ];
@@ -47,7 +47,7 @@ describe("shouldSpawnEnemy", () => {
   it("returns true when under max and interval elapsed", () => {
     expect(
       shouldSpawnEnemy(
-        { id: EnemyId.StreetCats, spawnInterval: 1.0, maxActive: 5 },
+        { id: EnemyId.StreetCats, spawnInterval: 1.0, minAlive: 5 },
         2,
         0,
         1.5
@@ -58,7 +58,7 @@ describe("shouldSpawnEnemy", () => {
   it("returns false when at max active", () => {
     expect(
       shouldSpawnEnemy(
-        { id: EnemyId.StreetCats, spawnInterval: 1.0, maxActive: 5 },
+        { id: EnemyId.StreetCats, spawnInterval: 1.0, minAlive: 5 },
         5,
         0,
         10
@@ -69,7 +69,7 @@ describe("shouldSpawnEnemy", () => {
   it("returns false when interval not elapsed", () => {
     expect(
       shouldSpawnEnemy(
-        { id: EnemyId.StreetCats, spawnInterval: 1.0, maxActive: 5 },
+        { id: EnemyId.StreetCats, spawnInterval: 1.0, minAlive: 5 },
         0,
         5,
         5.5
@@ -133,7 +133,7 @@ describe("getEnemyTypesToSpawnByCount", () => {
         ),
       ).toEqual(getEnemyTypesToSpawn(wave, enemies, tracker, 45, multiplier));
     }
-    // Cats are at max_active (3); only the hipster may spawn.
+    // Cats are at min_alive (3); only the hipster may spawn.
     expect(
       getEnemyTypesToSpawnByCount(wave, (t) => counts[t] ?? 0, tracker, 45),
     ).toEqual([EnemyId.Hipster]);
@@ -145,8 +145,8 @@ describe("getSpawnOrders", () => {
     timeStart: 0,
     timeEnd: 60,
     enemies: [
-      { id: EnemyId.StreetCats, spawnInterval: 1, maxActive: 15 },
-      { id: EnemyId.Hipster, spawnInterval: 1, maxActive: 6, groupSpawn: true },
+      { id: EnemyId.StreetCats, spawnInterval: 1, minAlive: 15 },
+      { id: EnemyId.Hipster, spawnInterval: 1, minAlive: 6, groupSpawn: true },
     ],
   };
 
@@ -165,8 +165,12 @@ describe("getSpawnOrders", () => {
     expect(orders[0]?.count).toBe(8);
   });
 
-  it("orders nothing for a type that is full or still waiting", () => {
-    expect(getSpawnOrders(wave, () => 15, {}, 10)).toHaveLength(0);
+  it("still sends one more of a kind that is at its floor", () => {
+    const orders = getSpawnOrders(wave, () => 40, {}, 10);
+    expect(orders.map((order) => order.count)).toEqual([1, 1]);
+  });
+
+  it("orders nothing before the interval has passed", () => {
     const tracker = {
       [EnemyId.StreetCats]: { lastSpawn: 9.5 },
       [EnemyId.Hipster]: { lastSpawn: 9.5 },

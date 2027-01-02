@@ -31,7 +31,7 @@ export interface CharacterDataRuntime {
 export interface WaveEnemyConfigRuntime {
   id: EnemyId;
   spawnInterval: number;
-  maxActive: number;
+  minAlive: number;
   groupSpawn?: boolean;
 }
 
@@ -63,7 +63,7 @@ export function normalizeWaveData(raw: WaveData): WaveDataRuntime {
       const config: WaveEnemyConfigRuntime = {
         id: e.id,
         spawnInterval: e.spawn_interval,
-        maxActive: e.max_active,
+        minAlive: e.min_alive,
       };
       if (e.group_spawn !== undefined) {
         config.groupSpawn = e.group_spawn;

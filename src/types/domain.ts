@@ -226,7 +226,7 @@ export interface WaveData {
   enemies: {
     id: EnemyId;
     spawn_interval: number;
-    max_active: number;
+    min_alive: number;
     group_spawn?: boolean;
   }[];
 }

@@ -31,8 +31,9 @@ export const MINIBOSS_TUNING = {
 
 export const MINIBOSSES: Record<WaveId, MinibossSpawn[]> = {
   [WaveId.TelAviv]: [
-    { time: 120, enemyId: EnemyId.Hipster },
-    { time: 300, enemyId: EnemyId.ScooterSwarm },
-    { time: 480, enemyId: EnemyId.Tourist },
+    // Apart from the bosses of 5:00 and 10:00, so that two never meet.
+    { time: 150, enemyId: EnemyId.Hipster },
+    { time: 420, enemyId: EnemyId.ScooterSwarm },
+    { time: 540, enemyId: EnemyId.Tourist },
   ],
 };

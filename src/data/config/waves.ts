@@ -4,119 +4,125 @@ export enum WaveId {
   TelAviv = "tel_aviv",
 }
 
+/**
+ * The timeline follows Mad Forest, the first stage of Vampire Survivors: one
+ * or two kinds of enemies at a time, and a new kind *replaces* the old one
+ * instead of joining it. The minute-by-minute comparison is in
+ * plans/vs-parity-2027-01-02.md.
+ *
+ * `min_alive` is a floor, not a ceiling. Every `spawn_interval` seconds the
+ * kind is topped up to it; if there are already that many, one more comes.
+ */
 export const WAVES: WavesConfig = {
   [WaveId.TelAviv]: [
-    // The first two minutes stay thin, as in Vampire Survivors (about 15
-    // enemies on screen at the start, 30 after a minute, 50 after two): a
-    // level 1 hero with one slow weapon has to be able to keep up.
+    // Cats and nothing else: room to learn the game.
     {
       time_start: 0,
-      time_end: 30,
-      enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 1.0, max_active: 12 },
-      ],
-    },
-    {
-      time_start: 30,
       time_end: 60,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.8, max_active: 18 },
+        { id: EnemyId.StreetCats, spawn_interval: 1.0, min_alive: 15 },
       ],
     },
     {
       time_start: 60,
       time_end: 90,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.6, max_active: 24 },
+        { id: EnemyId.StreetCats, spawn_interval: 1.0, min_alive: 30 },
       ],
     },
+    // The first new face.
     {
       time_start: 90,
       time_end: 120,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.6, max_active: 24 },
-        { id: EnemyId.Hipster, spawn_interval: 2.0, max_active: 6 },
+        { id: EnemyId.StreetCats, spawn_interval: 1.0, min_alive: 20 },
+        { id: EnemyId.Hipster, spawn_interval: 1.0, min_alive: 10 },
       ],
     },
+    // Hipsters are gone again; a big crowd of cats.
     {
       time_start: 120,
       time_end: 180,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.5, max_active: 30 },
-        { id: EnemyId.Hipster, spawn_interval: 1.5, max_active: 12 },
+        { id: EnemyId.StreetCats, spawn_interval: 0.5, min_alive: 50 },
       ],
     },
+    // Not one cat: hipsters only, like the skeletons of minute 3.
     {
       time_start: 180,
       time_end: 240,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.4, max_active: 36 },
-        { id: EnemyId.Hipster, spawn_interval: 1.0, max_active: 16 },
-        {
-          id: EnemyId.ScooterSwarm,
-          spawn_interval: 4,
-          max_active: 12,
-          group_spawn: true,
-        },
+        { id: EnemyId.Hipster, spawn_interval: 0.5, min_alive: 40 },
       ],
     },
+    // Scooters, the first fast enemy.
     {
       time_start: 240,
+      time_end: 300,
+      enemies: [
+        { id: EnemyId.Hipster, spawn_interval: 0.5, min_alive: 40 },
+        { id: EnemyId.ScooterSwarm, spawn_interval: 1.0, min_alive: 14 },
+      ],
+    },
+    // A thinner minute, for the first boss.
+    {
+      time_start: 300,
       time_end: 360,
       enemies: [
-        {
-          id: EnemyId.StreetCats,
-          spawn_interval: 2,
-          max_active: 60,
-          group_spawn: true,
-        },
-        {
-          id: EnemyId.Hipster,
-          spawn_interval: 3,
-          max_active: 40,
-          group_spawn: true,
-        },
-        { id: EnemyId.TiktokStar, spawn_interval: 2.5, max_active: 6 },
+        { id: EnemyId.Tourist, spawn_interval: 0.5, min_alive: 35 },
       ],
     },
     {
       time_start: 360,
-      time_end: 480,
+      time_end: 420,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.25, max_active: 70 },
-        { id: EnemyId.Hipster, spawn_interval: 0.8, max_active: 30 },
-        { id: EnemyId.Tourist, spawn_interval: 1.0, max_active: 25 },
-        { id: EnemyId.TiktokStar, spawn_interval: 2.5, max_active: 6 },
+        { id: EnemyId.Tourist, spawn_interval: 0.5, min_alive: 35 },
+        { id: EnemyId.StreetCats, spawn_interval: 0.5, min_alive: 30 },
       ],
     },
+    // The long crowd before the finale.
+    {
+      time_start: 420,
+      time_end: 480,
+      enemies: [
+        { id: EnemyId.StreetCats, spawn_interval: 0.25, min_alive: 80 },
+        { id: EnemyId.ScooterSwarm, spawn_interval: 1.0, min_alive: 20 },
+      ],
+    },
+    // The Kaplan protest.
     {
       time_start: 480,
+      time_end: 540,
+      enemies: [
+        { id: EnemyId.Protester, spawn_interval: 0.5, min_alive: 100 },
+      ],
+    },
+    // The TikTok star, the only one who shoots.
+    {
+      time_start: 540,
       time_end: 600,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.2, max_active: 80 },
-        { id: EnemyId.Hipster, spawn_interval: 0.5, max_active: 40 },
-        { id: EnemyId.Tourist, spawn_interval: 0.6, max_active: 35 },
-        {
-          id: EnemyId.ScooterSwarm,
-          spawn_interval: 5,
-          max_active: 12,
-          group_spawn: true,
-        },
-        { id: EnemyId.TiktokStar, spawn_interval: 2, max_active: 8 },
-        { id: EnemyId.Protester, spawn_interval: 0.6, max_active: 40 },
+        { id: EnemyId.Hipster, spawn_interval: 0.25, min_alive: 70 },
+        { id: EnemyId.TiktokStar, spawn_interval: 3.0, min_alive: 6 },
+      ],
+    },
+    // The final boss, in a thinner crowd.
+    {
+      time_start: 600,
+      time_end: 660,
+      enemies: [
+        { id: EnemyId.Tourist, spawn_interval: 0.5, min_alive: 40 },
+        { id: EnemyId.StreetCats, spawn_interval: 0.5, min_alive: 30 },
       ],
     },
   ],
 };
 
-/**
- * One dial for how crowded a stage is, on top of the lists above: enemies
- * come this many times as often, and this many times as many may be alive.
- */
-export const WAVE_PRESSURE = { spawnRate: 1.4, maxActive: 1.4 } as const;
-
 /** The most enemies of one type that one spawn tick may bring in. */
-export const MAX_SPAWN_BURST = 3;
+export const MAX_SPAWN_BURST = 5;
+
+/** With this many alive the waves pause; bosses and swarms still come. */
+export const MAX_ALIVE = 300;
 
 /** Enemies that arrive together when a wave entry has `group_spawn`. */
 export const GROUP_SPAWN_SIZE = 6;

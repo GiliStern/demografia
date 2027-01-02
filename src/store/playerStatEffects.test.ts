@@ -142,7 +142,7 @@ describe("player stats reach gameplay", () => {
   });
 
   it("Curse shortens the wait between spawns", () => {
-    const config = { id: EnemyId.StreetCats, spawnInterval: 1, maxActive: 10 };
+    const config = { id: EnemyId.StreetCats, spawnInterval: 1, minAlive: 10 };
 
     expect(shouldSpawnEnemy(config, 0, 0, 0.8)).toBe(false);
     expect(shouldSpawnEnemy(config, 0, 0, 0.8, 1.5)).toBe(true);

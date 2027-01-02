@@ -16,7 +16,7 @@ export const ENEMY_SCALING = {
  */
 export const ELITE_TUNING = {
   /** No elites before this time. */
-  startTime: 120,
+  startTime: 360,
   /** Chance that a regular spawn is an elite, at `startTime`… */
   chance: 0.015,
   /** …growing by this much per minute after it… */

@@ -39,7 +39,7 @@ export function shouldSpawnEnemy(
   spawnRateMultiplier = 1
 ): boolean {
   return (
-    activeCount < config.maxActive &&
+    activeCount < config.minAlive &&
     now - lastSpawn >= config.spawnInterval / spawnRateMultiplier
   );
 }
@@ -105,10 +105,10 @@ export interface SpawnOrder {
 }
 
 /**
- * What to spawn this frame, and how many of each. As in Vampire Survivors, a
- * type that is below its quota is topped up in a burst, not one at a time, so
- * enemies left behind by a running player are replaced at once. `maxBurst`
- * keeps one tick from dropping a whole crowd on the same frame.
+ * What to spawn this frame, and how many of each, by the rule of Vampire
+ * Survivors: once per interval a kind below its floor is topped up to it, and
+ * a kind already there still gets one more, so a crowd nobody thins out keeps
+ * growing. `maxBurst` limits what one interval brings of one kind.
  */
 export function getSpawnOrders(
   wave: WaveDataRuntime,
@@ -120,12 +120,9 @@ export function getSpawnOrders(
 ): SpawnOrder[] {
   const orders: SpawnOrder[] = [];
   for (const config of wave.enemies) {
-    const lastSpawn = tracker[config.id]?.lastSpawn ?? 0;
-    const active = getActiveCount(config.id);
-    if (!shouldSpawnEnemy(config, active, lastSpawn, now, spawnRateMultiplier)) {
-      continue;
-    }
-    const missing = Math.ceil(config.maxActive - active);
+    const lastSpawn = tracker[config.id]?.lastSpawn ?? -Infinity;
+    if (now - lastSpawn < config.spawnInterval / spawnRateMultiplier) continue;
+    const missing = config.minAlive - getActiveCount(config.id);
     orders.push({
       id: config.id,
       count: Math.max(1, Math.min(missing, maxBurst)),
