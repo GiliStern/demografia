@@ -9,12 +9,15 @@ import { applyMusicMuted } from "../utils/assets/audioManager";
 export interface SettingsState {
   musicMuted: boolean;
   sfxMuted: boolean;
+  /** Name last sent to the leaderboard, offered again next time. */
+  playerName: string;
   // Future: sfxVolume, musicVolume, language, fullscreen, etc.
 }
 
 export interface SettingsActions {
   setMusicMuted: (muted: boolean) => void;
   setSfxMuted: (muted: boolean) => void;
+  setPlayerName: (name: string) => void;
 }
 
 export type SettingsStore = SettingsState & SettingsActions;
@@ -25,6 +28,7 @@ const STORAGE_VERSION = 1;
 const defaultState: SettingsState = {
   musicMuted: false,
   sfxMuted: false,
+  playerName: "",
 };
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -38,6 +42,9 @@ export const useSettingsStore = create<SettingsStore>()(
       },
       setSfxMuted: (muted) => {
         set({ sfxMuted: muted });
+      },
+      setPlayerName: (name) => {
+        set({ playerName: name });
       },
     }),
     {

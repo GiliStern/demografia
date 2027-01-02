@@ -87,4 +87,18 @@ export const UI_STRINGS = {
     highscore_table: "שיאים",
     kills: "הריגות",
   },
+  leaderboard: {
+    title: "לוח התוצאות",
+    subtitle: "הטובים ביותר בכל הארץ",
+    menu_button: "לוח תוצאות",
+    loading: "טוען...",
+    error: "לא הצלחנו לטעון את הלוח",
+    empty: "עוד אין תוצאות. תהיו הראשונים!",
+    name_placeholder: "השם שלך",
+    send: "שלח ללוח",
+    sending: "שולח...",
+    sent: "התוצאה נשלחה!",
+    send_error: "השליחה נכשלה, נסו שוב",
+    won: "ניצחון",
+  },
 } as const;

@@ -45,6 +45,8 @@ export const useMenuNavigation = ({
       const isNext = key === "ArrowDown" || key === "ArrowRight";
 
       if (!isPrev && !isNext) return;
+      // Arrow keys inside a text field move the caret, not the focus.
+      if (event.target instanceof HTMLInputElement) return;
 
       const focusableButtons = getFocusableButtons();
       if (focusableButtons.length === 0) return;

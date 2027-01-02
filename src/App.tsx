@@ -6,6 +6,7 @@ import { MainMenu } from "./components/screens/MainMenu";
 import { GameOver } from "./components/screens/GameOver";
 import { CharacterSelection } from "./components/screens/CharacterSelection";
 import { UpgradeShop } from "./components/screens/UpgradeShop";
+import { Leaderboard } from "./components/screens/Leaderboard";
 import { TouchJoystick } from "./components/TouchJoystick";
 import { useSessionStore } from "@/store/sessionStore";
 import { useMobileDetection } from "./hooks/utils/useMobileDetection";
@@ -20,7 +21,7 @@ const AppContainer = styled.div`
   height: 100vh;
 `;
 
-type MenuScreen = "main" | "characters" | "shop";
+type MenuScreen = "main" | "characters" | "shop" | "leaderboard";
 
 const App = () => {
   const isRunning = useSessionStore((state) => state.isRunning);
@@ -73,6 +74,7 @@ const App = () => {
           <MainMenu
             onPlay={() => setMenuScreen("characters")}
             onOpenShop={() => setMenuScreen("shop")}
+            onOpenLeaderboard={() => setMenuScreen("leaderboard")}
           />
         )}
         {showMenu && menuScreen === "characters" && (
@@ -83,6 +85,9 @@ const App = () => {
         )}
         {showMenu && menuScreen === "shop" && (
           <UpgradeShop onBack={() => setMenuScreen("main")} />
+        )}
+        {showMenu && menuScreen === "leaderboard" && (
+          <Leaderboard onBack={() => setMenuScreen("main")} />
         )}
         {isGameOver && <GameOver />}
       </AppContainer>
