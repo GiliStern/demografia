@@ -5,6 +5,7 @@ import { useSessionStore } from "@/store/sessionStore";
 import { useFloorPickupsStore } from "@/store/gameStore";
 import { usePauseAwareFrame } from "@/hooks/game/usePauseAwareFrame";
 import type { FloorPickupInstance } from "@/types";
+import { FLOOR_PICKUPS } from "@/data/config/floorPickups";
 
 const PICKUP_RANGE = 2.5; // Distance at which pickup starts moving toward player
 const MAGNET_PULSE_RANGE = 9999; // Range when Magnet floor pickup is active
@@ -37,8 +38,9 @@ export function useFloorPickupBehavior(instance: FloorPickupInstance) {
       return;
     }
 
+    const isRelic = FLOOR_PICKUPS[instance.pickupId]?.isRelic === true;
     const attractionRange =
-      session.runTimer < session.magnetPulseEndTime
+      !isRelic && session.runTimer < session.magnetPulseEndTime
         ? MAGNET_PULSE_RANGE
         : PICKUP_RANGE * player.getEffectivePlayerStats().magnet;
 

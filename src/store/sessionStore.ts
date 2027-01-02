@@ -1,3 +1,5 @@
+import { XP_CURVE } from "@/data/config/progression";
+import { getNextLevelXp } from "@/utils/progression/xpCurve";
 import { pickChestChoices, rollChestTier } from "@/utils/game/chest";
 import { CHEST_TIERS, type ChestTier } from "@/data/config/chests";
 import { create } from "zustand";
@@ -20,7 +22,6 @@ import {
   canBanish,
   getBanishKey,
 } from "./gameStore";
-import { LEVEL_UP_ACTIONS } from "../data/config/levelUpActions";
 import { getEnemyManager, resetEnemyManager } from "../simulation/enemyManager";
 import { blowShofar, PICKUP_EFFECTS } from "../simulation/pickupEffects";
 import { addShake, resetShake, SHAKE } from "../simulation/screenShake";
@@ -38,6 +39,14 @@ import { playMusic, playSfx, stopMusic } from "../utils/assets/audioManager";
 import { music, sfx } from "../assets/assetPaths";
 import { useSettingsStore } from "./settingsStore";
 import { useProgressStore } from "./progressStore";
+import { runStats } from "../simulation/runStats";
+import { getUnlockState } from "../utils/meta/quests";
+import { getLevelUpActions } from "../utils/player/permanentUpgrades";
+import { REVIVAL } from "../data/config/levelUpActions";
+import { WaveId } from "../data/config/waves";
+import { getRelicByPickup, getStage } from "../data/config/stages";
+import { generatePrefixedId } from "../utils/common/idGenerator";
+import { UI_STRINGS } from "../data/config/ui";
 
 const MAGNET_PULSE_DURATION = 3;
 
@@ -82,7 +91,20 @@ export interface SessionState {
   magnetPulseEndTime: number;
   /** While runTimer is below this, the enemies are frozen. 0 = not frozen. */
   freezeEndTime: number;
+  /** The stage being played. */
+  stageId: WaveId;
+  /** Revivals still unused in this run. */
+  revivalsLeft: number;
+  /** While runTimer is below this, the player takes no damage. */
+  invulnerableUntil: number;
+  /** A short message on screen (a relic found, a revival) and when it ends. */
+  notice: string | null;
+  noticeEndTime: number;
+  /** Quests this run finished, shown on the results screen. */
+  newQuests: string[];
 }
+
+const NOTICE_SECONDS = 4;
 
 const INITIAL_SESSION_STATE: SessionState = {
   isRunning: false,
@@ -94,7 +116,7 @@ const INITIAL_SESSION_STATE: SessionState = {
   runTimer: 0,
   level: 1,
   xp: 0,
-  nextLevelXp: 100,
+  nextLevelXp: XP_CURVE.firstLevelXp,
   pendingLevelUps: 0,
   gold: 0,
   goldRemainder: 0,
@@ -102,16 +124,25 @@ const INITIAL_SESSION_STATE: SessionState = {
   selectedCharacterId: CharacterId.Srulik,
   upgradeChoices: [],
   chestReward: null,
-  rerollsLeft: LEVEL_UP_ACTIONS.rerolls,
-  skipsLeft: LEVEL_UP_ACTIONS.skips,
-  banishesLeft: LEVEL_UP_ACTIONS.banishes,
+  rerollsLeft: 0,
+  skipsLeft: 0,
+  banishesLeft: 0,
   banished: [],
   magnetPulseEndTime: 0,
   freezeEndTime: 0,
+  stageId: WaveId.TelAviv,
+  revivalsLeft: 0,
+  invulnerableUntil: 0,
+  notice: null,
+  noticeEndTime: 0,
+  newQuests: [],
 };
 
 export interface SessionActions {
-  startGame: (characterId: CharacterId) => void;
+  startGame: (characterId: CharacterId, stageId?: WaveId) => void;
+  /** Spends a revival if one is left. Returns whether the player got up. */
+  useRevival: () => boolean;
+  showNotice: (text: string) => void;
   resetToMainMenu: () => void;
   addKill: () => void;
   pauseGame: () => void;
@@ -140,7 +171,45 @@ export interface SessionActions {
 export type SessionStore = SessionState & SessionActions;
 
 const drawChoices = (banished: readonly string[]) =>
-  buildUpgradeChoices(useWeaponsStore.getState(), banished);
+  buildUpgradeChoices(
+    useWeaponsStore.getState(),
+    banished,
+    getUnlockState(useProgressStore.getState().completedQuests),
+  );
+
+/**
+ * Folds the run into the saved statistics, once. Returns the ids of the
+ * quests it finished.
+ */
+let runRecorded = true;
+const recordRun = (outcome: "won" | "lost" | "quit"): string[] => {
+  if (runRecorded) return [];
+  runRecorded = true;
+  const session = useSessionStore.getState();
+  const finished = useProgressStore.getState().recordRun({
+    ...runStats.get(),
+    seconds: session.runTimer,
+    level: session.level,
+    gold: session.gold,
+    won: outcome === "won",
+    abandoned: outcome === "quit",
+  });
+  return finished.map((quest) => quest.id);
+};
+
+/** Puts the stage's relics that were never found where they wait. */
+const placeRelics = (stageId: WaveId) => {
+  const found = useProgressStore.getState().stats.relics;
+  const gameStore = useGameStore.getState();
+  for (const relic of getStage(stageId)?.relics ?? []) {
+    if (found.includes(relic.relicId)) continue;
+    gameStore.addFloorPickup({
+      id: generatePrefixedId("relic"),
+      position: { ...relic.position },
+      pickupId: relic.pickupId,
+    });
+  }
+};
 
 const sameChoices = (a: UpgradeOption[], b: UpgradeOption[]) =>
   a.length === b.length &&
@@ -151,9 +220,15 @@ const sameChoices = (a: UpgradeOption[], b: UpgradeOption[]) =>
 export const useSessionStore = create<SessionStore>()((set, get) => ({
   ...INITIAL_SESSION_STATE,
 
-  startGame: (characterId) => {
+  startGame: (characterId, stageId = WaveId.TelAviv) => {
     const character = getCharacter(characterId);
     if (!character) return;
+
+    // Starting over from the results screen is not a quit: that run is saved.
+    recordRun("quit");
+    runStats.reset(characterId);
+    runStats.recordWeaponLevel(character.startingWeaponId, 1);
+    runStats.recordPassive(character.passiveId);
 
     usePlayerStore.getState().resetPlayer(characterId);
     const gameStore = useGameStore.getState();
@@ -174,19 +249,49 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     getEnemyShotManager().clear();
     gameStore.clearProjectiles();
     gameStore.resetFloorPickups();
+    placeRelics(stageId);
 
     const musicMuted = useSettingsStore.getState().musicMuted;
     playMusic(music.tlvBg, true, musicMuted);
 
+    const actions = getLevelUpActions(
+      useProgressStore.getState().upgradeRanks,
+    );
     set({
       ...INITIAL_SESSION_STATE,
       isRunning: true,
       pauseReason: PauseReason.None,
       selectedCharacterId: characterId,
+      stageId,
+      rerollsLeft: actions.rerolls,
+      skipsLeft: actions.skips,
+      banishesLeft: actions.banishes,
+      revivalsLeft: Math.round(usePlayerStore.getState().playerStats.revivals),
     });
+    runRecorded = false;
   },
 
+  useRevival: () => {
+    const state = get();
+    if (state.revivalsLeft <= 0) return false;
+    addShake(SHAKE.shofar);
+    set({
+      revivalsLeft: state.revivalsLeft - 1,
+      invulnerableUntil: state.runTimer + REVIVAL.invulnerableSeconds,
+    });
+    get().showNotice(UI_STRINGS.hud.revived);
+    return true;
+  },
+
+  showNotice: (text) =>
+    set((state) => ({
+      notice: text,
+      noticeEndTime: state.runTimer + NOTICE_SECONDS,
+    })),
+
   resetToMainMenu: () => {
+    // Leaving a run from the pause menu still counts what was done in it.
+    recordRun("quit");
     stopMusic();
     const gameStore = useGameStore.getState();
     resetEnemyManager();
@@ -251,7 +356,9 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     const newHighScore = useProgressStore
       .getState()
       .addHighScore({ time: runTimer, killCount, gold: runGold });
+    const newQuests = recordRun(won ? "won" : "lost");
     set({
+      newQuests,
       isRunning: false,
       isGameOver: true,
       gameWon: won,
@@ -275,7 +382,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
       level: state.level,
       xp: state.xp,
       nextLevelXp: state.nextLevelXp,
-      gainedXp: Math.round(amount * growth),
+      gainedXp: amount * growth,
     });
 
     if (progression.levelsGained === 0) {
@@ -308,7 +415,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
   levelUp: () => {
     const state = get();
     const upgradeChoices = drawChoices(state.banished);
-    const nextLevelXp = Math.floor(state.nextLevelXp * 1.2);
+    const nextLevelXp = getNextLevelXp(state.nextLevelXp, state.level + 1);
 
     if (upgradeChoices.length === 0) {
       set({
@@ -424,6 +531,15 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
   collectPickup: (pickupId, payload) => {
     const pickup = FLOOR_PICKUPS[pickupId];
     if (!pickup) return;
+    runStats.recordPickup(pickupId);
+
+    const relic = getRelicByPickup(pickupId);
+    if (relic) {
+      runStats.recordRelic(relic.relicId);
+      addShake(SHAKE.bigDeath);
+      get().showNotice(`${UI_STRINGS.hud.found}: ${pickup.name_he}`);
+      return;
+    }
 
     const chestTier =
       pickupId === FloorPickupId.Chest
@@ -450,6 +566,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     }
 
     if (chestTier) {
+      runStats.recordChest();
       // One pick per gift. With nothing left to upgrade it is just the gold.
       const choices = drawChestChoices(get().banished);
       const picks = choices.length > 0 ? CHEST_TIERS[chestTier].rewards : 0;
@@ -511,15 +628,21 @@ function grantUpgrade(choice: UpgradeOption) {
     const { weaponId, isNew, evolvesFrom } = choice;
     if (evolvesFrom) {
       weaponsStore.evolveWeapon(evolvesFrom, weaponId);
+      runStats.recordEvolution();
     } else if (isNew) {
       weaponsStore.addWeapon(weaponId);
     } else {
       weaponsStore.levelUpWeapon(weaponId);
     }
+    runStats.recordWeaponLevel(
+      weaponId,
+      useWeaponsStore.getState().weaponLevels[weaponId] ?? 1,
+    );
     return;
   }
 
   const { passiveId, isNew } = choice;
+  runStats.recordPassive(passiveId);
   if (isNew) {
     weaponsStore.addPassive(passiveId);
   } else {

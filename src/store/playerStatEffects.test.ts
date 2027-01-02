@@ -53,9 +53,9 @@ describe("player stats reach gameplay", () => {
     start();
     useWeaponsStore.getState().addPassive(PassiveId.Crown);
 
-    useSessionStore.getState().addXp(50);
+    useSessionStore.getState().addXp(3);
 
-    expect(useSessionStore.getState().xp).toBe(54);
+    expect(useSessionStore.getState().xp).toBeCloseTo(3.24);
   });
 
   it("Greed multiplies collected gold and carries the fraction over", () => {

@@ -9,7 +9,7 @@ export const METER_CONFIG = {
     textureUrl: sprites.meter,
     index: 0,
     scale: 2,
-    spriteFrameSize: 315,
+    spriteFrameSize: 64,
   },
   hp: METER_HP,
   collisionRadius: METER_COLLISION_RADIUS,

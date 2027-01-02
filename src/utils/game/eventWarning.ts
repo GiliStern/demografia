@@ -13,8 +13,8 @@ export const EVENT_WARNING_SECONDS = 3;
 
 /**
  * The warning to show at `time`: what arrives within the next few seconds.
- * A boss outranks a miniboss, which outranks a swarm. Null when nothing is
- * about to happen.
+ * A boss outranks a miniboss, which outranks a swarm; a flock of birds gets
+ * no warning. Null when nothing is about to happen.
  */
 export const getEventWarning = (
   stage: WaveId,
@@ -32,7 +32,10 @@ export const getEventWarning = (
     return `${strings.miniboss}: ${ENEMIES[miniboss.enemyId].name_he}`;
   }
 
-  const swarm = getDueSwarms(SWARMS[stage], time, until)[0];
+  // A flock of birds arrives unannounced.
+  const swarm = getDueSwarms(SWARMS[stage], time, until).find(
+    (due) => due.kind !== "flyby",
+  );
   if (swarm) {
     const name = swarm.nameHe ?? ENEMIES[swarm.enemyId].name_he;
     const label = {

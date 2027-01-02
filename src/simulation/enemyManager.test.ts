@@ -51,9 +51,9 @@ describe("enemyManager", () => {
       { x: 0, y: 0 },
       enemyData,
     );
-    expect(manager.getEnemy("enemy-1")?.hp).toBe(5);
+    expect(manager.getEnemy("enemy-1")?.hp).toBe(3);
 
-    manager.applyDamage("enemy-1", 3);
+    manager.applyDamage("enemy-1", 1);
     expect(manager.getEnemy("enemy-1")?.hp).toBe(2);
 
     manager.applyDamage("enemy-1", 5);
@@ -73,7 +73,7 @@ describe("enemyManager", () => {
     const ev = deathEvents[0]!;
     expect(ev.id).toBe("enemy-1");
     expect(ev.typeId).toBe(EnemyId.StreetCats);
-    expect(ev.xpDrop).toBe(30);
+    expect(ev.xpDrop).toBe(0.7);
     expect(manager.hasEnemy("enemy-1")).toBe(false);
   });
 
@@ -148,7 +148,7 @@ describe("enemyManager", () => {
       expect(enemy).toBeDefined();
       expect(enemy!.knockbackVelocity.x).toBeGreaterThan(0);
       expect(enemy!.knockbackVelocity.y).toBe(0);
-      expect(enemy!.hp).toBe(4); // 5 - 1 damage
+      expect(enemy!.hp).toBe(2); // 3 - 1 damage
       expect(enemy!.flashTimer).toBeGreaterThan(0);
     });
 

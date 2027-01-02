@@ -8,7 +8,6 @@ import { getEnemy } from "@/data/config/enemiesNormalized";
 import {
   GROUP_SPAWN_SIZE,
   GROUP_SPAWN_SPREAD,
-  WaveId,
 } from "@/data/config/waves";
 import { SWARMS, SWARM_TUNING } from "@/data/config/swarms";
 import { BOSSES } from "@/data/config/bosses";
@@ -39,8 +38,6 @@ import {
   findCurrentWave,
   getEnemyTypesToSpawnByCount,
 } from "@/utils/game/wavePlanning";
-
-const DEFAULT_STAGE = WaveId.TelAviv;
 
 function generateId(): string {
   return typeof crypto !== "undefined" && "randomUUID" in crypto
@@ -76,7 +73,7 @@ export function useWaveManager(): void {
     if (isPaused || !isRunning) return;
     const viewportBounds = useViewportStore.getState().viewportBounds;
     if (!viewportBounds) return;
-    const runTimer = useSessionStore.getState().runTimer;
+    const { runTimer, stageId: stage } = useSessionStore.getState();
 
     // Curse: enemies spawn faster and arrive tougher and quicker.
     const curse = Math.max(
@@ -87,12 +84,12 @@ export function useWaveManager(): void {
     const playerPosition = usePlayerStore.getState().playerPosition;
 
     const dueMinibosses = getDueMinibosses(
-      MINIBOSSES[DEFAULT_STAGE],
+      MINIBOSSES[stage],
       lastRunTimerRef.current,
       runTimer,
     );
     const dueBosses = getDueBosses(
-      BOSSES[DEFAULT_STAGE],
+      BOSSES[stage],
       lastRunTimerRef.current,
       runTimer,
     );
@@ -141,7 +138,7 @@ export function useWaveManager(): void {
     }
 
     const dueSwarms = getDueSwarms(
-      SWARMS[DEFAULT_STAGE],
+      SWARMS[stage],
       lastRunTimerRef.current,
       runTimer,
     );
@@ -223,7 +220,7 @@ export function useWaveManager(): void {
       );
     }
 
-    const stageWaves = getNormalizedWaves(DEFAULT_STAGE);
+    const stageWaves = getNormalizedWaves(stage);
     // Past the last wave the stage keeps going at its final, hardest pace.
     const currentWave =
       findCurrentWave(stageWaves, runTimer) ??

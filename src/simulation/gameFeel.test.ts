@@ -91,11 +91,9 @@ describe("event warnings", () => {
     expect(getEventWarning(stage, firstSwarm.time)).toBeNull();
   });
 
-  it("calls a flyby a flock", () => {
+  it("gives no warning before a flock of birds", () => {
     const flyby = SWARMS[stage].find((swarm) => swarm.kind === "flyby")!;
-    expect(getEventWarning(stage, flyby.time - 1)).toContain(
-      UI_STRINGS.warnings.flock,
-    );
+    expect(getEventWarning(stage, flyby.time - 1)).toBeNull();
   });
 
   it("names the boss, and a boss outranks a swarm", () => {

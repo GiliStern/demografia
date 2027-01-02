@@ -1,9 +1,11 @@
 import {
   PERMANENT_UPGRADE_LIST,
+  type LevelUpActionId,
   type PermanentUpgrade,
   type PermanentUpgradeRanks,
 } from "../../data/config/permanentUpgrades";
-import type { PlayerStats } from "../../types";
+import { LEVEL_UP_ACTIONS } from "../../data/config/levelUpActions";
+import type { PassiveStatDelta, PlayerStats } from "../../types";
 
 /** Owned rank of an upgrade, kept inside 0..maxRank whatever was persisted. */
 export const getUpgradeRank = (
@@ -37,6 +39,7 @@ export const applyPermanentUpgrades = (
   const result = { ...baseStats };
 
   for (const upgrade of PERMANENT_UPGRADE_LIST) {
+    if (upgrade.target !== "player") continue;
     const rank = getUpgradeRank(upgrade, ranks);
     if (rank === 0) continue;
 
@@ -47,4 +50,44 @@ export const applyPermanentUpgrades = (
   }
 
   return result;
+};
+
+/**
+ * The bought weapon upgrades, in the shape of a passive item's effect, so
+ * they stack with the passives picked during the run.
+ */
+export const getPermanentWeaponDelta = (
+  ranks: PermanentUpgradeRanks,
+): PassiveStatDelta => {
+  const delta: Required<Pick<PassiveStatDelta, "weaponAdd" | "weaponMult">> = {
+    weaponAdd: {},
+    weaponMult: {},
+  };
+
+  for (const upgrade of PERMANENT_UPGRADE_LIST) {
+    if (upgrade.target !== "weapon") continue;
+    const rank = getUpgradeRank(upgrade, ranks);
+    if (rank === 0) continue;
+
+    const bonus = upgrade.bonusPerRank * rank;
+    if (upgrade.mode === "percent") delta.weaponMult[upgrade.stat] = 1 + bonus;
+    else delta.weaponAdd[upgrade.stat] = bonus;
+  }
+
+  return delta;
+};
+
+/** How many rerolls, skips and banishes a run starts with. */
+export const getLevelUpActions = (
+  ranks: PermanentUpgradeRanks,
+): Record<LevelUpActionId, number> => {
+  const actions: Record<LevelUpActionId, number> = { ...LEVEL_UP_ACTIONS };
+
+  for (const upgrade of PERMANENT_UPGRADE_LIST) {
+    if (upgrade.target !== "action") continue;
+    actions[upgrade.stat] +=
+      upgrade.bonusPerRank * getUpgradeRank(upgrade, ranks);
+  }
+
+  return actions;
 };

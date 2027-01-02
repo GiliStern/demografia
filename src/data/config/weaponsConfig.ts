@@ -538,3 +538,6 @@ export const WEAPONS: Record<WeaponId, WeaponDefinition> = {
     },
   },
 };
+
+/** Weapons held at once, as in Vampire Survivors. An evolution reuses its slot. */
+export const MAX_WEAPON_SLOTS = 6;

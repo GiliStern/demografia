@@ -1,3 +1,5 @@
+import { runStats } from "./runStats";
+import { useSettingsStore } from "@/store/settingsStore";
 /**
  * GameplayContext - Explicit, injectable facade for simulation systems.
  * Replaces ad-hoc multi-store access with a single abstraction.
@@ -70,12 +72,15 @@ function createDefaultGameplayContext(): GameplayContext {
     getMeterPositions: () => getMeterManager().getMeterPositions(),
     getViewportBounds: () => useGameStore.getState().viewportBounds,
     getPlayerPosition: () => usePlayerStore.getState().playerPosition,
-    applyEnemyHit: ({ enemyId, damage, knockback, hitDir }) => {
+    applyEnemyHit: ({ enemyId, damage, knockback, hitDir, weaponId }) => {
       const enemies = getEnemyManager();
       // A dying enemy takes no more hits: no damage number and no sound either.
-      if (!enemies.applyHit(enemyId, damage, knockback, hitDir)) return;
+      if (!enemies.applyHit(enemyId, damage, knockback, hitDir, weaponId)) {
+        return;
+      }
+      if (weaponId) runStats.recordDamage(weaponId, damage);
       const position = enemies.getEnemy(enemyId)?.position;
-      if (position) {
+      if (position && useSettingsStore.getState().damageNumbers) {
         getFloatingDamageManager().add(position.x, position.y, damage);
       }
       playSfx(sfx.hit);
@@ -84,6 +89,7 @@ function createDefaultGameplayContext(): GameplayContext {
     onMeterHit: (meterId) => {
       const position = getMeterManager().destroyMeter(meterId);
       if (!position) return;
+      runStats.recordMeterBroken();
 
       const playerLevel = useSessionStore.getState().level;
       const luck = usePlayerStore.getState().getEffectivePlayerStats().luck;

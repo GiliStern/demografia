@@ -1,6 +1,6 @@
 # יצירת ספרייטים עם ComfyUI: מה למדנו
 
-מסמך עבודה חי. מתעדכן בכל פעם שמגלים משהו חדש. עודכן לאחרונה: 2027-01-01.
+מסמך עבודה חי. מתעדכן בכל פעם שמגלים משהו חדש. עודכן לאחרונה: 2027-01-02.
 
 ## הסביבה
 
@@ -245,3 +245,26 @@ One draft of three was usable for each.
 - The hero comes out as a generic boy in a tembel hat, not as our Srulik sprite. For a closer match use Klein with the sprite as reference.
 - Icon prompt: "app icon ... head and shoulders portrait ... starburst on a deep purple background ... readable at tiny size, fills the whole square". The subject sits in the middle 70%, so the same file works as a maskable icon.
 - Icons are resized with Pillow (LANCZOS) to 512, 192, 180 (apple-touch) and 48 (favicon) into `public/icons/`; the banner is saved as WebP quality 90 (110 KB).
+
+## פריטים ואייקונים קטנים (נוסף 2027-01-02)
+
+המדחן, פריטי האיסוף והאייקונים של החנות צוירו מחדש, כי הציורים הקודמים היו מפורטים מדי ונמרחו בגודל של 20 עד 40 פיקסלים על המסך. הסקריפט: `tools/comfy/item-icons.py`.
+
+התהליך:
+
+1. **ציור:** Z-Image Turbo + LoRA פיקסל ארט בעוצמה 1, 512×512, שתי גרסאות לכל פריט. 16 פריטים (32 תמונות) לקחו כ-5 דקות.
+2. **הסרת רקע בלי מודל:** מילוי הצפה (flood fill) של הלבן שנוגע בשולי התמונה. הקו השחור העבה עוצר את ההצפה, ולכן לבן שבתוך הפריט (קובייה, רכב לבן, צלב על לב) נשאר. מודל הסרת הרקע מוחק אותו.
+3. **הקטנה:** חיתוך לפי הפריט, ריבוע, הקטנה ל-62 פיקסלים בשיטת BOX, פלטה של 24 צבעים, ופיקסל ריק מסביב. התוצאה 64×64.
+
+הפרומפט שעובד לפריט קטן: `Pixel art style. A single <פריט>, game item icon, centered, chunky square pixels, thick black outline, bright saturated colors, limited color palette, simple bold readable shapes, flat plain white background, no shadow, no text, no letters`.
+
+לקחים:
+
+- מה שנקרא בקטן: צורה אחת גדולה, קו שחור עבה, שניים עד שלושה צבעים רוויים. מה שלא נקרא: מרקם (שטרות עם הדפס, צלחת עם עיטור), צבעים אפורים, ופריטים דקים.
+- חייבים לבדוק את התוצאה בגודל האמיתי (24 ו-40 פיקסלים) ועל רקע הרצפה, לא בתמונה המוגדלת. `item-icons.py` מייצר `preview.png` עם שלושת הגדלים.
+- "horseshoe magnet" נתן טבעת סגורה. מה שעבד: "U-shaped horseshoe magnet standing upright like the letter U with the opening at the top, the left arm is red, the right arm is blue, both tips are silver grey".
+- "no text, no letters" מונע מהמודל לכתוב על שטרות ועל המדחן.
+- שתי גרסאות לכל פריט הספיקו; ברוב הפריטים אחת מהן הייתה טובה מיד.
+- שינוי גודל הקובץ מחייב לעדכן את `spriteFrameSize` ב-`floorPickups.ts` וב-`meters.ts` (עכשיו 64 בכולם).
+
+הטיוטות הגולמיות נמצאות ב-`art-drafts/items/`.

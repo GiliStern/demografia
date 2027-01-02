@@ -9,6 +9,15 @@ import {
   getUpgradePrice,
   getUpgradeRank,
 } from "../utils/player/permanentUpgrades";
+import {
+  createEmptyLifetimeStats,
+  mergeRunIntoStats,
+  normalizeLifetimeStats,
+  type LifetimeStats,
+  type RunStats,
+} from "../utils/meta/lifetimeStats";
+import { findNewlyCompletedQuests } from "../utils/meta/quests";
+import type { Quest } from "../data/config/unlocks";
 
 const HIGHSCORE_TABLE_SIZE = 5;
 
@@ -29,6 +38,12 @@ export interface ProgressState {
   upgradeRanks: PermanentUpgradeRanks;
   /** Coins paid for the owned ranks; "refund all" returns exactly this. */
   upgradeCoinsSpent: number;
+  /** Everything done across all runs; the secret quests read it. */
+  stats: LifetimeStats;
+  /** Ids of the finished quests. */
+  completedQuests: string[];
+  /** Finished quests the player has not looked at in the unlocks screen. */
+  unseenQuests: string[];
 }
 
 export interface ProgressActions {
@@ -38,18 +53,27 @@ export interface ProgressActions {
   buyUpgrade: (upgradeId: PermanentUpgradeId) => boolean;
   /** Returns every coin spent on upgrades and resets all ranks. */
   refundUpgrades: () => void;
+  /**
+   * Folds a run into the lifetime statistics, finishes the quests it
+   * completed and pays their gold. Returns the newly finished quests.
+   */
+  recordRun: (run: RunStats) => Quest[];
+  markQuestsSeen: () => void;
 }
 
 export type ProgressStore = ProgressState & ProgressActions;
 
 const STORAGE_KEY = "demografia-progress";
-const STORAGE_VERSION = 3;
+const STORAGE_VERSION = 4;
 
 const defaultState: ProgressState = {
   coins: 0,
   highScores: [],
   upgradeRanks: {},
   upgradeCoinsSpent: 0,
+  stats: createEmptyLifetimeStats(),
+  completedQuests: [],
+  unseenQuests: [],
 };
 
 function compareEntries(a: HighScoreEntry, b: HighScoreEntry): number {
@@ -100,6 +124,26 @@ export const useProgressStore = create<ProgressStore>()(
           upgradeRanks: {},
           upgradeCoinsSpent: 0,
         })),
+
+      recordRun: (run) => {
+        const state = get();
+        const stats = mergeRunIntoStats(state.stats, run);
+        const finished = findNewlyCompletedQuests(stats, state.completedQuests);
+        const ids = finished.map((quest) => quest.id);
+        const gold = finished.reduce((sum, quest) => sum + quest.gold, 0);
+        set({
+          stats,
+          coins: state.coins + gold,
+          completedQuests: [...state.completedQuests, ...ids],
+          unseenQuests: [...state.unseenQuests, ...ids],
+        });
+        return finished;
+      },
+
+      markQuestsSeen: () =>
+        set((state) =>
+          state.unseenQuests.length === 0 ? state : { unseenQuests: [] },
+        ),
     }),
     {
       name: STORAGE_KEY,
@@ -110,6 +154,9 @@ export const useProgressStore = create<ProgressStore>()(
         highScores: state.highScores,
         upgradeRanks: state.upgradeRanks,
         upgradeCoinsSpent: state.upgradeCoinsSpent,
+        stats: state.stats,
+        completedQuests: state.completedQuests,
+        unseenQuests: state.unseenQuests,
       }),
       migrate: (persisted) => {
         const p = persisted as Partial<ProgressState> | undefined;
@@ -118,6 +165,9 @@ export const useProgressStore = create<ProgressStore>()(
           highScores: p?.highScores ?? [],
           upgradeRanks: p?.upgradeRanks ?? {},
           upgradeCoinsSpent: p?.upgradeCoinsSpent ?? 0,
+          stats: normalizeLifetimeStats(p?.stats),
+          completedQuests: p?.completedQuests ?? [],
+          unseenQuests: p?.unseenQuests ?? [],
         };
       },
     },

@@ -9,7 +9,8 @@ import { useSessionStore } from "./sessionStore";
 import { useWeaponsStore } from "./weaponsStore";
 import { resetEnemyManager } from "@/simulation/enemyManager";
 import { resetXpOrbManager } from "@/simulation/xpOrbManager";
-import { LEVEL_UP_ACTIONS } from "@/data/config/levelUpActions";
+import { useProgressStore } from "./progressStore";
+import { PermanentUpgradeId } from "@/data/config/permanentUpgrades";
 import {
   CharacterId,
   FloorPickupId,
@@ -18,7 +19,10 @@ import {
   WeaponId,
 } from "@/types";
 
-const startAtLevelUp = (xp = 100) => {
+/** Nothing is free: the actions are bought in the store, two of each here. */
+const LEVEL_UP_ACTIONS = { rerolls: 2, skips: 2, banishes: 2 };
+
+const startAtLevelUp = (xp = 5) => {
   useSessionStore.getState().startGame(CharacterId.Srulik);
   useSessionStore.getState().addXp(xp);
   return useSessionStore.getState();
@@ -33,9 +37,25 @@ describe("level-up actions", () => {
     usePlayerStore.setState(usePlayerStore.getInitialState(), true);
     useSessionStore.setState(useSessionStore.getInitialState(), true);
     useWeaponsStore.setState(useWeaponsStore.getInitialState(), true);
+    useProgressStore.setState({
+      ...useProgressStore.getInitialState(),
+      upgradeRanks: {
+        [PermanentUpgradeId.Reroll]: LEVEL_UP_ACTIONS.rerolls,
+        [PermanentUpgradeId.Skip]: LEVEL_UP_ACTIONS.skips,
+        [PermanentUpgradeId.Banish]: LEVEL_UP_ACTIONS.banishes,
+      },
+    });
   });
 
-  it("starts every run with the configured number of each action", () => {
+  it("gives no actions to a player who bought none", () => {
+    useProgressStore.setState({ upgradeRanks: {} });
+    const state = startAtLevelUp();
+    expect(state.rerollsLeft).toBe(0);
+    expect(state.skipsLeft).toBe(0);
+    expect(state.banishesLeft).toBe(0);
+  });
+
+  it("starts every run with the bought number of each action", () => {
     const state = startAtLevelUp();
     expect(state.rerollsLeft).toBe(LEVEL_UP_ACTIONS.rerolls);
     expect(state.skipsLeft).toBe(LEVEL_UP_ACTIONS.skips);
@@ -75,7 +95,7 @@ describe("level-up actions", () => {
 
   it("skip moves on to the next queued level-up", () => {
     // 100 + 120 XP is two levels at once.
-    const state = startAtLevelUp(220);
+    const state = startAtLevelUp(22);
     expect(state.pendingLevelUps).toBe(1);
     state.skipUpgrade();
 

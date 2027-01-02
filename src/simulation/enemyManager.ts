@@ -7,7 +7,7 @@
  */
 
 import { RANGED_ENEMIES, type RangedAttack } from "@/data/config/enemyScaling";
-import type { EnemyId } from "@/types";
+import type { EnemyId, WeaponId } from "@/types";
 import type { EnemyDataRuntime } from "@/data/normalizeConfig";
 import type { ViewportBounds } from "@/types";
 import { getEnemySpriteIndex } from "@/utils/entities/enemyAnimation";
@@ -63,6 +63,8 @@ export interface EnemyRuntimeState {
   ranged: RangedAttack | null;
   /** Seconds until a ranged enemy may shoot again. */
   shotCooldown: number;
+  /** The weapon that hit it last; null for a shofar or no hit at all. */
+  lastHitBy: WeaponId | null;
 }
 
 export interface EnemySpawnOptions {
@@ -81,6 +83,8 @@ export interface EnemyDeathEvent {
   xpDrop: number;
   isMiniboss: boolean;
   isBoss: boolean;
+  /** The weapon that landed the killing hit, when a weapon did. */
+  killedBy?: WeaponId | null;
   /** True when removed for being beyond cull distance (no rewards) */
   wasCulled?: boolean;
 }
@@ -130,6 +134,7 @@ export interface EnemyManager {
     damage: number,
     knockback: number,
     hitDir: { x: number; y: number },
+    source?: WeaponId,
   ): boolean;
   /** True while the enemy exists and has HP left (a dying enemy is not alive). */
   isAlive(id: string): boolean;
@@ -218,6 +223,7 @@ export function createEnemyManager(): EnemyManager {
         isBoss: options?.boss !== undefined,
         hitRadius: options?.boss?.hitRadius ?? CONTACT_RADIUS,
         isElite: options?.isElite ?? false,
+        lastHitBy: null,
         ranged: options?.flight ? null : (RANGED_ENEMIES[typeId] ?? null),
         // The first shot comes a beat after the enemy gets in range.
         shotCooldown: 1,
@@ -227,6 +233,7 @@ export function createEnemyManager(): EnemyManager {
     applyDamage(id, damage) {
       const enemy = roster.get(id);
       if (!enemy || enemy.hp <= 0) return false;
+      enemy.lastHitBy = null;
       const newHp = Math.max(0, enemy.hp - damage);
       enemy.hp = newHp;
       if (newHp <= 0) {
@@ -236,9 +243,10 @@ export function createEnemyManager(): EnemyManager {
       return true;
     },
 
-    applyHit(id, damage, knockback, hitDir) {
+    applyHit(id, damage, knockback, hitDir, source) {
       const enemy = roster.get(id);
       if (!enemy || enemy.hp <= 0) return false;
+      enemy.lastHitBy = source ?? null;
       const newHp = Math.max(0, enemy.hp - damage);
       enemy.hp = newHp;
       enemy.flashTimer = newHp <= 0 ? DEATH_ANIMATION_DURATION : FLASH_DURATION;
@@ -350,6 +358,7 @@ export function createEnemyManager(): EnemyManager {
               xpDrop: enemy.xpDrop,
               isMiniboss: enemy.isMiniboss,
               isBoss: enemy.isBoss,
+              killedBy: enemy.lastHitBy,
             });
             toRemove.push(enemy.id);
           }

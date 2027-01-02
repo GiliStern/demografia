@@ -94,7 +94,7 @@ describe("core loop integration", () => {
     const session = useSessionStore.getState();
     expect(session.level).toBe(1);
 
-    session.addXp(150);
+    session.addXp(7);
 
     let state = useSessionStore.getState();
     expect(state.level).toBe(2);

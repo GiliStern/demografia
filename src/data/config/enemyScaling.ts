@@ -18,11 +18,11 @@ export const ELITE_TUNING = {
   /** No elites before this time. */
   startTime: 120,
   /** Chance that a regular spawn is an elite, at `startTime`… */
-  chance: 0.05,
+  chance: 0.015,
   /** …growing by this much per minute after it… */
-  chancePerMinute: 0.015,
+  chancePerMinute: 0.005,
   /** …up to this. */
-  maxChance: 0.15,
+  maxChance: 0.05,
   hpMultiplier: 5,
   damageMultiplier: 1.5,
   scaleMultiplier: 1.3,

@@ -7,6 +7,15 @@ import { GameOver } from "./components/screens/GameOver";
 import { CharacterSelection } from "./components/screens/CharacterSelection";
 import { UpgradeShop } from "./components/screens/UpgradeShop";
 import { Leaderboard } from "./components/screens/Leaderboard";
+import { Unlocks } from "./components/screens/Unlocks";
+import { Collection } from "./components/screens/Collection";
+import { Bestiary } from "./components/screens/Bestiary";
+import { Options } from "./components/screens/Options";
+import { StageSelection } from "./components/screens/StageSelection";
+import { PauseMenu } from "./components/screens/PauseMenu";
+import { FlashWarning } from "./components/screens/FlashWarning";
+import { useSettingsStore } from "@/store/settingsStore";
+import type { WaveId } from "@/data/config/waves";
 import { TouchJoystick } from "./components/TouchJoystick";
 import { useSessionStore } from "@/store/sessionStore";
 import { useMobileDetection } from "./hooks/utils/useMobileDetection";
@@ -23,7 +32,16 @@ const AppContainer = styled.div`
   height: 100%;
 `;
 
-type MenuScreen = "main" | "characters" | "shop" | "leaderboard";
+type MenuScreen =
+  | "main"
+  | "characters"
+  | "stage"
+  | "shop"
+  | "leaderboard"
+  | "unlocks"
+  | "collection"
+  | "bestiary"
+  | "options";
 
 const App = () => {
   const isRunning = useSessionStore((state) => state.isRunning);
@@ -44,17 +62,27 @@ const App = () => {
 
   const movementInput = useUnifiedControls(isPlaying);
 
-  const handleSelectCharacter = (characterId: CharacterId) => {
-    setMenuScreen("main");
-    startGame(characterId);
+  const [characterId, setCharacterId] = useState(CharacterId.Srulik);
+  const flashWarningSeen = useSettingsStore((state) => state.flashWarningSeen);
+
+  const handleSelectCharacter = (id: CharacterId) => {
+    setCharacterId(id);
+    setMenuScreen("stage");
   };
+
+  const handleSelectStage = (stageId: WaveId) => {
+    setMenuScreen("main");
+    startGame(characterId, stageId);
+  };
+
+  const backToMain = () => setMenuScreen("main");
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.key !== "Escape") return;
 
-      if (showMenu && menuScreen !== "main") {
-        setMenuScreen("main");
+      if (showMenu && !isManualPause && menuScreen !== "main") {
+        setMenuScreen(menuScreen === "stage" ? "characters" : "main");
         return;
       }
       if (isRunning && !isGameOver) togglePause();
@@ -62,7 +90,7 @@ const App = () => {
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isRunning, isGameOver, togglePause, showMenu, menuScreen]);
+  }, [isRunning, isGameOver, togglePause, showMenu, menuScreen, isManualPause]);
 
   return (
     <MovementInputProvider inputRef={movementInput.inputRef}>
@@ -72,24 +100,40 @@ const App = () => {
         {isPlaying && isMobile && (
           <TouchJoystick isVisible touchInput={movementInput.touchInput} />
         )}
-        {showMenu && menuScreen === "main" && (
-          <MainMenu
-            onPlay={() => setMenuScreen("characters")}
-            onOpenShop={() => setMenuScreen("shop")}
-            onOpenLeaderboard={() => setMenuScreen("leaderboard")}
-          />
-        )}
-        {showMenu && menuScreen === "characters" && (
-          <CharacterSelection
-            onSelectCharacter={handleSelectCharacter}
-            onBack={() => setMenuScreen("main")}
-          />
-        )}
-        {showMenu && menuScreen === "shop" && (
-          <UpgradeShop onBack={() => setMenuScreen("main")} />
-        )}
-        {showMenu && menuScreen === "leaderboard" && (
-          <Leaderboard onBack={() => setMenuScreen("main")} />
+        {isManualPause && <PauseMenu />}
+        {showMenu && !isManualPause && !flashWarningSeen && <FlashWarning />}
+        {showMenu && !isManualPause && flashWarningSeen && (
+          <>
+            {menuScreen === "main" && (
+              <MainMenu
+                onPlay={() => setMenuScreen("characters")}
+                onOpenShop={() => setMenuScreen("shop")}
+                onOpenLeaderboard={() => setMenuScreen("leaderboard")}
+                onOpenUnlocks={() => setMenuScreen("unlocks")}
+                onOpenCollection={() => setMenuScreen("collection")}
+                onOpenBestiary={() => setMenuScreen("bestiary")}
+                onOpenOptions={() => setMenuScreen("options")}
+              />
+            )}
+            {menuScreen === "characters" && (
+              <CharacterSelection
+                onSelectCharacter={handleSelectCharacter}
+                onBack={backToMain}
+              />
+            )}
+            {menuScreen === "stage" && (
+              <StageSelection
+                onSelectStage={handleSelectStage}
+                onBack={() => setMenuScreen("characters")}
+              />
+            )}
+            {menuScreen === "shop" && <UpgradeShop onBack={backToMain} />}
+            {menuScreen === "leaderboard" && <Leaderboard onBack={backToMain} />}
+            {menuScreen === "unlocks" && <Unlocks onBack={backToMain} />}
+            {menuScreen === "collection" && <Collection onBack={backToMain} />}
+            {menuScreen === "bestiary" && <Bestiary onBack={backToMain} />}
+            {menuScreen === "options" && <Options onBack={backToMain} />}
+          </>
         )}
         {isGameOver && <GameOver />}
       </AppContainer>

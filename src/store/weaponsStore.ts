@@ -9,6 +9,8 @@ import type {
 import { WEAPONS } from "../data/config/weaponsConfig";
 import { resolveWeaponStats } from "../utils/weapons/weaponUtils";
 import { applyEvolution } from "../utils/weapons/weaponEvolution";
+import { getPermanentWeaponDelta } from "../utils/player/permanentUpgrades";
+import { useProgressStore } from "./progressStore";
 import {
   accumulatePassiveEffects,
   applyPassivesToWeaponStats,
@@ -99,7 +101,11 @@ export const useWeaponsStore = create<WeaponsStore>()((set, get) => ({
     const level = get().weaponLevels[weaponId] ?? 1;
     const baseStats = resolveWeaponStats(weaponDef, level);
     const passiveEffects = get().getAccumulatedPassiveEffects();
-    const stats = applyPassivesToWeaponStats(baseStats, passiveEffects);
+    // Passives picked in the run first, then what was bought in the store.
+    const stats = applyPassivesToWeaponStats(
+      applyPassivesToWeaponStats(baseStats, passiveEffects),
+      getPermanentWeaponDelta(useProgressStore.getState().upgradeRanks),
+    );
     weaponStatsCache[weaponId] = stats;
     return stats;
   },

@@ -1,3 +1,5 @@
+import { useSettingsStore } from "@/store/settingsStore";
+import { runStats } from "@/simulation/runStats";
 import { useCallback } from "react";
 import { useSessionStore } from "@/store/sessionStore";
 import { useGameStore } from "@/store/gameStore";
@@ -21,6 +23,8 @@ import {
 } from "@/utils/performance/entityBatcher";
 import type { EnemyRuntimeState } from "@/simulation/enemyManager";
 
+const reduceFlashes = () => useSettingsStore.getState().reduceFlashes;
+
 function toBatchable(
   e: EnemyRuntimeState,
   playerPos: { x: number; y: number },
@@ -35,7 +39,7 @@ function toBatchable(
     scale: e.scale,
     spriteIndex: e.spriteIndex,
     flipX,
-    flash: e.flashTimer > 0 ? 1 : 0,
+    flash: e.flashTimer > 0 && !reduceFlashes() ? 1 : 0,
     outline: e.isMiniboss ? 1 : e.isElite ? 2 : 0,
     textureUrl: e.textureUrl,
     spriteFrameSize: e.spriteFrameSize,
@@ -67,8 +71,10 @@ export const BatchedEnemyRenderer = () => {
         xpOrbManager.addOrb(rewards.xpOrb);
         if (rewards.killIncrement > 0) {
           addKill();
+          runStats.recordKill(ev.typeId, ev.killedBy ?? null);
         }
         if (ev.isBoss) {
+          runStats.recordBossBeaten();
           // Beating the final boss wins the stage.
           if (getBossSystem().handleDeath(ev.id)?.isFinal) {
             useSessionStore.getState().endGame({ won: true });

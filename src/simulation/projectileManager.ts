@@ -1,3 +1,4 @@
+import type { WeaponId } from "@/types";
 /**
  * Projectile Simulation Manager
  *
@@ -75,6 +76,8 @@ export interface ApplyEnemyHitParams {
   damage: number;
   knockback: number;
   hitDir: { x: number; y: number };
+  /** The weapon that dealt the hit, for the kill and damage statistics. */
+  weaponId?: WeaponId;
 }
 
 export interface TickContext {
@@ -237,6 +240,7 @@ export function createProjectileManager(): ProjectileManager {
               damage: projectile.damage,
               knockback: projectile.knockback ?? 0,
               hitDir: normalizedHitDir,
+              weaponId: projectile.weaponId,
             });
             hitEnemy = true;
             const pierceLeft = (projectile.pierce ?? 0) - 1;

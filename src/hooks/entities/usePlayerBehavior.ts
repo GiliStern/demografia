@@ -12,7 +12,7 @@ import {
   stepPlayerPosition,
 } from "@/utils/player/playerMovement";
 import { getViewportBounds } from "@/utils/rendering/viewportBounds";
-import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
+import { getCameraZoom } from "@/utils/rendering/cameraZoom";
 import { WALKER_RADIUS } from "@/data/config/obstacles";
 import { getObstacleField } from "@/simulation/obstacleField";
 import { AnimationCategory, AnimationVariant } from "@/types";
@@ -75,7 +75,7 @@ export function usePlayerBehavior() {
       .updateViewportBounds(
         getViewportBounds(
           state.camera,
-          VIEWPORT_CONFIG.CAMERA_ZOOM,
+          getCameraZoom(state.size),
           state.size,
         ),
       );

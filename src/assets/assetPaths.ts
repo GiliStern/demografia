@@ -17,6 +17,13 @@ import hanmaelIcon from "./icons/hanmael_icon.png";
 import crowbarIcon from "./icons/crowbar_icon.png";
 import ambaIcon from "./icons/amba_icon.png";
 import coinIcon from "./sprites/passive-items/coin.png";
+import rerollIcon from "./icons/meta/reroll.png";
+import skipIcon from "./icons/meta/skip.png";
+import banishIcon from "./icons/meta/banish.png";
+import revivalIcon from "./icons/meta/revival.png";
+import stickerAlbumIcon from "./icons/meta/sticker_album.png";
+import mitzvahTankIcon from "./icons/meta/mitzvah_tank.png";
+import lockIcon from "./icons/meta/lock.png";
 import tlvBg from "./music/tlv_bg.mpeg";
 
 import hitSfx from "./sfx/hit.wav";
@@ -51,6 +58,7 @@ import obstaclesSprite from "./sprites/obstacles.png";
 
 // Floor pickup sprites (from meter drops)
 import coinSprite from "./sprites/passive-items/coin.png";
+import buchtaSprite from "./sprites/passive-items/buchta.png";
 import haminSprite from "./sprites/passive-items/hamin.png";
 import magnetSprite from "./sprites/passive-items/magnet.png";
 import massiveWadSprite from "./sprites/passive-items/massive_wad_of_cash.png";
@@ -100,6 +108,13 @@ export const icons = {
   crowbar: crowbarIcon,
   amba: ambaIcon,
   coin: coinIcon,
+  reroll: rerollIcon,
+  skip: skipIcon,
+  banish: banishIcon,
+  revival: revivalIcon,
+  stickerAlbum: stickerAlbumIcon,
+  mitzvahTank: mitzvahTankIcon,
+  lock: lockIcon,
 };
 
 export const music = {
@@ -150,18 +165,22 @@ export type FloorPickupSpriteKey =
   | "magnet"
   | "chest"
   | "shofar"
-  | "red_light";
+  | "red_light"
+  | "sticker_album"
+  | "mitzvah_tank";
 
 /** Sprites for floor pickups dropped by meters */
 export const floorPickupSprites: Record<FloorPickupSpriteKey, string> = {
   coins: coinSprite,
-  buchta: protectionSprite,
+  buchta: buchtaSprite,
   massive_wad_of_cash: massiveWadSprite,
   hamin: haminSprite,
   magnet: magnetSprite,
   chest: chestSprite,
   shofar: shofarSprite,
   red_light: redLightSprite,
+  sticker_album: stickerAlbumIcon,
+  mitzvah_tank: mitzvahTankIcon,
 };
 
 export const passiveSprites: Record<PassiveId, string> = {

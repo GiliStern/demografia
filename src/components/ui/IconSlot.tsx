@@ -38,11 +38,16 @@ const Badge = styled.span`
   font-weight: 700;
   line-height: 1;
   text-align: center;
+
+  /* A small slot (the phone HUD) gets a badge to match. */
+  &[data-small="true"] {
+    font-size: 12px;
+  }
 `;
 
 export const IconSlot = ({ src, alt = "", size = 56, badge }: IconSlotProps) => (
   <Slot style={{ width: size, height: size }}>
     {src && <img src={src} alt={alt} aria-hidden={alt === ""} />}
-    {badge !== undefined && <Badge>{badge}</Badge>}
+    {badge !== undefined && <Badge data-small={size < 36}>{badge}</Badge>}
   </Slot>
 );

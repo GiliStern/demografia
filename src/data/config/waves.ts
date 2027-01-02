@@ -6,27 +6,37 @@ export enum WaveId {
 
 export const WAVES: WavesConfig = {
   [WaveId.TelAviv]: [
+    // The first two minutes stay thin, as in Vampire Survivors (about 15
+    // enemies on screen at the start, 30 after a minute, 50 after two): a
+    // level 1 hero with one slow weapon has to be able to keep up.
     {
       time_start: 0,
       time_end: 30,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.5, max_active: 30 },
+        { id: EnemyId.StreetCats, spawn_interval: 1.0, max_active: 12 },
       ],
     },
     {
       time_start: 30,
+      time_end: 60,
+      enemies: [
+        { id: EnemyId.StreetCats, spawn_interval: 0.8, max_active: 18 },
+      ],
+    },
+    {
+      time_start: 60,
       time_end: 120,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.4, max_active: 40 },
-        { id: EnemyId.Hipster, spawn_interval: 1.2, max_active: 14 },
+        { id: EnemyId.StreetCats, spawn_interval: 0.6, max_active: 24 },
+        { id: EnemyId.Hipster, spawn_interval: 2.0, max_active: 6 },
       ],
     },
     {
       time_start: 120,
       time_end: 240,
       enemies: [
-        { id: EnemyId.StreetCats, spawn_interval: 0.3, max_active: 50 },
-        { id: EnemyId.Hipster, spawn_interval: 0.8, max_active: 30 },
+        { id: EnemyId.StreetCats, spawn_interval: 0.4, max_active: 36 },
+        { id: EnemyId.Hipster, spawn_interval: 1.0, max_active: 16 },
         {
           id: EnemyId.ScooterSwarm,
           spawn_interval: 4,

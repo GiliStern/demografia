@@ -1,5 +1,6 @@
+import { getNextLevelXp } from "@/utils/progression/xpCurve";
 import { create } from "zustand";
-import { WEAPONS } from "../data/config/weaponsConfig";
+import { MAX_WEAPON_SLOTS, WEAPONS } from "../data/config/weaponsConfig";
 import { PASSIVES, MAX_PASSIVE_SLOTS } from "../data/config/passives";
 import {
   type GameStore,
@@ -75,7 +76,7 @@ export const resolveLevelProgression = ({
     remainingXp -= nextXpThreshold;
     nextLevel += 1;
     levelsGained += 1;
-    nextXpThreshold = Math.floor(nextXpThreshold * 1.2);
+    nextXpThreshold = getNextLevelXp(nextXpThreshold, nextLevel);
   }
 
   return {
@@ -86,8 +87,15 @@ export const resolveLevelProgression = ({
   };
 };
 
+/** The items the player has opened; locked ones are never offered as new. */
+export interface AvailableItems {
+  weapons: ReadonlySet<WeaponId>;
+  passives: ReadonlySet<PassiveId>;
+}
+
 export const collectUpgradeChoices = (
   state: UpgradeChoiceState,
+  available?: AvailableItems,
 ): UpgradeOption[] => {
   const choices: UpgradeOption[] = [];
 
@@ -115,9 +123,13 @@ export const collectUpgradeChoices = (
     }
   });
 
-  // New weapons (an evolved weapon's base form never comes back)
+  // New weapons, while a slot is free (an evolved weapon's base form never
+  // comes back)
+  const hasWeaponSlots = state.activeWeapons.length < MAX_WEAPON_SLOTS;
   BASE_WEAPON_POOL.filter(
     (id) =>
+      hasWeaponSlots &&
+      (!available || available.weapons.has(id)) &&
       !state.activeWeapons.includes(id) &&
       !hasEvolvedForm(id, state.activeWeapons),
   ).forEach((weaponId) => {
@@ -148,7 +160,11 @@ export const collectUpgradeChoices = (
   const hasPassiveSlots = state.activeItems.length < MAX_PASSIVE_SLOTS;
   if (hasPassiveSlots) {
     (Object.keys(PASSIVES) as PassiveId[])
-      .filter((id) => !state.activeItems.includes(id))
+      .filter(
+        (id) =>
+          !state.activeItems.includes(id) &&
+          (!available || available.passives.has(id)),
+      )
       .forEach((passiveId) =>
         choices.push({
           kind: ItemKind.Passive,
@@ -175,8 +191,9 @@ export const canBanish = (choice: UpgradeOption): boolean =>
 export const buildUpgradeChoices = (
   state: UpgradeChoiceState,
   banished: readonly string[] = [],
+  unlocked?: AvailableItems,
 ): UpgradeOption[] => {
-  const available = collectUpgradeChoices(state).filter(
+  const available = collectUpgradeChoices(state, unlocked).filter(
     (choice) => !canBanish(choice) || !banished.includes(getBanishKey(choice)),
   );
   // Shuffle and return 3 choices (or fewer if not enough available).

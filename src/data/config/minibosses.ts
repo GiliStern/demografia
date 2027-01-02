@@ -20,9 +20,9 @@ export const MINIBOSS_TUNING = {
   speedMultiplier: 0.85,
   /**
    * A miniboss is never faster than this, however fast the enemy it is made
-   * from: it has to be possible to walk away from it (the player moves at 4).
+   * from: it has to be possible to walk away from it (the player moves at 3).
    */
-  maxSpeed: 2.8,
+  maxSpeed: 2.2,
   scaleMultiplier: 1.5,
   xpMultiplier: 5,
   /** Added to the enemy's own resistance; 1 means it cannot be pushed. */
@@ -31,11 +31,8 @@ export const MINIBOSS_TUNING = {
 
 export const MINIBOSSES: Record<WaveId, MinibossSpawn[]> = {
   [WaveId.TelAviv]: [
-    { time: 60, enemyId: EnemyId.StreetCats },
-    { time: 150, enemyId: EnemyId.Hipster },
-    { time: 240, enemyId: EnemyId.ScooterSwarm },
-    { time: 330, enemyId: EnemyId.TiktokStar },
-    { time: 420, enemyId: EnemyId.Tourist },
-    { time: 510, enemyId: EnemyId.TiktokStar },
+    { time: 120, enemyId: EnemyId.Hipster },
+    { time: 300, enemyId: EnemyId.ScooterSwarm },
+    { time: 480, enemyId: EnemyId.Tourist },
   ],
 };

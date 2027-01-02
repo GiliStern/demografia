@@ -24,7 +24,7 @@ export const createOrbitSystem = (): OrbitSystem => {
   const system: OrbitSystem = {
     kind: "orbital",
     orbiters: [],
-    update({ ctx, stats, playerStats, runtime, time, delta }) {
+    update({ ctx, stats, playerStats, runtime, time, delta, weaponId }) {
       angle += stats.speed * delta;
 
       const ringExpired =
@@ -65,6 +65,7 @@ export const createOrbitSystem = (): OrbitSystem => {
       for (const orbiter of system.orbiters) {
         hitEverythingInArea({
           ctx,
+          weaponId,
           damage: runtime.damage,
           knockback: runtime.knockback,
           touches: (position) =>

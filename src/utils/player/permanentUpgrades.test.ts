@@ -8,6 +8,8 @@ import {
 import { applyPassivesToPlayerStats } from "@/utils/passives/passiveUtils";
 import {
   applyPermanentUpgrades,
+  getLevelUpActions,
+  getPermanentWeaponDelta,
   getUpgradePrice,
   getUpgradeRank,
 } from "./permanentUpgrades";
@@ -76,7 +78,7 @@ describe("applyPermanentUpgrades", () => {
     expect(result.recovery).toBeCloseTo(0.3);
     expect(result.maxHealth).toBeCloseTo(130);
     expect(result.might).toBeCloseTo(1.25);
-    expect(result.moveSpeed).toBeCloseTo(4.4);
+    expect(result.moveSpeed).toBeCloseTo(3.3);
     expect(result.cooldown).toBeCloseTo(0.95);
     // Untouched stats stay as they were.
     expect(result.luck).toBe(INITIAL_PLAYER_STATS.luck);
@@ -119,5 +121,55 @@ describe("applyPermanentUpgrades", () => {
 
     expect(effective.maxHealth).toBeCloseTo(130);
     expect(effective.might).toBeCloseTo(1.21);
+  });
+});
+
+describe("weapon and level-up upgrades", () => {
+  it("changes nothing on the weapons until something is bought", () => {
+    expect(getPermanentWeaponDelta({})).toEqual({
+      weaponAdd: {},
+      weaponMult: {},
+    });
+  });
+
+  it("turns bought ranks into weapon multipliers and additions", () => {
+    const delta = getPermanentWeaponDelta({
+      [PermanentUpgradeId.Duration]: 2,
+      [PermanentUpgradeId.Amount]: 1,
+    });
+    expect(delta.weaponMult?.duration).toBeCloseTo(1.3);
+    expect(delta.weaponAdd?.amount).toBe(1);
+    expect(delta.weaponMult?.speed).toBeUndefined();
+  });
+
+  it("does not touch the player stats for a weapon upgrade", () => {
+    expect(
+      applyPermanentUpgrades(INITIAL_PLAYER_STATS, {
+        [PermanentUpgradeId.Duration]: 2,
+        [PermanentUpgradeId.Reroll]: 3,
+      }),
+    ).toEqual(INITIAL_PLAYER_STATS);
+  });
+
+  it("starts with no rerolls, skips or banishes and adds the bought ones", () => {
+    expect(getLevelUpActions({})).toEqual({
+      rerolls: 0,
+      skips: 0,
+      banishes: 0,
+    });
+    expect(
+      getLevelUpActions({
+        [PermanentUpgradeId.Reroll]: 3,
+        [PermanentUpgradeId.Banish]: 1,
+      }),
+    ).toEqual({ rerolls: 3, skips: 0, banishes: 1 });
+  });
+
+  it("grants a revival as a player stat", () => {
+    expect(
+      applyPermanentUpgrades(INITIAL_PLAYER_STATS, {
+        [PermanentUpgradeId.Revival]: 1,
+      }).revivals,
+    ).toBe(1);
   });
 });
