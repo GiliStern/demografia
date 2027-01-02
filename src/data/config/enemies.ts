@@ -32,8 +32,8 @@ export const ENEMIES: Record<EnemyId, EnemyData> = {
     sprite_config: {
       textureUrl: sprites.hipster,
       index: 1,
-      scale: 2,
-      spriteFrameSize: 116,
+      scale: 2.6,
+      spriteFrameSize: 200,
     },
   },
   [EnemyId.Tourist]: {
@@ -66,8 +66,8 @@ export const ENEMIES: Record<EnemyId, EnemyData> = {
     sprite_config: {
       textureUrl: sprites.scooterSwarm,
       index: 3,
-      scale: 2,
-      spriteFrameSize: 256,
+      scale: 3.3,
+      spriteFrameSize: 200,
     },
   },
   [EnemyId.TiktokStar]: {
