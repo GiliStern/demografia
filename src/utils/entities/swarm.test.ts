@@ -1,7 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { EnemyId } from "@/types";
-import type { SwarmSpawn } from "@/data/config/swarms";
-import { getDueSwarms, planFlyby, planRingSwarm } from "./swarm";
+import { SWARM_TUNING, type SwarmSpawn } from "@/data/config/swarms";
+import {
+  getDueSwarms,
+  planCharge,
+  planFlyby,
+  planRingSwarm,
+  planWall,
+} from "./swarm";
 
 const schedule: SwarmSpawn[] = [
   { time: 10, kind: "ring", enemyId: EnemyId.StreetCats, count: 5 },
@@ -73,5 +79,91 @@ describe("planFlyby", () => {
       const endX = start.x + plan.velocity.x * plan.lifetime;
       expect(endX).toBeGreaterThan(player.x + screen.halfWidth);
     }
+  });
+});
+
+describe("planWall", () => {
+  const player = { x: 3, y: -2 };
+
+  it("puts a tight line outside each of two opposite edges, marching inward", () => {
+    const plan = planWall(player, screen, 1, 2, () => 0); // from left and right
+    const left = plan.units.filter((unit) => unit.position.x < player.x);
+    const right = plan.units.filter((unit) => unit.position.x > player.x);
+    expect(left.length).toBe(right.length);
+    expect(left.length).toBeGreaterThan(0);
+
+    for (const unit of left) {
+      expect(unit.position.x).toBeLessThan(player.x - screen.halfWidth);
+      expect(unit.velocity.x).toBeGreaterThan(0);
+      expect(unit.velocity.y).toBe(0);
+    }
+    for (const unit of right) expect(unit.velocity.x).toBeLessThan(0);
+
+    // The line covers the whole edge with no gap wider than the spacing.
+    const ys = left.map((unit) => unit.position.y).sort((a, b) => a - b);
+    expect(ys[0]).toBeLessThanOrEqual(player.y - screen.halfHeight);
+    expect(ys[ys.length - 1]).toBeGreaterThanOrEqual(
+      player.y + screen.halfHeight,
+    );
+    for (let i = 1; i < ys.length; i++) {
+      expect(ys[i]! - ys[i - 1]!).toBeLessThanOrEqual(
+        SWARM_TUNING.wallSpacing + 1e-9,
+      );
+    }
+  });
+
+  it("can come from above and below instead", () => {
+    const plan = planWall(player, screen, 1, 2, () => 0.9);
+    for (const unit of plan.units) {
+      expect(unit.velocity.x).toBe(0);
+      expect(Math.abs(unit.position.y - player.y)).toBeGreaterThan(
+        screen.halfHeight,
+      );
+    }
+  });
+
+  it("walks slower than the enemy and lives long enough to cross the screen", () => {
+    const plan = planWall(player, screen, 1, 2, () => 0);
+    const speed = Math.abs(plan.units[0]!.velocity.x);
+    expect(speed).toBeCloseTo(2 * SWARM_TUNING.wallSpeedMultiplier);
+    expect(plan.lifetime * speed).toBeGreaterThanOrEqual(screen.halfWidth * 2);
+  });
+
+  it("a thicker wall has more lines", () => {
+    const thin = planWall(player, screen, 1, 2, () => 0);
+    const thick = planWall(player, screen, 2, 2, () => 0);
+    expect(thick.units.length).toBe(thin.units.length * 2);
+  });
+});
+
+describe("planCharge", () => {
+  const player = { x: 3, y: -2 };
+
+  it("starts off one side and rushes straight through the player's row", () => {
+    const plan = planCharge(player, screen, 12, 3, () => 0.9); // from the right
+    expect(plan.units).toHaveLength(12);
+    for (const unit of plan.units) {
+      expect(unit.position.x).toBeGreaterThan(player.x + screen.halfWidth);
+      expect(unit.velocity.x).toBeCloseTo(
+        -3 * SWARM_TUNING.chargeSpeedMultiplier,
+      );
+      expect(unit.velocity.y).toBe(0);
+      expect(Math.abs(unit.position.y - player.y)).toBeLessThanOrEqual(
+        SWARM_TUNING.chargeLaneGap * SWARM_TUNING.chargeLanes,
+      );
+    }
+    // The middle lane is on the player's own row.
+    expect(plan.units.some((unit) => unit.position.y === player.y)).toBe(true);
+  });
+
+  it("lives long enough for the last rank to leave the far side", () => {
+    const plan = planCharge(player, screen, 12, 3, () => 0.1);
+    const speed = Math.abs(plan.units[0]!.velocity.x);
+    const farthest = Math.max(
+      ...plan.units.map((unit) => Math.abs(unit.position.x - player.x)),
+    );
+    expect(plan.lifetime * speed).toBeGreaterThanOrEqual(
+      farthest + screen.halfWidth,
+    );
   });
 });

@@ -25,6 +25,7 @@ import { getEnemyManager, resetEnemyManager } from "../simulation/enemyManager";
 import { blowShofar, PICKUP_EFFECTS } from "../simulation/pickupEffects";
 import { addShake, resetShake, SHAKE } from "../simulation/screenShake";
 import { getParticleManager } from "../simulation/particleManager";
+import { getEnemyShotManager } from "../simulation/enemyShotManager";
 import { getBossSystem } from "../simulation/bossSystem";
 import { getHazardManager } from "../simulation/hazardManager";
 import { useBossStore } from "./bossStore";
@@ -170,6 +171,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     resetWeaponManager();
     resetShake();
     getParticleManager().clear();
+    getEnemyShotManager().clear();
     gameStore.clearProjectiles();
     gameStore.resetFloorPickups();
 
@@ -198,6 +200,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     resetWeaponManager();
     resetShake();
     getParticleManager().clear();
+    getEnemyShotManager().clear();
     gameStore.clearProjectiles();
     gameStore.resetFloorPickups();
     set({

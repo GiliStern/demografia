@@ -35,7 +35,13 @@ export const getEventWarning = (
   const swarm = getDueSwarms(SWARMS[stage], time, until)[0];
   if (swarm) {
     const name = swarm.nameHe ?? ENEMIES[swarm.enemyId].name_he;
-    return `${swarm.kind === "flyby" ? strings.flock : strings.swarm}: ${name}`;
+    const label = {
+      ring: strings.swarm,
+      flyby: strings.flock,
+      wall: strings.wall,
+      charge: strings.charge,
+    }[swarm.kind];
+    return `${label}: ${name}`;
   }
 
   return null;

@@ -11,7 +11,7 @@ export interface EntityInstance {
   flipX?: boolean | undefined;
   /** 0-1 flash intensity for hit feedback; blend toward white when > 0 */
   flash?: number;
-  /** 1 draws a blue outline around the sprite (minibosses). */
+  /** 1 draws a blue outline around the sprite (minibosses), 2 a red one (elites). */
   outline?: number;
   /** 0-1; defaults to fully opaque. */
   opacity?: number;

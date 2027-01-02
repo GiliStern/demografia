@@ -6,6 +6,7 @@
  * Rendering uses getSnapshot(); projectile collision uses getEnemyPositions.
  */
 
+import { RANGED_ENEMIES, type RangedAttack } from "@/data/config/enemyScaling";
 import type { EnemyId } from "@/types";
 import type { EnemyDataRuntime } from "@/data/normalizeConfig";
 import type { ViewportBounds } from "@/types";
@@ -56,10 +57,17 @@ export interface EnemyRuntimeState {
   isBoss: boolean;
   /** Body radius for weapon hits and contact damage. */
   hitRadius: number;
+  /** A stronger regular enemy, drawn with a red outline. */
+  isElite: boolean;
+  /** Set for an enemy that stands back and shoots; null for the rest. */
+  ranged: RangedAttack | null;
+  /** Seconds until a ranged enemy may shoot again. */
+  shotCooldown: number;
 }
 
 export interface EnemySpawnOptions {
   isMiniboss?: boolean;
+  isElite?: boolean;
   /** Fly in a straight line for `lifetime` seconds, then leave. */
   flight?: { velocity: { x: number; y: number }; lifetime: number };
   /** Spawn as a stage boss with this body radius. */
@@ -95,6 +103,12 @@ export interface EnemyTickContext {
   ) => void;
   /** While true the enemies stand still and hurt nobody; a boss ignores it. */
   isFrozen?: () => boolean;
+  /** A ranged enemy shoots from `from` along the unit vector `direction`. */
+  fireShot?: (
+    from: EnemyPosition,
+    direction: { x: number; y: number },
+    attack: RangedAttack,
+  ) => void;
 }
 
 export interface EnemyManager {
@@ -203,6 +217,10 @@ export function createEnemyManager(): EnemyManager {
         flightRemaining: options?.flight?.lifetime ?? 0,
         isBoss: options?.boss !== undefined,
         hitRadius: options?.boss?.hitRadius ?? CONTACT_RADIUS,
+        isElite: options?.isElite ?? false,
+        ranged: options?.flight ? null : (RANGED_ENEMIES[typeId] ?? null),
+        // The first shot comes a beat after the enemy gets in range.
+        shotCooldown: 1,
       });
     },
 
@@ -364,7 +382,22 @@ export function createEnemyManager(): EnemyManager {
           const dy = playerPos.y - enemy.position.y;
           const len = Math.sqrt(dx * dx + dy * dy);
 
-          isMoving = len > 0.1;
+          const ranged = enemy.ranged;
+          if (ranged && len <= ranged.range) {
+            // In range: stand and shoot instead of walking in.
+            isMoving = false;
+            enemy.shotCooldown -= delta;
+            if (enemy.shotCooldown <= 0 && len > 0) {
+              enemy.shotCooldown = ranged.cooldown;
+              ctx.fireShot?.(
+                enemy.position,
+                { x: dx / len, y: dy / len },
+                ranged,
+              );
+            }
+          } else {
+            isMoving = len > 0.1;
+          }
           if (isMoving) {
             const nx = dx / len;
             const ny = dy / len;
@@ -397,7 +430,9 @@ export function createEnemyManager(): EnemyManager {
 
         const distToPlayer = distance(enemy.position, playerPos);
         if (distToPlayer < enemy.hitRadius) {
-          reportContactDamage(enemy.contactDamage);
+          // `contactDamage` is per frame at 60 fps; scaling by the real frame
+          // time keeps a touch equally painful on a slow or a 120 Hz screen.
+          reportContactDamage(enemy.contactDamage * delta * 60);
         }
 
         if (flight) {

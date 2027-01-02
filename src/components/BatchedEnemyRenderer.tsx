@@ -36,7 +36,7 @@ function toBatchable(
     spriteIndex: e.spriteIndex,
     flipX,
     flash: e.flashTimer > 0 ? 1 : 0,
-    outline: e.isMiniboss ? 1 : 0,
+    outline: e.isMiniboss ? 1 : e.isElite ? 2 : 0,
     textureUrl: e.textureUrl,
     spriteFrameSize: e.spriteFrameSize,
   };
