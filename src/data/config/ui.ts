@@ -67,7 +67,9 @@ export const UI_STRINGS = {
     gold_suffix: "מטבעות",
     only_gold: "אין מה לשדרג, הפעם רק זהב",
     collect: "אסוף",
-    skip_reveal: "דלג",
+    open_now: "פתח",
+    choose_gift: "בחר מתנה",
+    gift_of: "מתוך",
   },
   settings: {
     title: "הגדרות",

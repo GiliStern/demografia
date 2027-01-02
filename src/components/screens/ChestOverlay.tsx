@@ -12,8 +12,6 @@ import { describeUpgradeChoice } from "./upgradeChoiceView";
 
 /** How long the closed chest shakes before it opens. */
 const SHAKE_MS = 900;
-/** The pause between one revealed gift and the next. */
-const REVEAL_MS = 450;
 
 const Stage = styled.div`
   --tier: var(--c-gold-lo);
@@ -99,37 +97,44 @@ const Gold = styled.div`
   text-shadow: var(--text-shadow);
 `;
 
+const Counter = styled.div`
+  color: var(--c-text);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1;
+`;
+
 const Gifts = styled.div`
   display: flex;
   flex-direction: column;
   gap: calc(var(--px) * 3);
   width: 100%;
-
-  /* A big chest: tighter rows, so five gifts and the button fit a phone. */
-  &[data-compact="true"] {
-    gap: calc(var(--px) * 2);
-  }
 `;
 
-const Gift = styled.div`
+const Gift = styled.button`
   display: flex;
   align-items: center;
   gap: calc(var(--px) * 4);
   padding: calc(var(--px) * 2) calc(var(--px) * 3);
+  border: 0;
   background: var(--c-panel);
-
-  [data-compact="true"] & {
-    padding: var(--px) calc(var(--px) * 3);
-  }
   box-shadow:
     var(--frame-raised),
     0 0 0 calc(var(--px) * 2) var(--tier);
+  text-align: start;
+  cursor: pointer;
+  touch-action: manipulation;
   animation: gift-in 0.25s steps(3) 1;
 
-  /* Not opened yet: the slot is there, the gift is not. */
-  &[data-hidden="true"] {
-    visibility: hidden;
-    animation: none;
+  &:hover,
+  &:focus-visible {
+    background: var(--c-panel-hi);
+    outline: var(--px) solid var(--tier-hi);
+    outline-offset: calc(var(--px) * 2);
+  }
+
+  &:active {
+    transform: translateY(var(--px));
   }
 
   @keyframes gift-in {
@@ -179,81 +184,88 @@ const Empty = styled.p`
 
 const ChestReveal = ({ reward }: { reward: ChestReward }) => {
   const closeChest = useSessionStore((state) => state.closeChest);
-  // -1: still closed. Otherwise how many gifts are showing.
-  const [shown, setShown] = useState(-1);
-  const total = reward.items.length;
-  const isDone = shown >= total;
-  const isCompact = total > 3;
+  const pickChestGift = useSessionStore((state) => state.pickChestGift);
+  const [isOpen, setIsOpen] = useState(false);
+  const pickNumber = reward.picksTotal - reward.picksLeft + 1;
 
   useEffect(() => {
     playSfx(sfx.levelUp);
-  }, []);
-
-  useEffect(() => {
-    if (isDone) return;
-    const timer = setTimeout(
-      () => setShown((count) => count + 1),
-      shown < 0 ? SHAKE_MS : REVEAL_MS,
-    );
+    const timer = setTimeout(() => setIsOpen(true), SHAKE_MS);
     return () => clearTimeout(timer);
-  }, [shown, isDone]);
+  }, []);
 
   return (
     <Screen
       overlay
       title={UI_STRINGS.chest.title}
       subtitle={UI_STRINGS.chest.banner}
-      focusKey={isDone}
+      focusKey={isOpen ? reward.choices : null}
     >
       <Stage data-tier={reward.tier}>
         <TierName>{CHEST_TIERS[reward.tier].nameHe}</TierName>
         <Chest
           src={floorPickupSprites.chest}
           alt=""
-          data-state={shown < 0 ? "closed" : "open"}
+          data-state={isOpen ? "open" : "closed"}
         />
-        {shown >= 0 && (
+        {!isOpen && (
+          <Button onClick={() => setIsOpen(true)}>
+            {UI_STRINGS.chest.open_now}
+          </Button>
+        )}
+        {isOpen && (
           <Gold>
             <span dir="ltr">+{reward.gold}</span>{" "}
             {UI_STRINGS.chest.gold_suffix}
           </Gold>
         )}
-        {shown >= 0 && total === 0 && (
-          <Empty>{UI_STRINGS.chest.only_gold}</Empty>
+        {isOpen && reward.picksTotal === 0 && (
+          <>
+            <Empty>{UI_STRINGS.chest.only_gold}</Empty>
+            <Button tone="primary" onClick={closeChest}>
+              {UI_STRINGS.chest.collect}
+            </Button>
+          </>
         )}
-        <Gifts data-compact={isCompact}>
-          {reward.items.map((item, index) => {
-            const view = describeUpgradeChoice(item);
-            if (!view) return null;
-            return (
-              <Gift key={index} data-hidden={index >= shown}>
-                <IconSlot src={view.iconUrl} size={isCompact ? 40 : 56} />
-                <GiftText>
-                  <GiftName>{view.name}</GiftName>
-                  {view.detail && !isCompact && (
-                    <GiftDetail>{view.detail}</GiftDetail>
-                  )}
-                </GiftText>
-                <Tag>{view.tag}</Tag>
-              </Gift>
-            );
-          })}
-        </Gifts>
-        {isDone ? (
-          <Button tone="primary" onClick={closeChest}>
-            {UI_STRINGS.chest.collect}
-          </Button>
-        ) : (
-          <Button onClick={() => setShown(total)}>
-            {UI_STRINGS.chest.skip_reveal}
-          </Button>
+        {isOpen && reward.picksTotal > 0 && (
+          <>
+            <Counter>
+              {UI_STRINGS.chest.choose_gift}
+              {reward.picksTotal > 1 &&
+                ` ${pickNumber} ${UI_STRINGS.chest.gift_of} ${reward.picksTotal}`}
+            </Counter>
+            {/* Keyed by the pick, so each new set of gifts pops in. */}
+            <Gifts key={pickNumber}>
+              {reward.choices.map((choice) => {
+                const view = describeUpgradeChoice(choice);
+                if (!view) return null;
+                return (
+                  <Gift
+                    key={view.key}
+                    type="button"
+                    onClick={() => {
+                      playSfx(sfx.menuClick);
+                      pickChestGift(choice);
+                    }}
+                  >
+                    <IconSlot src={view.iconUrl} size={56} />
+                    <GiftText>
+                      <GiftName>{view.name}</GiftName>
+                      {view.detail && <GiftDetail>{view.detail}</GiftDetail>}
+                    </GiftText>
+                    <Tag>{view.tag}</Tag>
+                  </Gift>
+                );
+              })}
+            </Gifts>
+          </>
         )}
       </Stage>
     </Screen>
   );
 };
 
-/** The chest screen: the chest shakes, opens, and shows what it gave. */
+/** The chest screen: the chest shakes, opens, and offers its gifts. */
 export const ChestOverlay = () => {
   const reward = useSessionStore((state) => state.chestReward);
   if (!reward) return null;

@@ -119,7 +119,7 @@ describe("level-up actions", () => {
     expect(after.banishesLeft).toBe(LEVEL_UP_ACTIONS.banishes);
   });
 
-  it("a chest never gives a banished item", () => {
+  it("a chest never offers a banished item", () => {
     const state = startAtLevelUp();
     const keys = state.upgradeChoices.slice(0, 2).map(getBanishKey);
     state.skipUpgrade();
@@ -127,7 +127,7 @@ describe("level-up actions", () => {
 
     for (let chest = 0; chest < 20; chest++) {
       useSessionStore.getState().collectPickup(FloorPickupId.Chest);
-      const items = useSessionStore.getState().chestReward?.items ?? [];
+      const items = useSessionStore.getState().chestReward?.choices ?? [];
       for (const item of items) {
         if (item.kind === ItemKind.Weapon && item.evolvesFrom) continue;
         expect(keys).not.toContain(getBanishKey(item));

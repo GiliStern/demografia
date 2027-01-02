@@ -84,17 +84,22 @@ describe("player stats reach gameplay", () => {
     expect(after.level).toBe(before.level);
     expect(after.isPaused).toBe(true);
     expect(after.pauseReason).toBe(PauseReason.Chest);
-    expect(after.chestReward).toMatchObject({ tier: "wood", gold: 25 });
-    expect(after.chestReward?.items).toHaveLength(1);
-    expect(ownedLevels()).toBe(ownedBefore + 1);
+    expect(after.chestReward).toMatchObject({
+      tier: "wood",
+      gold: 25,
+      picksLeft: 1,
+    });
+    expect(after.chestReward?.choices.length).toBeGreaterThan(0);
+    expect(ownedLevels()).toBe(ownedBefore);
 
-    after.closeChest();
+    after.pickChestGift(after.chestReward!.choices[0]!);
+    expect(ownedLevels()).toBe(ownedBefore + 1);
     const resumed = useSessionStore.getState();
     expect(resumed.isPaused).toBe(false);
     expect(resumed.chestReward).toBeNull();
   });
 
-  it("a better chest gives more upgrades and more gold", () => {
+  it("a better chest gives more picks and more gold", () => {
     start();
     const ownedBefore = ownedLevels();
     useSessionStore
@@ -104,8 +109,16 @@ describe("player stats reach gameplay", () => {
     const after = useSessionStore.getState();
     expect(after.gold).toBe(200);
     expect(after.chestReward?.tier).toBe("gold");
-    expect(after.chestReward?.items).toHaveLength(5);
-    expect(ownedLevels()).toBe(ownedBefore + 5);
+    expect(after.chestReward?.picksLeft).toBe(5);
+
+    for (let pick = 1; pick <= 5; pick++) {
+      const reward = useSessionStore.getState().chestReward;
+      expect(reward?.picksLeft).toBe(6 - pick);
+      useSessionStore.getState().pickChestGift(reward!.choices[0]!);
+      expect(ownedLevels()).toBe(ownedBefore + pick);
+    }
+    expect(useSessionStore.getState().chestReward).toBeNull();
+    expect(useSessionStore.getState().isPaused).toBe(false);
   });
 
   it("Magnet passive raises the magnet stat that pickup range scales with", () => {

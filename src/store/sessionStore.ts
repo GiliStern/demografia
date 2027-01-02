@@ -38,11 +38,15 @@ import { useProgressStore } from "./progressStore";
 
 const MAGNET_PULSE_DURATION = 3;
 
-/** What the chest on screen gave: already applied, shown for the reveal. */
+/** The chest on screen: its gold is already given, its gifts are picked. */
 export interface ChestReward {
   tier: ChestTier;
   gold: number;
-  items: UpgradeOption[];
+  /** How many gifts the chest holds, and how many are still to pick. */
+  picksTotal: number;
+  picksLeft: number;
+  /** What the next gift is picked from; empty when nothing is left to give. */
+  choices: UpgradeOption[];
 }
 
 export interface SessionState {
@@ -123,6 +127,8 @@ export interface SessionActions {
   /** Removes an item from this run's offers and draws again. */
   banishUpgrade: (choice: UpgradeOption) => void;
   resumeFromLevelUp: () => void;
+  /** Takes one of the chest's offered gifts; the last one closes the chest. */
+  pickChestGift: (choice: UpgradeOption) => void;
   /** Closes the chest screen and returns to the game. */
   closeChest: () => void;
   collectPickup: (pickupId: FloorPickupId, payload?: FloorPickupPayload) => void;
@@ -323,6 +329,21 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     advanceLevelUp();
   },
 
+  pickChestGift: (choice) => {
+    const reward = get().chestReward;
+    if (!reward || reward.picksLeft <= 0 || !reward.choices.includes(choice)) {
+      return;
+    }
+    grantUpgrade(choice);
+    const picksLeft = reward.picksLeft - 1;
+    const choices = picksLeft > 0 ? drawChestChoices(get().banished) : [];
+    if (choices.length === 0) {
+      get().closeChest();
+      return;
+    }
+    set({ chestReward: { ...reward, picksLeft, choices } });
+  },
+
   closeChest: () => {
     if (get().pauseReason !== PauseReason.Chest) return;
     set({
@@ -420,17 +441,18 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     }
 
     if (chestTier) {
-      // The upgrades are given at once; the screen only shows them off.
+      // One pick per gift. With nothing left to upgrade it is just the gold.
+      const choices = drawChestChoices(get().banished);
+      const picks = choices.length > 0 ? CHEST_TIERS[chestTier].rewards : 0;
       set({
         isPaused: true,
         pauseReason: PauseReason.Chest,
         chestReward: {
           tier: chestTier,
           gold: get().gold - goldBefore,
-          items: grantChestRewards(
-            CHEST_TIERS[chestTier].rewards,
-            get().banished,
-          ),
+          picksTotal: picks,
+          picksLeft: picks,
+          choices,
         },
       });
     }
@@ -495,17 +517,7 @@ function grantUpgrade(choice: UpgradeOption) {
   }
 }
 
-/**
- * Takes a chest's free upgrades one after another, each drawn from what the
- * build can still take; an evolution comes first when one is ready.
- */
-function grantChestRewards(count: number, banished: readonly string[]) {
-  const items: UpgradeOption[] = [];
-  for (let i = 0; i < count; i++) {
-    const choice = pickChestChoices(drawChoices(banished))[0];
-    if (!choice) break;
-    grantUpgrade(choice);
-    items.push(choice);
-  }
-  return items;
+/** What a chest offers next: only the evolutions when one is ready. */
+function drawChestChoices(banished: readonly string[]) {
+  return pickChestChoices(drawChoices(banished));
 }
