@@ -15,6 +15,7 @@ import { FloorPickupsManager } from "./FloorPickupsManager";
 import { BatchedProjectileRenderer } from "./BatchedProjectileRenderer";
 import { MetersManager } from "./MetersManager";
 import { ObstaclesView } from "./ObstaclesView";
+import { HazardsView } from "./HazardsView";
 import { FloatingDamageNumbers } from "./FloatingDamageNumbers";
 import { VIEWPORT_CONFIG } from "../data/config/viewportConfig";
 
@@ -56,6 +57,7 @@ export const GameCanvas = ({ interactive }: GameCanvasProps) => {
           <directionalLight position={[10, 10, 5]} intensity={1} />
 
           <InfiniteBackground />
+          <HazardsView />
           <ObstaclesView />
           <Player />
           <WeaponViews />

@@ -3,6 +3,7 @@ import { Pause, Skull } from "lucide-react";
 import { usePlayerStore } from "@/store/playerStore";
 import { useSessionStore } from "@/store/sessionStore";
 import { useWeaponsStore } from "@/store/weaponsStore";
+import { useBossStore } from "@/store/bossStore";
 import { UI_STRINGS } from "@/data/config/ui";
 import { getWeapon } from "@/data/config/weaponsNormalized";
 import { getPassive } from "@/data/config/passivesNormalized";
@@ -16,10 +17,11 @@ const Layer = styled.div`
   inset: 0;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto auto auto 1fr auto;
   grid-template-areas:
     "xp xp xp"
     "items timer stats"
+    "boss boss boss"
     ". . ."
     "health health health";
   gap: calc(var(--px) * 3);
@@ -115,6 +117,23 @@ const PauseButton = styled.button`
   }
 `;
 
+const Boss = styled.div`
+  grid-area: boss;
+  justify-self: center;
+  width: min(560px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--px);
+`;
+
+const BossName = styled.span`
+  color: var(--c-red-hi);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1;
+`;
+
 const Health = styled.div`
   grid-area: health;
   justify-self: center;
@@ -144,6 +163,8 @@ export const InGameHUD = () => {
   const weaponLevels = useWeaponsStore((state) => state.weaponLevels);
   const activeItems = useWeaponsStore((state) => state.activeItems);
   const passiveLevels = useWeaponsStore((state) => state.passiveLevels);
+  const bossName = useBossStore((state) => state.name);
+  const bossHp = useBossStore((state) => state.hpRatio);
 
   return (
     <Layer>
@@ -201,6 +222,13 @@ export const InGameHUD = () => {
           <Pause size={24} strokeWidth={3} />
         </PauseButton>
       </Stats>
+
+      {bossName && (
+        <Boss>
+          <BossName>{bossName}</BossName>
+          <Meter tone="health" value={bossHp} height={18} />
+        </Boss>
+      )}
 
       <Health>
         <Meter
