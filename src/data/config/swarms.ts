@@ -33,9 +33,9 @@ export const SWARM_TUNING = {
   /** How far outside the screen edge a flock starts. */
   flybyMargin: 2,
   /** Flock size across its flight path, as a share of the screen. */
-  flybySpread: 0.7,
+  flybySpread: 0.4,
   /** How far behind the leaders the last birds trail, in world units. */
-  flybyDepth: 6,
+  flybyDepth: 4,
   /** The flock aims at the player, give or take this many world units. */
   flybyAimJitter: 2,
   /** How far outside the screen edge a wall forms. */
@@ -65,22 +65,22 @@ export const ENDLESS_SWARM_INTERVAL = 30;
 export const SWARMS: Record<WaveId, SwarmSpawn[]> = {
   [WaveId.TelAviv]: [
     { time: 40, kind: "ring", enemyId: EnemyId.StreetCats, count: 24 },
-    { time: 75, kind: "flyby", enemyId: EnemyId.Crows, count: 18 },
+    { time: 75, kind: "flyby", enemyId: EnemyId.Crows, count: 36 },
     { time: 105, kind: "ring", enemyId: EnemyId.StreetCats, count: 32 },
-    { time: 135, kind: "flyby", enemyId: EnemyId.Crows, count: 24 },
+    { time: 135, kind: "flyby", enemyId: EnemyId.Crows, count: 48 },
     { time: 150, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 12 },
     { time: 170, kind: "ring", enemyId: EnemyId.Hipster, count: 20 },
     { time: 185, kind: "wall", enemyId: EnemyId.Hipster, count: 1 },
-    { time: 200, kind: "flyby", enemyId: EnemyId.Crows, count: 30 },
+    { time: 200, kind: "flyby", enemyId: EnemyId.Crows, count: 60 },
     { time: 225, kind: "ring", enemyId: EnemyId.StreetCats, count: 44 },
     { time: 245, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 18 },
-    { time: 265, kind: "flyby", enemyId: EnemyId.Crows, count: 36 },
+    { time: 265, kind: "flyby", enemyId: EnemyId.Crows, count: 72 },
     { time: 295, kind: "ring", enemyId: EnemyId.Hipster, count: 28 },
-    { time: 320, kind: "flyby", enemyId: EnemyId.Crows, count: 40 },
+    { time: 320, kind: "flyby", enemyId: EnemyId.Crows, count: 80 },
     { time: 335, kind: "wall", enemyId: EnemyId.Tourist, count: 1 },
     { time: 350, kind: "ring", enemyId: EnemyId.StreetCats, count: 56 },
     { time: 370, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 24 },
-    { time: 385, kind: "flyby", enemyId: EnemyId.Crows, count: 44 },
+    { time: 385, kind: "flyby", enemyId: EnemyId.Crows, count: 88 },
     { time: 410, kind: "ring", enemyId: EnemyId.Tourist, count: 24 },
     // The Kaplan protest: one huge crowd.
     {
@@ -94,8 +94,8 @@ export const SWARMS: Record<WaveId, SwarmSpawn[]> = {
     { time: 485, kind: "wall", enemyId: EnemyId.Hipster, count: 2 },
     { time: 500, kind: "ring", enemyId: EnemyId.Hipster, count: 36 },
     { time: 515, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 30 },
-    { time: 530, kind: "flyby", enemyId: EnemyId.Crows, count: 56 },
+    { time: 530, kind: "flyby", enemyId: EnemyId.Crows, count: 112 },
     { time: 560, kind: "ring", enemyId: EnemyId.StreetCats, count: 72 },
-    { time: 585, kind: "flyby", enemyId: EnemyId.Crows, count: 60 },
+    { time: 585, kind: "flyby", enemyId: EnemyId.Crows, count: 120 },
   ],
 };

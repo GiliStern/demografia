@@ -24,13 +24,15 @@ describe("time scaling", () => {
     expect(scaleEnemyForTime(cat, 30)).toBe(cat);
   });
 
-  it("adds HP for every minute after that, and nothing else", () => {
+  it("adds HP and damage for every minute after that, and nothing else", () => {
     const late = scaleEnemyForTime(cat, ENEMY_SCALING.graceSeconds + 600);
     expect(late.stats.hp).toBe(
       Math.round(cat.stats.hp * (1 + 10 * ENEMY_SCALING.hpPerMinute)),
     );
     expect(late.stats.speed).toBe(cat.stats.speed);
-    expect(late.stats.damage).toBe(cat.stats.damage);
+    expect(late.stats.damage).toBeCloseTo(
+      cat.stats.damage * (1 + 10 * ENEMY_SCALING.damagePerMinute),
+    );
   });
 });
 

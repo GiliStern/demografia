@@ -84,6 +84,12 @@ export const WAVES: WavesConfig = {
   ],
 };
 
+/**
+ * One dial for how crowded a stage is, on top of the lists above: enemies
+ * come this many times as often, and this many times as many may be alive.
+ */
+export const WAVE_PRESSURE = { spawnRate: 1.4, maxActive: 1.4 } as const;
+
 /** Enemies that arrive together when a wave entry has `group_spawn`. */
 export const GROUP_SPAWN_SIZE = 6;
 /** How far apart the members of a group start, in world units. */

@@ -9,6 +9,15 @@ export const getTimeHpMultiplier = (
   1 +
   (Math.max(0, runTimer - scaling.graceSeconds) / 60) * scaling.hpPerMinute;
 
+/** Contact damage multiplier of a regular enemy spawned at this point. */
+export const getTimeDamageMultiplier = (
+  runTimer: number,
+  scaling: typeof ENEMY_SCALING = ENEMY_SCALING,
+): number =>
+  1 +
+  (Math.max(0, runTimer - scaling.graceSeconds) / 60) *
+    scaling.damagePerMinute;
+
 /** The enemy as it spawns at this point of the run: tougher the later it is. */
 export const scaleEnemyForTime = (
   enemy: EnemyDataRuntime,
@@ -18,7 +27,11 @@ export const scaleEnemyForTime = (
   if (multiplier === 1) return enemy;
   return {
     ...enemy,
-    stats: { ...enemy.stats, hp: Math.round(enemy.stats.hp * multiplier) },
+    stats: {
+      ...enemy.stats,
+      hp: Math.round(enemy.stats.hp * multiplier),
+      damage: enemy.stats.damage * getTimeDamageMultiplier(runTimer),
+    },
   };
 };
 

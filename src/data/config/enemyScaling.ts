@@ -3,9 +3,11 @@ import { EnemyId } from "@/types";
 /** How the regular enemies toughen up as a run goes on. */
 export const ENEMY_SCALING = {
   /** The first stretch of a run is played at the base stats. */
-  graceSeconds: 60,
+  graceSeconds: 45,
   /** Extra HP for every minute after that, as a share of the base HP. */
-  hpPerMinute: 0.15,
+  hpPerMinute: 0.3,
+  /** Extra contact damage for every minute after that, the same way. */
+  damagePerMinute: 0.12,
 } as const;
 
 /**
@@ -16,11 +18,11 @@ export const ELITE_TUNING = {
   /** No elites before this time. */
   startTime: 120,
   /** Chance that a regular spawn is an elite, at `startTime`… */
-  chance: 0.03,
+  chance: 0.05,
   /** …growing by this much per minute after it… */
-  chancePerMinute: 0.01,
+  chancePerMinute: 0.015,
   /** …up to this. */
-  maxChance: 0.1,
+  maxChance: 0.15,
   hpMultiplier: 5,
   damageMultiplier: 1.5,
   scaleMultiplier: 1.3,

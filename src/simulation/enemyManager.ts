@@ -430,7 +430,9 @@ export function createEnemyManager(): EnemyManager {
 
         const distToPlayer = distance(enemy.position, playerPos);
         if (distToPlayer < enemy.hitRadius) {
-          reportContactDamage(enemy.contactDamage);
+          // `contactDamage` is per frame at 60 fps; scaling by the real frame
+          // time keeps a touch equally painful on a slow or a 120 Hz screen.
+          reportContactDamage(enemy.contactDamage * delta * 60);
         }
 
         if (flight) {
