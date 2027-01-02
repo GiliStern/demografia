@@ -33,6 +33,9 @@ export const UI_STRINGS = {
     exit: "צא",
     version: "גרסה",
     refresh: "טעינת הגרסה העדכנית",
+    subtitle: "BULLET HEAVEN IN THE HOLY LAND",
+    install: "התקנה למסך הבית",
+    install_ios: "בספארי: כפתור השיתוף, ואז \"הוספה למסך הבית\"",
   },
   character_select: {
     title: "בחר דמות",

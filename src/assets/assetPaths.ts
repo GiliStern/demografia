@@ -1,7 +1,7 @@
 import telAvivLoopBg from "./bg/tel_aviv_loop2.png";
 import telAvivGroundAtlas from "./bg/telaviv_ground_atlas.png";
 
-import mainBanner from "./main_banner.png";
+import mainBanner from "./main_banner.webp";
 
 import pricklyIcon from "./icons/prickly_icon.png";
 import chairIcon from "./icons/chair_icon.png";
