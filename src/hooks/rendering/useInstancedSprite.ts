@@ -21,6 +21,8 @@ function updateMeshFromInstances(
   spriteIndicesAttr: THREE.InstancedBufferAttribute,
   flipXValuesAttr: THREE.InstancedBufferAttribute,
   flashValuesAttr: THREE.InstancedBufferAttribute,
+  outlineValuesAttr: THREE.InstancedBufferAttribute,
+  opacityValuesAttr: THREE.InstancedBufferAttribute,
 ): void {
   const count = Math.min(instances.length, maxInstances);
   const matrix = scratchMatrix;
@@ -42,6 +44,8 @@ function updateMeshFromInstances(
     spriteIndicesAttr.setX(i, instance.spriteIndex);
     flipXValuesAttr.setX(i, instance.flipX ? 1.0 : 0.0);
     flashValuesAttr.setX(i, instance.flash ?? 0);
+    outlineValuesAttr.setX(i, instance.outline ?? 0);
+    opacityValuesAttr.setX(i, instance.opacity ?? 1);
   }
 
   // Slots past `count` are not drawn (mesh.count below), so they need no reset.
@@ -50,6 +54,8 @@ function updateMeshFromInstances(
   spriteIndicesAttr.needsUpdate = true;
   flipXValuesAttr.needsUpdate = true;
   flashValuesAttr.needsUpdate = true;
+  outlineValuesAttr.needsUpdate = true;
+  opacityValuesAttr.needsUpdate = true;
   mesh.count = count;
   mesh.frustumCulled = false;
 }
@@ -101,60 +107,81 @@ export function useInstancedSprite({
         attribute float spriteIndex;
         attribute float flipX;
         attribute float flash;
-        
-        // instanceMatrix is automatically provided by InstancedMesh
-        // but we need to declare it if we're using ShaderMaterial without chunks
-        // attribute mat4 instanceMatrix; // THREE.js actually injects this for InstancedMesh + ShaderMaterial
-        
+        attribute float outline;
+        attribute float opacity;
+
         uniform float cols;
-        uniform float rows;
-        
-        varying vec2 vUv;
+
+        // Position inside the sprite's own frame (0-1) and the frame's cell.
+        varying vec2 vLocalUv;
+        varying vec2 vFrame;
         varying float vFlipX;
         varying float vFlash;
-        
+        varying float vOutline;
+        varying float vOpacity;
+
         void main() {
-          vUv = uv;
+          vLocalUv = uv;
+          vOpacity = opacity;
+          vFrame = vec2(mod(spriteIndex, cols), floor(spriteIndex / cols));
           vFlipX = flipX;
           vFlash = flash;
-          
-          // Calculate UV offset based on sprite index
-          float col = mod(spriteIndex, cols);
-          float row = floor(spriteIndex / cols);
-          
-          // Pass sprite position to fragment shader
-          vUv.x = (col + uv.x) / cols;
-          vUv.y = 1.0 - ((row + (1.0 - uv.y)) / rows);
-          
+          vOutline = outline;
+
           vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(position, 1.0);
           gl_Position = projectionMatrix * mvPosition;
         }
       `,
       fragmentShader: `
         uniform sampler2D map;
-        
-        varying vec2 vUv;
+        uniform float cols;
+        uniform float rows;
+
+        varying vec2 vLocalUv;
+        varying vec2 vFrame;
         varying float vFlipX;
         varying float vFlash;
-        
-        void main() {
-          vec2 uv = vUv;
-          
-          // Apply flip if needed
-          if (vFlipX > 0.5) {
-            uv.x = 1.0 - uv.x;
+        varying float vOutline;
+        varying float vOpacity;
+
+        const vec3 OUTLINE_COLOR = vec3(0.16, 0.5, 1.0);
+        // Outline thickness as a fraction of the frame.
+        const float OUTLINE_WIDTH = 0.022;
+
+        // Texel of this sprite's frame; transparent outside the frame, so a
+        // neighbouring frame of the sheet never bleeds in.
+        vec4 frameTexel(vec2 local) {
+          if (local.x < 0.0 || local.x > 1.0 || local.y < 0.0 || local.y > 1.0) {
+            return vec4(0.0);
           }
-          
-          vec4 texColor = texture2D(map, uv);
-          
-          // Alpha test for transparency
-          if (texColor.a < 0.05) discard;
-          
-          // Blend toward white for hit flash
-          vec3 white = vec3(1.0);
-          texColor.rgb = mix(texColor.rgb, white, clamp(vFlash, 0.0, 1.0));
-          
-          gl_FragColor = texColor;
+          if (vFlipX > 0.5) local.x = 1.0 - local.x;
+          vec2 uv = vec2(
+            (vFrame.x + local.x) / cols,
+            1.0 - (vFrame.y + 1.0 - local.y) / rows
+          );
+          return texture2D(map, uv);
+        }
+
+        void main() {
+          vec4 texColor = frameTexel(vLocalUv);
+
+          if (texColor.a < 0.05) {
+            if (vOutline < 0.5) discard;
+            // An empty pixel right next to the sprite becomes the outline.
+            float near = 0.0;
+            for (int i = 0; i < 8; i++) {
+              float angle = float(i) * 0.7853982;
+              vec2 offset = vec2(cos(angle), sin(angle)) * OUTLINE_WIDTH;
+              near = max(near, frameTexel(vLocalUv + offset).a);
+            }
+            if (near < 0.5) discard;
+            gl_FragColor = vec4(OUTLINE_COLOR, 1.0);
+          } else {
+            // Blend toward white for hit flash
+            texColor.rgb = mix(texColor.rgb, vec3(1.0), clamp(vFlash, 0.0, 1.0));
+            gl_FragColor = texColor;
+          }
+          gl_FragColor.a *= vOpacity;
           #include <colorspace_fragment>
         }
       `,
@@ -176,6 +203,14 @@ export function useInstancedSprite({
     () => new THREE.InstancedBufferAttribute(new Float32Array(maxInstances), 1),
     [maxInstances],
   );
+  const outlineValuesAttr = useMemo(
+    () => new THREE.InstancedBufferAttribute(new Float32Array(maxInstances), 1),
+    [maxInstances],
+  );
+  const opacityValuesAttr = useMemo(
+    () => new THREE.InstancedBufferAttribute(new Float32Array(maxInstances), 1),
+    [maxInstances],
+  );
 
   // Initialize attributes on geometry once
   useEffect(() => {
@@ -184,7 +219,15 @@ export function useInstancedSprite({
     geometry.setAttribute("spriteIndex", spriteIndicesAttr);
     geometry.setAttribute("flipX", flipXValuesAttr);
     geometry.setAttribute("flash", flashValuesAttr);
-  }, [spriteIndicesAttr, flipXValuesAttr, flashValuesAttr]);
+    geometry.setAttribute("outline", outlineValuesAttr);
+    geometry.setAttribute("opacity", opacityValuesAttr);
+  }, [
+    spriteIndicesAttr,
+    flipXValuesAttr,
+    flashValuesAttr,
+    outlineValuesAttr,
+    opacityValuesAttr,
+  ]);
 
   const syncMeshNow = useCallback(() => {
     if (!instancesRef || !meshRef.current) return;
@@ -197,6 +240,8 @@ export function useInstancedSprite({
       spriteIndicesAttr,
       flipXValuesAttr,
       flashValuesAttr,
+      outlineValuesAttr,
+      opacityValuesAttr,
     );
   }, [
     instancesRef,
@@ -204,6 +249,8 @@ export function useInstancedSprite({
     spriteIndicesAttr,
     flipXValuesAttr,
     flashValuesAttr,
+    outlineValuesAttr,
+    opacityValuesAttr,
   ]);
 
   // When instancesRef: update mesh in useFrame (no React rerenders)
@@ -221,6 +268,8 @@ export function useInstancedSprite({
       spriteIndicesAttr,
       flipXValuesAttr,
       flashValuesAttr,
+      outlineValuesAttr,
+      opacityValuesAttr,
     );
   }, [
     instancesRef,
@@ -230,6 +279,8 @@ export function useInstancedSprite({
     spriteIndicesAttr,
     flipXValuesAttr,
     flashValuesAttr,
+    outlineValuesAttr,
+    opacityValuesAttr,
   ]);
 
   return {

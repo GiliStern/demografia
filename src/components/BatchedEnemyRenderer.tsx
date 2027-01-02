@@ -1,5 +1,8 @@
 import { useCallback } from "react";
 import { useSessionStore } from "@/store/sessionStore";
+import { useGameStore } from "@/store/gameStore";
+import { FloorPickupId } from "@/types";
+import { generatePrefixedId } from "@/utils/common/idGenerator";
 import { getPlayerPositionSnapshot } from "@/store/gameStoreAccess";
 import { getEnemyManager } from "@/simulation/enemyManager";
 import { getGameplayContext } from "@/simulation/gameplayContext";
@@ -26,6 +29,7 @@ function toBatchable(
     spriteIndex: e.spriteIndex,
     flipX,
     flash: e.flashTimer > 0 ? 1 : 0,
+    outline: e.isMiniboss ? 1 : 0,
     textureUrl: e.textureUrl,
     spriteFrameSize: e.spriteFrameSize,
   };
@@ -56,6 +60,13 @@ export const BatchedEnemyRenderer = () => {
         xpOrbManager.addOrb(rewards.xpOrb);
         if (rewards.killIncrement > 0) {
           addKill();
+        }
+        if (ev.isMiniboss) {
+          useGameStore.getState().addFloorPickup({
+            id: generatePrefixedId("pickup"),
+            position: { ...ev.position },
+            pickupId: FloorPickupId.Chest,
+          });
         }
       }
 

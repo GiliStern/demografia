@@ -1,3 +1,4 @@
+import { pickChestChoices } from "@/utils/game/chest";
 import { create } from "zustand";
 import { getCharacter } from "../data/config/charactersNormalized";
 import { FLOOR_PICKUPS } from "../data/config/floorPickups";
@@ -43,6 +44,8 @@ export interface SessionState {
   killCount: number;
   selectedCharacterId: CharacterId;
   upgradeChoices: UpgradeOption[];
+  /** True while the upgrade screen was opened by a chest, not a level-up. */
+  upgradeFromChest: boolean;
   /** When runTimer exceeds this, magnet pulse ends. 0 = no pulse. */
   magnetPulseEndTime: number;
 }
@@ -64,6 +67,7 @@ const INITIAL_SESSION_STATE: SessionState = {
   killCount: 0,
   selectedCharacterId: CharacterId.Srulik,
   upgradeChoices: [],
+  upgradeFromChest: false,
   magnetPulseEndTime: 0,
 };
 
@@ -300,6 +304,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
         isPaused: true,
         pauseReason: PauseReason.LevelUp,
         upgradeChoices,
+        upgradeFromChest: false,
       });
       return;
     }
@@ -313,6 +318,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
       pauseReason: PauseReason.None,
       pendingLevelUps: 0,
       upgradeChoices: [],
+      upgradeFromChest: false,
     }),
 
   collectPickup: (pickupId, payload) => {
@@ -331,6 +337,22 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
 
     if (pickup.healAmount) {
       usePlayerStore.getState().heal(pickup.healAmount);
+    }
+
+    if (pickupId === FloorPickupId.Chest) {
+      // A free upgrade; an evolution if one is ready. With nothing left to
+      // upgrade the chest is just its gold.
+      const upgradeChoices = pickChestChoices(
+        buildUpgradeChoices(useWeaponsStore.getState()),
+      );
+      if (upgradeChoices.length > 0) {
+        set({
+          isPaused: true,
+          pauseReason: PauseReason.LevelUp,
+          upgradeChoices,
+          upgradeFromChest: true,
+        });
+      }
     }
 
     if (pickupId === FloorPickupId.Magnet) {

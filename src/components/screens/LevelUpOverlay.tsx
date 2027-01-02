@@ -94,6 +94,7 @@ export const LevelUpOverlay = () => {
     (state) => state.pauseReason === PauseReason.LevelUp,
   );
   const upgradeChoices = useSessionStore((state) => state.upgradeChoices);
+  const fromChest = useSessionStore((state) => state.upgradeFromChest);
   const applyUpgrade = useSessionStore((state) => state.applyUpgrade);
 
   useEffect(() => {
@@ -105,7 +106,7 @@ export const LevelUpOverlay = () => {
   return (
     <Screen
       overlay
-      title={UI_STRINGS.level_up.title}
+      title={fromChest ? UI_STRINGS.chest.title : UI_STRINGS.level_up.title}
       subtitle={UI_STRINGS.level_up.choose_one}
       focusKey={upgradeChoices}
     >

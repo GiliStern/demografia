@@ -7,6 +7,8 @@ import { getEnemyManager } from "@/simulation/enemyManager";
 import { getEnemy } from "@/data/config/enemiesNormalized";
 import { WaveId } from "@/data/config/waves";
 import { getNormalizedWaves } from "@/data/config/wavesNormalized";
+import { MINIBOSSES } from "@/data/config/minibosses";
+import { buildMinibossData, getDueMinibosses } from "@/utils/entities/miniboss";
 import type { SpawnTracker } from "@/types/hooks/game";
 import { getSpawnPositionOutsideViewport } from "@/utils/rendering/viewportBounds";
 import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
@@ -29,6 +31,7 @@ function generateId(): string {
  */
 export function useWaveManager(): void {
   const spawnTrackerRef = useRef<SpawnTracker>({});
+  const lastRunTimerRef = useRef(0);
   const prevRunningRef = useRef(false);
 
   // Per-frame values (timer, player position, viewport) are read from the
@@ -41,6 +44,7 @@ export function useWaveManager(): void {
   useEffect(() => {
     if (isRunning && !prevRunningRef.current) {
       spawnTrackerRef.current = {};
+      lastRunTimerRef.current = 0;
     }
     prevRunningRef.current = isRunning;
   }, [isRunning]);
@@ -57,6 +61,30 @@ export function useWaveManager(): void {
       usePlayerStore.getState().getEffectivePlayerStats().curse,
     );
 
+    const playerPosition = usePlayerStore.getState().playerPosition;
+
+    const dueMinibosses = getDueMinibosses(
+      MINIBOSSES[DEFAULT_STAGE],
+      lastRunTimerRef.current,
+      runTimer,
+    );
+    lastRunTimerRef.current = runTimer;
+    for (const { enemyId } of dueMinibosses) {
+      const enemyData = getEnemy(enemyId);
+      if (!enemyData) continue;
+      enemyManager.spawnEnemy(
+        generateId(),
+        enemyId,
+        getSpawnPositionOutsideViewport(
+          playerPosition,
+          viewportBounds,
+          VIEWPORT_CONFIG.ENEMY_SPAWN_MARGIN,
+        ),
+        buildMinibossData(enemyData, runTimer),
+        { isMiniboss: true },
+      );
+    }
+
     const stageWaves = getNormalizedWaves(DEFAULT_STAGE);
     const currentWave = findCurrentWave(stageWaves, runTimer);
     if (!currentWave) return;
@@ -70,7 +98,6 @@ export function useWaveManager(): void {
     );
 
     if (toSpawn.length === 0) return;
-    const playerPosition = usePlayerStore.getState().playerPosition;
 
     for (const typeId of toSpawn) {
       const enemyData = getEnemy(typeId);

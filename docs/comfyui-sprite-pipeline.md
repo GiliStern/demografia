@@ -174,3 +174,11 @@ bash tools/comfy/char-sheet.sh <שם> <מאסטר בתוך art-drafts> "<תיא�
 - **לא עבד:** לייצר את שרוליק מאפס ב-Z-Image לפי תיאור. יצא ילד עם כובע מכשפה והתלתל בצד הלא נכון. לדמות מוכרת חייבים להתחיל מהציור הקיים.
 - **ציצית:** "tzitzit strings at the waist" נותן שורת פרנזים לאורך כל השוליים. הניסוח שעבד: "plain straight hem like a simple white t-shirt" ועוד "long thin tassels of white and light-blue strings hanging from the bottom corners… one at the front corner and one at the back corner".
 - **כיפה סרוגה:** פסים אופקיים פשוטים נשארים זהים בכל הפריימים; דוגמה צבעונית מורכבת משתנה מפריים לפריים.
+
+## חפצי רקע (מכשולים) ותיבה
+
+- פרומפט שעבד ב-Z-Image + LoRA בעוצמה 1, 768×768: `Pixel art style. chunky square pixels, limited color palette, dark outline, 16-bit retro game prop sprite, three-quarter top-down view, single object centered, plain white background, no shadow, no text.` ואחריו משפט אחד שמתאר את החפץ. שתי גרסאות לכל חפץ הספיקו כדי לבחור.
+- "no text" לא מספיק לקיוסק: גרסה אחת יצאה עם שלט בג'יבריש. בוחרים את הגרסה בלי שלט.
+- עיבוד: `post.mjs` עם `MODE=scale_factor SCALE=8` ו-24 צבעים, כל חפץ בנפרד (פלטה משותפת לשישה חפצים שונים דלה מדי). יוצא 96×96.
+- ניקוי: פיקסלים עם אלפא מתחת ל-200 נמחקים והשאר הופכים לאטומים. זה מסיר את ההילה הוורדרדה שהסרת הרקע משאירה. לא למחוק "פיקסלים בהירים" לפי צבע: זה אוכל חלקים לבנים של החפץ.
+- האטלס `src/assets/sprites/obstacles.png` הוא שורה של פריימים בגודל 96, וכל חפץ מיושר לתחתית הפריים, כדי שעיגול ההתנגשות יישב על בסיס החפץ.

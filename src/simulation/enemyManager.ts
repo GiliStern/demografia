@@ -42,6 +42,8 @@ export interface EnemyRuntimeState {
   baseSpriteIndex: number;
   spriteFrameSize: number;
   scale: number;
+  /** A tougher, outlined version of the enemy that drops a chest. */
+  isMiniboss: boolean;
 }
 
 export interface EnemyDeathEvent {
@@ -49,6 +51,7 @@ export interface EnemyDeathEvent {
   typeId: EnemyId;
   position: EnemyPosition;
   xpDrop: number;
+  isMiniboss: boolean;
   /** True when removed for being beyond cull distance (no rewards) */
   wasCulled?: boolean;
 }
@@ -77,6 +80,7 @@ export interface EnemyManager {
     typeId: EnemyId,
     position: EnemyPosition,
     enemyData: EnemyDataRuntime,
+    options?: { isMiniboss?: boolean },
   ): void;
   applyDamage(id: string, damage: number): void;
   applyHit(
@@ -141,7 +145,7 @@ export function createEnemyManager(): EnemyManager {
   const roster = new Map<string, EnemyRuntimeState>();
 
   return {
-    spawnEnemy(id, typeId, position, enemyData) {
+    spawnEnemy(id, typeId, position, enemyData, options) {
       const { stats, spriteConfig } = enemyData;
       const baseIndex = spriteConfig.index ?? 0;
       roster.set(id, {
@@ -162,6 +166,7 @@ export function createEnemyManager(): EnemyManager {
         baseSpriteIndex: baseIndex,
         spriteFrameSize: spriteConfig.spriteFrameSize ?? 32,
         scale: spriteConfig.scale,
+        isMiniboss: options?.isMiniboss ?? false,
       });
     },
 
@@ -277,6 +282,7 @@ export function createEnemyManager(): EnemyManager {
               typeId: enemy.typeId,
               position: { ...enemy.position },
               xpDrop: enemy.xpDrop,
+              isMiniboss: enemy.isMiniboss,
             });
             toRemove.push(enemy.id);
           }
@@ -321,13 +327,15 @@ export function createEnemyManager(): EnemyManager {
           reportContactDamage(enemy.contactDamage);
         }
 
-        if (viewportBounds) {
+        // A miniboss is never dropped for being far away: it keeps coming.
+        if (viewportBounds && !enemy.isMiniboss) {
           if (distToPlayer > cullDistance) {
             deathEvents.push({
               id: enemy.id,
               typeId: enemy.typeId,
               position: { ...enemy.position },
               xpDrop: enemy.xpDrop,
+              isMiniboss: false,
               wasCulled: true,
             });
             toRemove.push(enemy.id);

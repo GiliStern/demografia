@@ -55,6 +55,24 @@ describe("player stats reach gameplay", () => {
     expect(useSessionStore.getState().gold).toBe(11);
   });
 
+  it("a chest gives gold and opens a free upgrade without a level-up", () => {
+    start();
+    const before = useSessionStore.getState();
+    before.collectPickup(FloorPickupId.Chest);
+
+    const after = useSessionStore.getState();
+    expect(after.gold).toBe(25);
+    expect(after.level).toBe(before.level);
+    expect(after.isPaused).toBe(true);
+    expect(after.upgradeFromChest).toBe(true);
+    expect(after.upgradeChoices.length).toBeGreaterThan(0);
+
+    after.applyUpgrade(after.upgradeChoices[0]!);
+    const resumed = useSessionStore.getState();
+    expect(resumed.isPaused).toBe(false);
+    expect(resumed.upgradeFromChest).toBe(false);
+  });
+
   it("Magnet passive raises the magnet stat that pickup range scales with", () => {
     start();
     useWeaponsStore.getState().addPassive(PassiveId.Magnet);

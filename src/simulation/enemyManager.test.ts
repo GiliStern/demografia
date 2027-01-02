@@ -260,4 +260,36 @@ describe("enemyManager read helpers", () => {
     );
     expect(manager.getEnemy("enemy-1")?.position.y).toBe(7);
   });
+
+  it("marks a miniboss's death and never culls it for distance", () => {
+    const manager = getEnemyManager();
+    const enemyData = getEnemy(EnemyId.StreetCats);
+    if (!enemyData) throw new Error("Enemy data not found");
+    manager.spawnEnemy("boss", EnemyId.StreetCats, { x: 500, y: 0 }, enemyData, {
+      isMiniboss: true,
+    });
+    manager.spawnEnemy("cat", EnemyId.StreetCats, { x: 500, y: 0 }, enemyData);
+
+    const ctx = {
+      getPlayerPosition: () => ({ x: 0, y: 0 }),
+      getViewportBounds: () => ({
+        halfWidth: 10,
+        halfHeight: 10,
+        width: 20,
+        height: 20,
+      }),
+      getCullDistance: () => 50,
+      reportContactDamage: vi.fn(),
+    };
+
+    const culled = manager.tick(0.016, 0, ctx);
+    expect(culled.map((event) => event.id)).toEqual(["cat"]);
+    expect(manager.hasEnemy("boss")).toBe(true);
+
+    manager.applyDamage("boss", 9999);
+    const deaths = manager.tick(1, 1, ctx);
+    expect(deaths).toHaveLength(1);
+    expect(deaths[0]).toMatchObject({ id: "boss", isMiniboss: true });
+    expect(deaths[0]?.wasCulled).toBeUndefined();
+  });
 });
