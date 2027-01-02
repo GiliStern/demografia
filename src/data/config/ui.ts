@@ -32,6 +32,7 @@ export const UI_STRINGS = {
     achievements: "הישגים",
     exit: "צא",
     version: "גרסה",
+    refresh: "טעינת הגרסה העדכנית",
   },
   character_select: {
     title: "בחר דמות",

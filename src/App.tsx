@@ -17,8 +17,10 @@ import "./styles/GlobalStyles";
 
 const AppContainer = styled.div`
   position: relative;
-  width: 100vw;
-  height: 100vh;
+  /* The root is sized to the visible screen (100dvh). 100vh is taller than
+     that on a phone whose address bar is showing, and cut the edges off. */
+  width: 100%;
+  height: 100%;
 `;
 
 type MenuScreen = "main" | "characters" | "shop" | "leaderboard";
