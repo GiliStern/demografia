@@ -12,7 +12,13 @@ import {
 import { useGameStore } from "./gameStore";
 import { usePlayerStore } from "./playerStore";
 import { useWeaponsStore } from "./weaponsStore";
-import { resolveLevelProgression, buildUpgradeChoices } from "./gameStore";
+import {
+  resolveLevelProgression,
+  buildUpgradeChoices,
+  canBanish,
+  getBanishKey,
+} from "./gameStore";
+import { LEVEL_UP_ACTIONS } from "../data/config/levelUpActions";
 import { resetEnemyManager } from "../simulation/enemyManager";
 import { getBossSystem } from "../simulation/bossSystem";
 import { getHazardManager } from "../simulation/hazardManager";
@@ -49,6 +55,12 @@ export interface SessionState {
   upgradeChoices: UpgradeOption[];
   /** True while the upgrade screen was opened by a chest, not a level-up. */
   upgradeFromChest: boolean;
+  /** Level-up actions left for this run. */
+  rerollsLeft: number;
+  skipsLeft: number;
+  banishesLeft: number;
+  /** Items removed from this run's level-up offers (see getBanishKey). */
+  banished: string[];
   /** When runTimer exceeds this, magnet pulse ends. 0 = no pulse. */
   magnetPulseEndTime: number;
 }
@@ -71,6 +83,10 @@ const INITIAL_SESSION_STATE: SessionState = {
   selectedCharacterId: CharacterId.Srulik,
   upgradeChoices: [],
   upgradeFromChest: false,
+  rerollsLeft: LEVEL_UP_ACTIONS.rerolls,
+  skipsLeft: LEVEL_UP_ACTIONS.skips,
+  banishesLeft: LEVEL_UP_ACTIONS.banishes,
+  banished: [],
   magnetPulseEndTime: 0,
 };
 
@@ -87,6 +103,12 @@ export interface SessionActions {
   addGold: (amount: number) => void;
   levelUp: () => void;
   applyUpgrade: (choice: UpgradeOption) => void;
+  /** Draws a fresh set of level-up choices. */
+  rerollUpgrades: () => void;
+  /** Takes nothing from this level-up. */
+  skipUpgrade: () => void;
+  /** Removes an item from this run's offers and draws again. */
+  banishUpgrade: (choice: UpgradeOption) => void;
   resumeFromLevelUp: () => void;
   collectPickup: (
     pickupId: FloorPickupId,
@@ -95,6 +117,15 @@ export interface SessionActions {
 }
 
 export type SessionStore = SessionState & SessionActions;
+
+const drawChoices = (banished: readonly string[]) =>
+  buildUpgradeChoices(useWeaponsStore.getState(), banished);
+
+const sameChoices = (a: UpgradeOption[], b: UpgradeOption[]) =>
+  a.length === b.length &&
+  a.every((choice) =>
+    b.some((other) => getBanishKey(other) === getBanishKey(choice)),
+  );
 
 export const useSessionStore = create<SessionStore>()((set, get) => ({
   ...INITIAL_SESSION_STATE,
@@ -225,8 +256,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
       return;
     }
 
-    const weaponsState = useWeaponsStore.getState();
-    const upgradeChoices = buildUpgradeChoices(weaponsState);
+    const upgradeChoices = drawChoices(state.banished);
     if (upgradeChoices.length === 0) {
       set({
         level: progression.level,
@@ -250,8 +280,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
 
   levelUp: () => {
     const state = get();
-    const weaponsState = useWeaponsStore.getState();
-    const upgradeChoices = buildUpgradeChoices(weaponsState);
+    const upgradeChoices = drawChoices(state.banished);
     const nextLevelXp = Math.floor(state.nextLevelXp * 1.2);
 
     if (upgradeChoices.length === 0) {
@@ -300,25 +329,61 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
       }
     }
 
-    const nextState = get();
-    if (nextState.pendingLevelUps > 0) {
-      const upgradeChoices = buildUpgradeChoices(useWeaponsStore.getState());
-      if (upgradeChoices.length === 0) {
-        get().resumeFromLevelUp();
-        return;
-      }
+    advanceLevelUp();
+  },
 
-      set({
-        pendingLevelUps: nextState.pendingLevelUps - 1,
-        isPaused: true,
-        pauseReason: PauseReason.LevelUp,
-        upgradeChoices,
-        upgradeFromChest: false,
-      });
+  rerollUpgrades: () => {
+    const state = get();
+    if (
+      state.pauseReason !== PauseReason.LevelUp ||
+      state.upgradeFromChest ||
+      state.rerollsLeft <= 0
+    ) {
       return;
     }
+    // A few tries, so a reroll does not come back as the same three.
+    let upgradeChoices = drawChoices(state.banished);
+    for (
+      let attempt = 0;
+      attempt < 5 && sameChoices(upgradeChoices, state.upgradeChoices);
+      attempt++
+    ) {
+      upgradeChoices = drawChoices(state.banished);
+    }
+    set({ upgradeChoices, rerollsLeft: state.rerollsLeft - 1 });
+  },
 
-    get().resumeFromLevelUp();
+  skipUpgrade: () => {
+    const state = get();
+    if (
+      state.pauseReason !== PauseReason.LevelUp ||
+      state.upgradeFromChest ||
+      state.skipsLeft <= 0
+    ) {
+      return;
+    }
+    set({ skipsLeft: state.skipsLeft - 1 });
+    advanceLevelUp();
+  },
+
+  banishUpgrade: (choice) => {
+    const state = get();
+    if (
+      state.pauseReason !== PauseReason.LevelUp ||
+      state.upgradeFromChest ||
+      state.banishesLeft <= 0 ||
+      !canBanish(choice)
+    ) {
+      return;
+    }
+    const banished = [...state.banished, getBanishKey(choice)];
+    const upgradeChoices = drawChoices(banished);
+    set({ banished, banishesLeft: state.banishesLeft - 1 });
+    if (upgradeChoices.length === 0) {
+      advanceLevelUp();
+      return;
+    }
+    set({ upgradeChoices });
   },
 
   resumeFromLevelUp: () =>
@@ -351,9 +416,7 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     if (pickupId === FloorPickupId.Chest) {
       // A free upgrade; an evolution if one is ready. With nothing left to
       // upgrade the chest is just its gold.
-      const upgradeChoices = pickChestChoices(
-        buildUpgradeChoices(useWeaponsStore.getState()),
-      );
+      const upgradeChoices = pickChestChoices(drawChoices(get().banished));
       if (upgradeChoices.length > 0) {
         set({
           isPaused: true,
@@ -369,3 +432,22 @@ export const useSessionStore = create<SessionStore>()((set, get) => ({
     }
   },
 }));
+
+/** Opens the next queued level-up, or returns to the game. */
+function advanceLevelUp() {
+  const state = useSessionStore.getState();
+  if (state.pendingLevelUps > 0) {
+    const upgradeChoices = drawChoices(state.banished);
+    if (upgradeChoices.length > 0) {
+      useSessionStore.setState({
+        pendingLevelUps: state.pendingLevelUps - 1,
+        isPaused: true,
+        pauseReason: PauseReason.LevelUp,
+        upgradeChoices,
+        upgradeFromChest: false,
+      });
+      return;
+    }
+  }
+  state.resumeFromLevelUp();
+}

@@ -1,6 +1,7 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { styled } from "@linaria/react";
 import { useSessionStore } from "@/store/sessionStore";
+import { canBanish } from "@/store/gameStore";
 import { PauseReason } from "@/types";
 import { UI_STRINGS } from "@/data/config/ui";
 import { playSfx } from "@/utils/assets/audioManager";
@@ -9,6 +10,7 @@ import { FLOOR_PICKUPS } from "@/data/config/floorPickups";
 import { FloorPickupId } from "@/types";
 import { IconSlot } from "../ui/IconSlot";
 import { Screen } from "../ui/Screen";
+import { Button } from "../ui/Button";
 import { describeUpgradeChoice } from "./upgradeChoiceView";
 
 const Choices = styled.div`
@@ -39,6 +41,18 @@ const Choice = styled.button`
 
   &:active {
     transform: translateY(var(--px));
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  /* Picking what to banish: the cards turn red. */
+  &[data-banish="true"]:not(:disabled) {
+    box-shadow:
+      var(--frame-raised),
+      0 0 0 calc(var(--px) * 2) var(--c-red);
   }
 
   /* A chest gift is framed in gold. */
@@ -138,6 +152,14 @@ const BannerGold = styled.span`
   font-size: var(--fs-sm);
 `;
 
+const Actions = styled.div`
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: calc(var(--px) * 3);
+  width: min(620px, 100%);
+`;
+
 const Empty = styled.p`
   margin: 0;
   color: var(--c-muted);
@@ -150,6 +172,18 @@ export const LevelUpOverlay = () => {
   const upgradeChoices = useSessionStore((state) => state.upgradeChoices);
   const fromChest = useSessionStore((state) => state.upgradeFromChest);
   const applyUpgrade = useSessionStore((state) => state.applyUpgrade);
+  const rerollUpgrades = useSessionStore((state) => state.rerollUpgrades);
+  const skipUpgrade = useSessionStore((state) => state.skipUpgrade);
+  const banishUpgrade = useSessionStore((state) => state.banishUpgrade);
+  const rerollsLeft = useSessionStore((state) => state.rerollsLeft);
+  const skipsLeft = useSessionStore((state) => state.skipsLeft);
+  const banishesLeft = useSessionStore((state) => state.banishesLeft);
+  const [isBanishing, setIsBanishing] = useState(false);
+
+  // A new set of choices always starts in the normal picking mode.
+  useEffect(() => {
+    setIsBanishing(false);
+  }, [upgradeChoices]);
 
   useEffect(() => {
     if (isOpen) playSfx(sfx.levelUp);
@@ -162,7 +196,11 @@ export const LevelUpOverlay = () => {
       overlay
       title={fromChest ? UI_STRINGS.chest.title : UI_STRINGS.level_up.title}
       subtitle={
-        fromChest ? UI_STRINGS.chest.choose_one : UI_STRINGS.level_up.choose_one
+        fromChest
+          ? UI_STRINGS.chest.choose_one
+          : isBanishing
+            ? UI_STRINGS.level_up.banish_pick
+            : UI_STRINGS.level_up.choose_one
       }
       focusKey={upgradeChoices}
     >
@@ -189,7 +227,11 @@ export const LevelUpOverlay = () => {
             <Choice
               key={view.key}
               type="button"
-              onClick={() => applyUpgrade(choice)}
+              onClick={() =>
+                isBanishing ? banishUpgrade(choice) : applyUpgrade(choice)
+              }
+              disabled={isBanishing && !canBanish(choice)}
+              data-banish={isBanishing}
               data-chest={fromChest}
             >
               <IconSlot src={view.iconUrl} size={64} />
@@ -206,6 +248,34 @@ export const LevelUpOverlay = () => {
           );
         })}
       </Choices>
+      {!fromChest && upgradeChoices.length > 0 && (
+        <Actions>
+          <Button
+            type="button"
+            onClick={rerollUpgrades}
+            disabled={rerollsLeft <= 0 || isBanishing}
+          >
+            {UI_STRINGS.level_up.reroll} ({rerollsLeft})
+          </Button>
+          <Button
+            type="button"
+            onClick={skipUpgrade}
+            disabled={skipsLeft <= 0 || isBanishing}
+          >
+            {UI_STRINGS.level_up.skip} ({skipsLeft})
+          </Button>
+          <Button
+            type="button"
+            tone={isBanishing ? "danger" : "secondary"}
+            onClick={() => setIsBanishing((value) => !value)}
+            disabled={banishesLeft <= 0}
+          >
+            {isBanishing
+              ? UI_STRINGS.level_up.banish_cancel
+              : `${UI_STRINGS.level_up.banish} (${banishesLeft})`}
+          </Button>
+        </Actions>
+      )}
     </Screen>
   );
 };

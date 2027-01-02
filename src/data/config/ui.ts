@@ -54,6 +54,11 @@ export const UI_STRINGS = {
     weapon_evolve_prefix: "התפתחות!",
     weapon_evolve_replaces: "מחליף את",
     no_upgrades: "אין שדרוגים זמינים",
+    reroll: "ערבב",
+    skip: "דלג",
+    banish: "חסום",
+    banish_cancel: "בטל חסימה",
+    banish_pick: "בחר מה לחסום עד סוף הריצה",
   },
   chest: {
     title: "תיבת אוצר!",

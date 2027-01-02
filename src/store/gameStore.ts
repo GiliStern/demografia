@@ -162,12 +162,26 @@ export const collectUpgradeChoices = (
   return choices;
 };
 
+/** Names an item for the banish list, whatever level it is offered at. */
+export const getBanishKey = (choice: UpgradeOption): string =>
+  choice.kind === ItemKind.Weapon
+    ? `weapon:${choice.weaponId}`
+    : `passive:${choice.passiveId}`;
+
+/** An evolution is a reward for a finished build, so it cannot be banished. */
+export const canBanish = (choice: UpgradeOption): boolean =>
+  !(choice.kind === ItemKind.Weapon && choice.evolvesFrom);
+
 export const buildUpgradeChoices = (
   state: UpgradeChoiceState,
+  banished: readonly string[] = [],
 ): UpgradeOption[] => {
+  const available = collectUpgradeChoices(state).filter(
+    (choice) => !canBanish(choice) || !banished.includes(getBanishKey(choice)),
+  );
   // Shuffle and return 3 choices (or fewer if not enough available).
   // An available evolution is always among them.
-  return pickUpgradeChoices(shuffleArray(collectUpgradeChoices(state)), 3);
+  return pickUpgradeChoices(shuffleArray(available), 3);
 };
 
 /** Fisher-Yates shuffle */
