@@ -12,6 +12,7 @@ import { getWeapon } from "@/data/config/weaponsNormalized";
 import { buildWeaponRuntime } from "@/utils/weapons/weaponLifecycle";
 import type { GameplayContext } from "../gameplayContext";
 import { createAuraSystem } from "./auraSystem";
+import { createColumnSystem } from "./columnSystem";
 import { createMeleeSlashSystem } from "./meleeSlashSystem";
 import { createOrbitSystem } from "./orbitSystem";
 import { createProjectileSystem } from "./projectileSystem";
@@ -33,6 +34,7 @@ const SYSTEM_FACTORIES: Record<WeaponPattern, () => WeaponSystem> = {
   orbital: createOrbitSystem,
   melee_slash: createMeleeSlashSystem,
   aura: createAuraSystem,
+  column: createColumnSystem,
 };
 
 export interface WeaponManager {
@@ -80,7 +82,11 @@ export const createWeaponManager = (): WeaponManager => {
           weapon,
           stats,
           playerStats,
-          runtime: buildWeaponRuntime(stats, playerStats),
+          runtime: buildWeaponRuntime(
+            stats,
+            playerStats,
+            weapon.stageDamage?.[ctx.getStageId()],
+          ),
           time,
           delta,
           clockTime,

@@ -5,12 +5,19 @@ import { CHARACTERS, INITIAL_PLAYER_STATS } from "../data/config/characters";
 import type { PlayerStore, PlayerStats } from "../types";
 import { applyPassivesToPlayerStats } from "../utils/passives/passiveUtils";
 import { applyPermanentUpgrades } from "../utils/player/permanentUpgrades";
+import { applyCharacterGrowth } from "../utils/player/characterGrowth";
+import type { CharacterGrowth } from "../types";
 import { useProgressStore } from "./progressStore";
 import { useWeaponsStore } from "./weaponsStore";
 import { useSessionStore } from "./sessionStore";
+import { REVIVAL } from "../data/config/levelUpActions";
 
 let cachedStats: PlayerStats | null = null;
 let cacheValid = false;
+/** The level the cached stats were worked out for. */
+let cachedLevel = 0;
+/** What the character being played grows into as it levels up. */
+let currentGrowth: CharacterGrowth | undefined;
 
 // Invalidate cache and sync currentHealth when effective max changes
 useWeaponsStore.subscribe((state, prevState) => {
@@ -73,6 +80,7 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => ({
     );
 
     cacheValid = false;
+    currentGrowth = character.growth;
     set({
       playerStats: stats,
       currentHealth: stats.maxHealth,
@@ -83,6 +91,11 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => ({
   },
 
   takeDamage: (amount) => {
+    const session = useSessionStore.getState();
+    // Just back on their feet: nothing hurts for a moment.
+    if (session.runTimer < session.invulnerableUntil) {
+      return get().currentHealth;
+    }
     const effectiveStats = get().getEffectivePlayerStats();
     const reducedDamage = Math.max(1, amount - effectiveStats.armor);
     const newHealth = Math.max(0, get().currentHealth - reducedDamage);
@@ -90,7 +103,11 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => ({
     addShake(SHAKE.playerHit);
 
     if (newHealth === 0) {
-      useSessionStore.getState().endGame();
+      if (session.useRevival()) {
+        set({ currentHealth: effectiveStats.maxHealth * REVIVAL.healthShare });
+        return get().currentHealth;
+      }
+      session.endGame();
     }
 
     return newHealth;
@@ -108,8 +125,14 @@ export const usePlayerStore = create<PlayerStore>()((set, get) => ({
     }),
 
   getEffectivePlayerStats: (): PlayerStats => {
-    if (cacheValid && cachedStats) return cachedStats;
-    const baseStats = get().playerStats;
+    const level = useSessionStore.getState().level;
+    if (cacheValid && cachedStats && cachedLevel === level) return cachedStats;
+    cachedLevel = level;
+    const baseStats = applyCharacterGrowth(
+      get().playerStats,
+      currentGrowth,
+      level,
+    );
     const passiveEffects = useWeaponsStore
       .getState()
       .getAccumulatedPassiveEffects();

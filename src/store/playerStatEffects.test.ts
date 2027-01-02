@@ -53,9 +53,9 @@ describe("player stats reach gameplay", () => {
     start();
     useWeaponsStore.getState().addPassive(PassiveId.Crown);
 
-    useSessionStore.getState().addXp(50);
+    useSessionStore.getState().addXp(3);
 
-    expect(useSessionStore.getState().xp).toBe(54);
+    expect(useSessionStore.getState().xp).toBeCloseTo(3.24);
   });
 
   it("Greed multiplies collected gold and carries the fraction over", () => {
@@ -142,7 +142,7 @@ describe("player stats reach gameplay", () => {
   });
 
   it("Curse shortens the wait between spawns", () => {
-    const config = { id: EnemyId.StreetCats, spawnInterval: 1, maxActive: 10 };
+    const config = { id: EnemyId.StreetCats, spawnInterval: 1, minAlive: 10 };
 
     expect(shouldSpawnEnemy(config, 0, 0, 0.8)).toBe(false);
     expect(shouldSpawnEnemy(config, 0, 0, 0.8, 1.5)).toBe(true);

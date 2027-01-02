@@ -32,12 +32,12 @@ describe("gameStore progression", () => {
   it("preserves overflow XP when leveling up", () => {
     useSessionStore.getState().startGame(CharacterId.Srulik);
 
-    useSessionStore.getState().addXp(150);
+    useSessionStore.getState().addXp(7);
 
     const state = useSessionStore.getState();
     expect(state.level).toBe(2);
-    expect(state.xp).toBe(50);
-    expect(state.nextLevelXp).toBe(120);
+    expect(state.xp).toBe(2);
+    expect(state.nextLevelXp).toBe(15);
     expect(state.pauseReason).toBe(PauseReason.LevelUp);
     expect(state.pendingLevelUps).toBe(0);
     expect(state.upgradeChoices.length).toBeGreaterThan(0);
@@ -46,12 +46,12 @@ describe("gameStore progression", () => {
   it("queues repeated level gains from a single XP pickup", () => {
     useSessionStore.getState().startGame(CharacterId.Srulik);
 
-    useSessionStore.getState().addXp(250);
+    useSessionStore.getState().addXp(22);
 
     let state = useSessionStore.getState();
     expect(state.level).toBe(3);
-    expect(state.xp).toBe(30);
-    expect(state.nextLevelXp).toBe(144);
+    expect(state.xp).toBe(2);
+    expect(state.nextLevelXp).toBe(25);
     expect(state.pendingLevelUps).toBe(1);
     expect(state.pauseReason).toBe(PauseReason.LevelUp);
 
@@ -145,7 +145,7 @@ describe("gameStore upgrade flow", () => {
   it("applies upgrade and consumes level-up choice", () => {
     useSessionStore.getState().startGame(CharacterId.Srulik);
 
-    useSessionStore.getState().addXp(150);
+    useSessionStore.getState().addXp(7);
 
     const state = useSessionStore.getState();
     expect(state.pauseReason).toBe(PauseReason.LevelUp);

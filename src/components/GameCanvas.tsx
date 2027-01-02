@@ -1,6 +1,6 @@
-import { Canvas } from "@react-three/fiber";
+import { Canvas, useThree } from "@react-three/fiber";
 import { OrthographicCamera } from "@react-three/drei";
-import { Suspense } from "react";
+import { Suspense, useLayoutEffect } from "react";
 import { styled } from "@linaria/react";
 
 import { Player } from "./Player";
@@ -20,7 +20,8 @@ import { MetersManager } from "./MetersManager";
 import { ObstaclesView } from "./ObstaclesView";
 import { HazardsView } from "./HazardsView";
 import { FloatingDamageNumbers } from "./FloatingDamageNumbers";
-import { VIEWPORT_CONFIG } from "../data/config/viewportConfig";
+import { getCameraZoom } from "../utils/rendering/cameraZoom";
+import { capClockDelta } from "../utils/app/frameTime";
 
 const CanvasContainer = styled.div`
   width: 100%;
@@ -31,6 +32,28 @@ const CanvasContainer = styled.div`
     pointer-events: none;
   }
 `;
+
+/** The game camera; its zoom follows the canvas size (zoomed out on a phone). */
+const GameCamera = () => {
+  const size = useThree((state) => state.size);
+  const camera = useThree((state) => state.camera);
+  const zoom = getCameraZoom(size);
+
+  useLayoutEffect(() => {
+    camera.zoom = zoom;
+    camera.updateProjectionMatrix();
+  }, [camera, zoom]);
+
+  return (
+    <OrthographicCamera
+      makeDefault
+      position={[0, 0, 10]}
+      zoom={zoom}
+      near={0.1}
+      far={1000}
+    />
+  );
+};
 
 interface GameCanvasProps {
   /** False while a menu is on top, so the canvas ignores pointer input. */
@@ -45,17 +68,12 @@ export const GameCanvas = ({ interactive }: GameCanvasProps) => {
         dpr={1}
         frameloop="always"
         gl={{ antialias: false }}
+        onCreated={({ clock }) => capClockDelta(clock)}
       >
         <color attach="background" args={["#111"]} />
         <Suspense fallback={null}>
           <GameLoop />
-          <OrthographicCamera
-            makeDefault
-            position={[0, 0, 10]}
-            zoom={VIEWPORT_CONFIG.CAMERA_ZOOM}
-            near={0.1}
-            far={1000}
-          />
+          <GameCamera />
           <ambientLight intensity={0.5} />
           <directionalLight position={[10, 10, 5]} intensity={1} />
 

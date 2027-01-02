@@ -13,7 +13,8 @@ export type WeaponPattern =
   | "projectile_radial" // a ring in every direction
   | "orbital" // circles the player
   | "melee_slash" // swings next to the player
-  | "aura"; // permanent circle around the player
+  | "aura" // permanent circle around the player
+  | "column"; // a pulse above and below the player
 
 export const WEAPON_PATTERNS: Record<WeaponId, WeaponPattern> = {
   [WeaponId.Sabra]: "projectile_closest",
@@ -28,4 +29,5 @@ export const WEAPON_PATTERNS: Record<WeaponId, WeaponPattern> = {
   [WeaponId.UnholySelichot]: "orbital",
   [WeaponId.Crowbar]: "melee_slash",
   [WeaponId.Amba]: "aura",
+  [WeaponId.WomensSong]: "column",
 };

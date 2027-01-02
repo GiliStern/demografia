@@ -34,6 +34,7 @@ describe("gameplayContext", () => {
           armor: 0,
           magnet: 0,
         }) as import("@/types").PlayerStats,
+      getStageId: () => "tel_aviv",
       getWeaponStats: () =>
         ({
           damage: 5,

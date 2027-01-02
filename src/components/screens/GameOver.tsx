@@ -3,8 +3,14 @@ import { useSessionStore } from "@/store/sessionStore";
 import { useProgressStore } from "@/store/progressStore";
 import { UI_STRINGS } from "@/data/config/ui";
 import { formatTime } from "@/utils/format/time";
-import { useState } from "react";
-import { WaveId } from "@/data/config/waves";
+import { Fragment, useState } from "react";
+import { icons } from "@/assets/assetPaths";
+import { WEAPONS } from "@/data/config/weaponsConfig";
+import { runStats } from "@/simulation/runStats";
+import type { WeaponId } from "@/types";
+import { getQuest } from "@/utils/meta/quests";
+import { getRewardView } from "@/utils/meta/rewardView";
+import { SpriteFrame } from "../ui/SpriteFrame";
 import { Button } from "../ui/Button";
 import { LeaderboardTable } from "../ui/LeaderboardTable";
 import { ScoreSubmitForm } from "../ui/ScoreSubmitForm";
@@ -60,6 +66,28 @@ const Value = styled.span`
   text-align: end;
 `;
 
+const Unlocked = styled(Panel)`
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--px) * 3);
+  padding: calc(var(--px) * 3);
+  outline: var(--px) solid var(--c-gold);
+  outline-offset: var(--px);
+`;
+
+const UnlockedText = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: var(--px);
+  font-size: var(--fs-xs);
+
+  strong {
+    color: var(--c-gold);
+    font-size: var(--fs-sm);
+  }
+`;
+
 const Buttons = styled.div`
   display: flex;
   flex-wrap: wrap;
@@ -79,6 +107,20 @@ export const GameOver = () => {
   const highScores = useProgressStore((state) => state.highScores);
   const level = useSessionStore((state) => state.level);
   const [sentCount, setSentCount] = useState(0);
+  const newQuests = useSessionStore((state) => state.newQuests);
+  const stageId = useSessionStore((state) => state.stageId);
+  // The tally of the run that just ended; it is replaced when the next starts.
+  const [weaponRows] = useState(() => {
+    const run = runStats.get();
+    return Object.entries(run.damageByWeapon)
+      .map(([id, damage]) => ({
+        id,
+        name: WEAPONS[id as WeaponId]?.name_he ?? id,
+        damage: Math.round(damage),
+        kills: run.killsByWeapon[id] ?? 0,
+      }))
+      .sort((a, b) => b.damage - a.damage);
+  });
 
   return (
     <Screen overlay focusKey="game-over">
@@ -93,6 +135,26 @@ export const GameOver = () => {
           <NewRecord>{UI_STRINGS.game_over.new_highscore}</NewRecord>
         )}
 
+        {newQuests.map((id) => {
+          const quest = getQuest(id);
+          if (!quest) return null;
+          const reward = quest.reward && getRewardView(quest.reward);
+          return (
+            <Unlocked key={id} role="status">
+              <SpriteFrame src={reward?.iconUrl ?? icons.coin} size={56} />
+              <UnlockedText>
+                <span>{UI_STRINGS.unlocks.new_banner}</span>
+                <strong>{quest.name_he}</strong>
+                <span>{quest.description_he}</span>
+                <span>
+                  {reward && `${UI_STRINGS.unlocks.opens}: ${reward.name} · `}
+                  {quest.gold} {UI_STRINGS.chest.gold_suffix}
+                </span>
+              </UnlockedText>
+            </Unlocked>
+          );
+        })}
+
         <Table>
           <Label>{UI_STRINGS.common.time}</Label>
           <Value>{formatTime(runTimer)}</Value>
@@ -106,7 +168,7 @@ export const GameOver = () => {
           <Button
             tone="primary"
             size="lg"
-            onClick={() => startGame(characterId)}
+            onClick={() => startGame(characterId, stageId)}
           >
             {UI_STRINGS.common.restart}
           </Button>
@@ -115,10 +177,25 @@ export const GameOver = () => {
           </Button>
         </Buttons>
 
+        {weaponRows.length > 0 && (
+          <Table>
+            <TableHeading>{UI_STRINGS.game_over.weapons}</TableHeading>
+            {weaponRows.map((row) => (
+              <Fragment key={row.id}>
+                <Label>{row.name}</Label>
+                <span>
+                  {UI_STRINGS.game_over.damage} {row.damage} ·{" "}
+                  {UI_STRINGS.game_over.kills} {row.kills}
+                </span>
+              </Fragment>
+            ))}
+          </Table>
+        )}
+
         <ScoreSubmitForm
           run={{
             characterId,
-            stage: WaveId.TelAviv,
+            stage: stageId,
             timeSeconds: runTimer,
             kills: killCount,
             level,

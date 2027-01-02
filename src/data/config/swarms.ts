@@ -7,7 +7,8 @@ import { WaveId } from "./waves";
  *
  * - `ring`: the enemies close in on the player from every side.
  * - `flyby`: a flock crosses the screen in a straight line, over obstacles,
- *   without chasing the player, and leaves.
+ *   without chasing the player, and leaves. Flocks come often and without a
+ *   warning: they are part of the street, not an event.
  * - `wall`: two lines of tough enemies close in from opposite sides of the
  *   screen and march across it. `count` is how many lines thick each is.
  * - `charge`: a tight column rushes across the screen from one side, straight
@@ -46,8 +47,8 @@ export const SWARM_TUNING = {
   wallLayerGap: 1.2,
   /** A wall walks slower than its enemies normally do… */
   wallSpeedMultiplier: 0.55,
-  /** …and each of them takes this many times the usual beating. */
-  wallHpMultiplier: 3,
+  /** …and each of them has this much HP for every level of the player. */
+  wallHpPerLevel: 30,
   /** How many enemies ride side by side in a charge. */
   chargeLanes: 3,
   /** Gap between the lanes, and between one rank and the next. */
@@ -62,40 +63,34 @@ export const SWARM_TUNING = {
 /** When a stage's list runs out, swarms keep coming at this interval. */
 export const ENDLESS_SWARM_INTERVAL = 30;
 
+/**
+ * As in Mad Forest, nothing happens before 2:00. After that flocks of crows
+ * are the running event, in bursts; a wall comes with each boss, and the
+ * protest is the one big set piece.
+ */
 export const SWARMS: Record<WaveId, SwarmSpawn[]> = {
   [WaveId.TelAviv]: [
-    { time: 40, kind: "ring", enemyId: EnemyId.StreetCats, count: 24 },
-    { time: 75, kind: "flyby", enemyId: EnemyId.Crows, count: 36 },
-    { time: 105, kind: "ring", enemyId: EnemyId.StreetCats, count: 32 },
-    { time: 135, kind: "flyby", enemyId: EnemyId.Crows, count: 48 },
-    { time: 150, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 12 },
-    { time: 170, kind: "ring", enemyId: EnemyId.Hipster, count: 20 },
-    { time: 185, kind: "wall", enemyId: EnemyId.Hipster, count: 1 },
-    { time: 200, kind: "flyby", enemyId: EnemyId.Crows, count: 60 },
-    { time: 225, kind: "ring", enemyId: EnemyId.StreetCats, count: 44 },
-    { time: 245, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 18 },
-    { time: 265, kind: "flyby", enemyId: EnemyId.Crows, count: 72 },
-    { time: 295, kind: "ring", enemyId: EnemyId.Hipster, count: 28 },
-    { time: 320, kind: "flyby", enemyId: EnemyId.Crows, count: 80 },
-    { time: 335, kind: "wall", enemyId: EnemyId.Tourist, count: 1 },
-    { time: 350, kind: "ring", enemyId: EnemyId.StreetCats, count: 56 },
-    { time: 370, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 24 },
-    { time: 385, kind: "flyby", enemyId: EnemyId.Crows, count: 88 },
-    { time: 410, kind: "ring", enemyId: EnemyId.Tourist, count: 24 },
+    { time: 120, kind: "flyby", enemyId: EnemyId.Crows, count: 24 },
+    { time: 125, kind: "flyby", enemyId: EnemyId.Crows, count: 24 },
+    { time: 210, kind: "flyby", enemyId: EnemyId.Crows, count: 30 },
+    { time: 270, kind: "flyby", enemyId: EnemyId.Crows, count: 36 },
+    { time: 310, kind: "wall", enemyId: EnemyId.Tourist, count: 1 },
+    { time: 390, kind: "flyby", enemyId: EnemyId.Crows, count: 44 },
+    { time: 430, kind: "flyby", enemyId: EnemyId.Crows, count: 50 },
+    { time: 435, kind: "flyby", enemyId: EnemyId.Crows, count: 50 },
+    { time: 440, kind: "flyby", enemyId: EnemyId.Crows, count: 50 },
+    { time: 455, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 18 },
     // The Kaplan protest: one huge crowd.
     {
-      time: 450,
+      time: 480,
       kind: "ring",
       enemyId: EnemyId.Protester,
-      count: 90,
+      count: 70,
       nameHe: "מחאת קפלן",
     },
-    { time: 470, kind: "ring", enemyId: EnemyId.StreetCats, count: 64 },
-    { time: 485, kind: "wall", enemyId: EnemyId.Hipster, count: 2 },
-    { time: 500, kind: "ring", enemyId: EnemyId.Hipster, count: 36 },
-    { time: 515, kind: "charge", enemyId: EnemyId.ScooterSwarm, count: 30 },
-    { time: 530, kind: "flyby", enemyId: EnemyId.Crows, count: 112 },
-    { time: 560, kind: "ring", enemyId: EnemyId.StreetCats, count: 72 },
-    { time: 585, kind: "flyby", enemyId: EnemyId.Crows, count: 120 },
+    { time: 510, kind: "flyby", enemyId: EnemyId.Crows, count: 60 },
+    { time: 555, kind: "flyby", enemyId: EnemyId.Crows, count: 70 },
+    { time: 570, kind: "flyby", enemyId: EnemyId.Crows, count: 70 },
+    { time: 610, kind: "wall", enemyId: EnemyId.Tourist, count: 1 },
   ],
 };

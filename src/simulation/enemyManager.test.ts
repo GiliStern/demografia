@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { resetEnemyManager, getEnemyManager } from "./enemyManager";
+import { resetEnemyManager, getEnemyManager,
+  createContactDamageReporter,
+} from "./enemyManager";
 import { EnemyId } from "@/types";
 import { getEnemy } from "@/data/config/enemiesNormalized";
 
@@ -51,9 +53,9 @@ describe("enemyManager", () => {
       { x: 0, y: 0 },
       enemyData,
     );
-    expect(manager.getEnemy("enemy-1")?.hp).toBe(5);
+    expect(manager.getEnemy("enemy-1")?.hp).toBe(3);
 
-    manager.applyDamage("enemy-1", 3);
+    manager.applyDamage("enemy-1", 1);
     expect(manager.getEnemy("enemy-1")?.hp).toBe(2);
 
     manager.applyDamage("enemy-1", 5);
@@ -73,7 +75,7 @@ describe("enemyManager", () => {
     const ev = deathEvents[0]!;
     expect(ev.id).toBe("enemy-1");
     expect(ev.typeId).toBe(EnemyId.StreetCats);
-    expect(ev.xpDrop).toBe(30);
+    expect(ev.xpDrop).toBe(0.7);
     expect(manager.hasEnemy("enemy-1")).toBe(false);
   });
 
@@ -148,7 +150,7 @@ describe("enemyManager", () => {
       expect(enemy).toBeDefined();
       expect(enemy!.knockbackVelocity.x).toBeGreaterThan(0);
       expect(enemy!.knockbackVelocity.y).toBe(0);
-      expect(enemy!.hp).toBe(4); // 5 - 1 damage
+      expect(enemy!.hp).toBe(2); // 3 - 1 damage
       expect(enemy!.flashTimer).toBeGreaterThan(0);
     });
 
@@ -164,7 +166,7 @@ describe("enemyManager", () => {
       expect(enemy).toBeDefined();
       expect(enemy!.knockbackVelocity.x).toBe(0);
       expect(enemy!.knockbackVelocity.y).toBe(0);
-      expect(enemy!.hp).toBe(9); // 10 - 1 damage
+      expect(enemy!.hp).toBe(hipsterData.stats.hp - 1);
       expect(enemy!.flashTimer).toBeGreaterThan(0); // flash still applies
     });
 
@@ -234,31 +236,6 @@ describe("enemyManager read helpers", () => {
     manager.forEachEnemy((e) => visited.push(e.id));
     expect(visited).toEqual(manager.getSnapshot().map((e) => e.id));
     expect(visited).toEqual(["c1", "c2", "h1"]);
-  });
-
-  it("lets the tick context keep walking enemies out of obstacles", () => {
-    const manager = getEnemyManager();
-    const enemyData = getEnemy(EnemyId.StreetCats);
-    if (!enemyData) throw new Error("Enemy data not found");
-    manager.spawnEnemy("enemy-1", EnemyId.StreetCats, { x: 0, y: 0 }, enemyData);
-
-    const resolveObstacles = vi.fn((position: { x: number; y: number }) => {
-      position.y = 7;
-    });
-    manager.tick(0.1, 0, {
-      getPlayerPosition: () => ({ x: 10, y: 0 }),
-      getViewportBounds: () => null,
-      getCullDistance: () => 9999,
-      reportContactDamage: vi.fn(),
-      resolveObstacles,
-    });
-
-    expect(resolveObstacles).toHaveBeenCalledWith(
-      expect.anything(),
-      { x: 10, y: 0 },
-      enemyData.stats.speed * 0.1,
-    );
-    expect(manager.getEnemy("enemy-1")?.position.y).toBe(7);
   });
 
   it("marks a miniboss's death and never culls it for distance", () => {
@@ -370,5 +347,26 @@ describe("enemyManager flyers", () => {
     expect(events).toHaveLength(1);
     expect(events[0]?.wasCulled).toBe(true);
     expect(manager.hasEnemy("crow")).toBe(false);
+  });
+});
+
+describe("contact damage", () => {
+  it("lands by the time of the run, however fast the run is played", () => {
+    const takeDamage = vi.fn();
+    let time = 1;
+    const report = createContactDamageReporter(takeDamage, () => time);
+
+    report(1);
+    report(1);
+    expect(takeDamage).toHaveBeenCalledExactlyOnceWith(1);
+
+    time = 1.6;
+    report(1);
+    expect(takeDamage).toHaveBeenLastCalledWith(2);
+
+    // A new run starts its clock over.
+    time = 0;
+    report(3);
+    expect(takeDamage).toHaveBeenLastCalledWith(3);
   });
 });

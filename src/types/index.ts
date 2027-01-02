@@ -6,6 +6,7 @@
 // Domain
 export type {
   CharacterData,
+  CharacterGrowth,
   EnemyData,
   FloorPickupData,
   PassiveData,

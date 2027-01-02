@@ -3,7 +3,7 @@
  * Use this in gameplay code instead of raw WAVES.
  */
 
-import { WAVE_PRESSURE, WaveId, WAVES } from "./waves";
+import { WaveId, WAVES } from "./waves";
 import { normalizeWaveData, type WaveDataRuntime } from "../normalizeConfig";
 import { createNormalizedArrayAccessor } from "../createNormalizedAccessor";
 
@@ -13,17 +13,7 @@ export const getNormalizedWaves = createNormalizedArrayAccessor<
   WaveId,
   (typeof WAVES)[WaveId][number],
   WaveDataRuntime
->(getRawWaves, (raw) => {
-  const wave = normalizeWaveData(raw);
-  return {
-    ...wave,
-    enemies: wave.enemies.map((enemy) => ({
-      ...enemy,
-      spawnInterval: enemy.spawnInterval / WAVE_PRESSURE.spawnRate,
-      maxActive: Math.round(enemy.maxActive * WAVE_PRESSURE.maxActive),
-    })),
-  };
-});
+>(getRawWaves, normalizeWaveData);
 
 /**
  * Returns the end time (seconds) of the last wave for a stage.

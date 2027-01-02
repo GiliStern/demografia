@@ -75,8 +75,8 @@ export const isEvolutionChoice = (choice: UpgradeOption): boolean =>
   choice.kind === ItemKind.Weapon && choice.evolvesFrom !== undefined;
 
 /**
- * Picks `count` choices from an already shuffled list. Evolutions always make
- * the cut and are listed first; the rest keep their shuffled order.
+ * Picks `count` choices from an already ordered list. Evolutions always make
+ * the cut and are listed first; the rest keep their order.
  */
 export const pickUpgradeChoices = (
   shuffled: UpgradeOption[],

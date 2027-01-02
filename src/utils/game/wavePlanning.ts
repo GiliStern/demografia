@@ -39,7 +39,7 @@ export function shouldSpawnEnemy(
   spawnRateMultiplier = 1
 ): boolean {
   return (
-    activeCount < config.maxActive &&
+    activeCount < config.minAlive &&
     now - lastSpawn >= config.spawnInterval / spawnRateMultiplier
   );
 }
@@ -95,6 +95,41 @@ export function getEnemyTypesToSpawnByCount(
   }
 
   return toSpawn;
+}
+
+export interface SpawnOrder {
+  id: EnemyId;
+  /** How many to bring in now. */
+  count: number;
+  groupSpawn: boolean;
+}
+
+/**
+ * What to spawn this frame, and how many of each, by the rule of Vampire
+ * Survivors: once per interval a kind below its floor is topped up to it, and
+ * a kind already there still gets one more, so a crowd nobody thins out keeps
+ * growing. `maxBurst` limits what one interval brings of one kind.
+ */
+export function getSpawnOrders(
+  wave: WaveDataRuntime,
+  getActiveCount: (typeId: EnemyId) => number,
+  tracker: SpawnTracker,
+  now: number,
+  spawnRateMultiplier = 1,
+  maxBurst = Infinity
+): SpawnOrder[] {
+  const orders: SpawnOrder[] = [];
+  for (const config of wave.enemies) {
+    const lastSpawn = tracker[config.id]?.lastSpawn ?? -Infinity;
+    if (now - lastSpawn < config.spawnInterval / spawnRateMultiplier) continue;
+    const missing = config.minAlive - getActiveCount(config.id);
+    orders.push({
+      id: config.id,
+      count: Math.max(1, Math.min(missing, maxBurst)),
+      groupSpawn: config.groupSpawn ?? false,
+    });
+  }
+  return orders;
 }
 
 /**

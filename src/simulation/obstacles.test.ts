@@ -94,29 +94,6 @@ describe("obstacle collision", () => {
       Math.hypot(position.x - obstacle.x, position.y - obstacle.y),
     ).toBeCloseTo(obstacle.radius + 0.3);
   });
-
-  it("lets a walker get around an obstacle that is straight in its way", () => {
-    const reach = obstacle.radius + 0.3;
-    const position = { x: obstacle.x - reach - 1, y: obstacle.y };
-    const target = { x: obstacle.x + reach + 1, y: obstacle.y };
-    const speed = 2;
-    const delta = 1 / 60;
-
-    let steps = 0;
-    while (Math.hypot(target.x - position.x, target.y - position.y) > 0.1) {
-      const dx = target.x - position.x;
-      const dy = target.y - position.y;
-      const length = Math.hypot(dx, dy);
-      position.x += (dx / length) * speed * delta;
-      position.y += (dy / length) * speed * delta;
-      field.resolve(position, 0.3, target, speed * delta);
-      expect(
-        Math.hypot(position.x - obstacle.x, position.y - obstacle.y),
-      ).toBeGreaterThanOrEqual(reach - 1e-6);
-      if (++steps > 2000) throw new Error("walker is stuck");
-    }
-    expect(steps).toBeLessThan(600);
-  });
 });
 
 describe("obstacle formations", () => {

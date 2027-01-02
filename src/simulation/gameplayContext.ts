@@ -1,3 +1,5 @@
+import { runStats } from "./runStats";
+import { useSettingsStore } from "@/store/settingsStore";
 /**
  * GameplayContext - Explicit, injectable facade for simulation systems.
  * Replaces ad-hoc multi-store access with a single abstraction.
@@ -5,8 +7,6 @@
  */
 
 import { getEnemyShotManager } from "./enemyShotManager";
-import { WALKER_RADIUS } from "@/data/config/obstacles";
-import { getObstacleField } from "./obstacleField";
 import type {
   CentralizedProjectile,
   FloorPickupPayload,
@@ -45,6 +45,7 @@ export interface GameplayContext {
   getEnemyPositions(): EnemyPositionMap;
   getViewportBounds(): ViewportBounds | null;
   getCullDistance(): number;
+  getStageId(): string;
   getSessionState(): { isRunning: boolean; isPaused: boolean };
 
   /** Command APIs */
@@ -59,8 +60,9 @@ export interface GameplayContext {
 }
 
 function createDefaultGameplayContext(): GameplayContext {
-  const contactReporter = createContactDamageReporter((amount) =>
-    usePlayerStore.getState().takeDamage(amount),
+  const contactReporter = createContactDamageReporter(
+    (amount) => usePlayerStore.getState().takeDamage(amount),
+    () => useSessionStore.getState().runTimer,
   );
 
   // Built once: these are requested every frame (and once per orbiting body).
@@ -70,12 +72,15 @@ function createDefaultGameplayContext(): GameplayContext {
     getMeterPositions: () => getMeterManager().getMeterPositions(),
     getViewportBounds: () => useGameStore.getState().viewportBounds,
     getPlayerPosition: () => usePlayerStore.getState().playerPosition,
-    applyEnemyHit: ({ enemyId, damage, knockback, hitDir }) => {
+    applyEnemyHit: ({ enemyId, damage, knockback, hitDir, weaponId }) => {
       const enemies = getEnemyManager();
       // A dying enemy takes no more hits: no damage number and no sound either.
-      if (!enemies.applyHit(enemyId, damage, knockback, hitDir)) return;
+      if (!enemies.applyHit(enemyId, damage, knockback, hitDir, weaponId)) {
+        return;
+      }
+      if (weaponId) runStats.recordDamage(weaponId, damage);
       const position = enemies.getEnemy(enemyId)?.position;
-      if (position) {
+      if (position && useSettingsStore.getState().damageNumbers) {
         getFloatingDamageManager().add(position.x, position.y, damage);
       }
       playSfx(sfx.hit);
@@ -84,6 +89,7 @@ function createDefaultGameplayContext(): GameplayContext {
     onMeterHit: (meterId) => {
       const position = getMeterManager().destroyMeter(meterId);
       if (!position) return;
+      runStats.recordMeterBroken();
 
       const playerLevel = useSessionStore.getState().level;
       const luck = usePlayerStore.getState().getEffectivePlayerStats().luck;
@@ -130,9 +136,6 @@ function createDefaultGameplayContext(): GameplayContext {
       const { runTimer, freezeEndTime } = useSessionStore.getState();
       return runTimer < freezeEndTime;
     },
-    resolveObstacles: (position, toward, step) => {
-      getObstacleField().resolve(position, WALKER_RADIUS, toward, step);
-    },
   };
 
   const xpOrbTickContext: XpOrbTickContext = {
@@ -153,6 +156,7 @@ function createDefaultGameplayContext(): GameplayContext {
     getPlayerDirection: () => usePlayerStore.getState().playerDirection,
     getEffectivePlayerStats: () =>
       usePlayerStore.getState().getEffectivePlayerStats(),
+    getStageId: () => useSessionStore.getState().stageId,
     getWeaponStats: (weaponId) =>
       useWeaponsStore
         .getState()

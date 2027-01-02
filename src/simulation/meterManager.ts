@@ -2,7 +2,7 @@
  * Meter Manager
  *
  * Object-pooled destructible parking meters (light sources).
- * Spawn/cull driven by MetersManager component; collision handled in projectile tick.
+ * Spawning is driven by MetersManager component; collision handled in projectile tick.
  */
 
 import { generatePrefixedId } from "@/utils/common/idGenerator";
@@ -28,7 +28,8 @@ export interface MeterManager {
   clearAll(): void;
 }
 
-const MAX_METERS = 10;
+/** As the light sources of Mad Forest. */
+export const MAX_METERS = 10;
 
 export function createMeterManager(): MeterManager {
   const pool: MeterRuntimeState[] = [];
@@ -49,7 +50,11 @@ export function createMeterManager(): MeterManager {
 
   return {
     spawnMeter(position) {
-      if (active.size >= MAX_METERS) return "";
+      // Full: the oldest one makes room, so there is always a fresh one near.
+      if (active.size >= MAX_METERS) {
+        const [oldest] = active.keys();
+        if (oldest !== undefined) this.destroyMeter(oldest);
+      }
 
       const meter = getOrCreateFromPool();
       meter.position = { ...position };

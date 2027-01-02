@@ -10,7 +10,8 @@
  * close enough together that nothing can walk between them (a row of
  * planters, benches in a U). Formations are what really block the way.
  *
- * Obstacles only block movement (player and enemies). Projectiles fly over.
+ * Obstacles only block the player. Enemies walk through them, as in Vampire
+ * Survivors, and projectiles fly over.
  */
 
 export interface ObstacleKind {
@@ -69,18 +70,10 @@ export interface ObstacleField {
     visit: (obstacle: Obstacle) => void,
   ): void;
   /**
-   * Pushes a circle out of any obstacle it overlaps, in place. With `toward`,
-   * a blocked circle also slides sideways by `slideStep` around the obstacle
-   * in the direction that brings it closer to that point, so walkers heading
-   * straight at an obstacle go around it instead of pressing against it.
-   * Returns true when something was in the way.
+   * Pushes a circle out of any obstacle it overlaps, in place. Returns true
+   * when something was in the way.
    */
-  resolve(
-    position: Point,
-    radius: number,
-    toward?: Point,
-    slideStep?: number,
-  ): boolean;
+  resolve(position: Point, radius: number): boolean;
 }
 
 const MAX_CACHED_CELLS = 4096;
@@ -99,6 +92,24 @@ const hashCell = (
   h = Math.imul(h ^ (h >>> 13), 3266489917);
   h ^= h >>> 16;
   return (h >>> 0) / 4294967296;
+};
+
+/** Moves a circle that overlaps the obstacle to its edge. */
+const pushOut = (
+  position: Point,
+  obstacle: Obstacle,
+  radius: number,
+): boolean => {
+  const dx = position.x - obstacle.x;
+  const dy = position.y - obstacle.y;
+  const reach = obstacle.radius + radius;
+  const distanceSq = dx * dx + dy * dy;
+  if (distanceSq >= reach * reach) return false;
+  const distance = Math.sqrt(distanceSq);
+  // Dead centre has no way out; pick one.
+  position.x = obstacle.x + (distance > 1e-6 ? dx / distance : 1) * reach;
+  position.y = obstacle.y + (distance > 1e-6 ? dy / distance : 0) * reach;
+  return true;
 };
 
 export const createObstacleField = (
@@ -195,48 +206,17 @@ export const createObstacleField = (
     }
   };
 
-  const resolve: ObstacleField["resolve"] = (
-    position,
-    radius,
-    toward,
-    slideStep = 0,
-  ) => {
+  const resolve: ObstacleField["resolve"] = (position, radius) => {
     let blocked = false;
-    const lastX = Math.floor((position.x + radius) / cellSize);
-    const lastY = Math.floor((position.y + radius) / cellSize);
-    const firstY = Math.floor((position.y - radius) / cellSize);
-    for (
-      let cellX = Math.floor((position.x - radius) / cellSize);
-      cellX <= lastX;
-      cellX++
-    ) {
-      for (let cellY = firstY; cellY <= lastY; cellY++) {
-        for (const obstacle of getCellObstacles(cellX, cellY)) {
-          const dx = position.x - obstacle.x;
-          const dy = position.y - obstacle.y;
-          const reach = obstacle.radius + radius;
-          const distanceSq = dx * dx + dy * dy;
-          if (distanceSq >= reach * reach) continue;
-
-          blocked = true;
-          const distance = Math.sqrt(distanceSq);
-          // Dead centre has no way out; pick one.
-          const nx = distance > 1e-6 ? dx / distance : 1;
-          const ny = distance > 1e-6 ? dy / distance : 0;
-          position.x = obstacle.x + nx * reach;
-          position.y = obstacle.y + ny * reach;
-
-          if (toward && slideStep > 0) {
-            // Tangent of the circle, turned to the side the target is on.
-            const side =
-              -ny * (toward.x - position.x) + nx * (toward.y - position.y);
-            const turn = side >= 0 ? 1 : -1;
-            position.x += -ny * turn * slideStep;
-            position.y += nx * turn * slideStep;
-          }
-        }
-      }
-    }
+    forEachInRect(
+      position.x - radius,
+      position.y - radius,
+      position.x + radius,
+      position.y + radius,
+      (obstacle) => {
+        if (pushOut(position, obstacle, radius)) blocked = true;
+      },
+    );
     return blocked;
   };
 

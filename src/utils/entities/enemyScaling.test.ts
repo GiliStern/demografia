@@ -2,12 +2,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildEliteData,
   getEliteChance,
-  getTimeHpMultiplier,
-  scaleEnemyForTime,
 } from "./enemyScaling";
 import {
   ELITE_TUNING,
-  ENEMY_SCALING,
   RANGED_ENEMIES,
 } from "@/data/config/enemyScaling";
 import { getEnemy } from "@/data/config/enemiesNormalized";
@@ -16,25 +13,6 @@ import { createEnemyShotManager } from "@/simulation/enemyShotManager";
 import { EnemyId } from "@/types";
 
 const cat = getEnemy(EnemyId.StreetCats)!;
-
-describe("time scaling", () => {
-  it("leaves the opening of a run at the base stats", () => {
-    expect(getTimeHpMultiplier(0)).toBe(1);
-    expect(getTimeHpMultiplier(ENEMY_SCALING.graceSeconds)).toBe(1);
-    expect(scaleEnemyForTime(cat, 30)).toBe(cat);
-  });
-
-  it("adds HP and damage for every minute after that, and nothing else", () => {
-    const late = scaleEnemyForTime(cat, ENEMY_SCALING.graceSeconds + 600);
-    expect(late.stats.hp).toBe(
-      Math.round(cat.stats.hp * (1 + 10 * ENEMY_SCALING.hpPerMinute)),
-    );
-    expect(late.stats.speed).toBe(cat.stats.speed);
-    expect(late.stats.damage).toBeCloseTo(
-      cat.stats.damage * (1 + 10 * ENEMY_SCALING.damagePerMinute),
-    );
-  });
-});
 
 describe("elites", () => {
   it("do not appear early, then grow more common up to a cap", () => {

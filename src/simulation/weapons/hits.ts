@@ -1,4 +1,5 @@
 import { METER_COLLISION_RADIUS } from "@/data/config/meters";
+import type { WeaponId } from "@/types";
 import type { Vec2 } from "@/utils/weapons/weaponMath";
 import { getEnemyManager } from "../enemyManager";
 import type { GameplayContext } from "../gameplayContext";
@@ -8,6 +9,8 @@ export const ENEMY_HIT_RADIUS = 0.5;
 
 interface AreaHitParams {
   ctx: GameplayContext;
+  /** The weapon doing the hitting, for the kill and damage statistics. */
+  weaponId: WeaponId;
   damage: number;
   knockback: number;
   /** Does the shape touch a circle of this radius at this position? */
@@ -24,6 +27,7 @@ interface AreaHitParams {
  */
 export const hitEverythingInArea = ({
   ctx,
+  weaponId,
   damage,
   knockback,
   touches,
@@ -45,6 +49,7 @@ export const hitEverythingInArea = ({
       damage,
       knockback,
       hitDir: pushDirection(enemy.position),
+      weaponId,
     });
   });
 

@@ -58,6 +58,9 @@ export function isInViewport(
   );
 }
 
+/** Share of spawns that arrive in front of a moving player. */
+export const SPAWN_AHEAD_SHARE = 0.5;
+
 /**
  * Get a random spawn position just outside the viewport
  * Used for Vampire Survivors-style enemy spawning
@@ -65,9 +68,15 @@ export function isInViewport(
 export function getSpawnPositionOutsideViewport(
   playerPosition: { x: number; y: number },
   bounds: ViewportBounds,
-  spawnMargin = 2
+  spawnMargin = 2,
+  /** Where the player is heading; half of the spawns then come from ahead. */
+  heading?: { x: number; y: number }
 ): { x: number; y: number } {
-  const angle = Math.random() * Math.PI * 2;
+  const isMoving = heading !== undefined && (heading.x !== 0 || heading.y !== 0);
+  const angle =
+    isMoving && Math.random() < SPAWN_AHEAD_SHARE
+      ? Math.atan2(heading.y, heading.x) + (Math.random() - 0.5) * (Math.PI / 2)
+      : Math.random() * Math.PI * 2;
 
   // Choose whether to spawn on horizontal or vertical edge
   const spawnOnVertical = Math.abs(Math.sin(angle)) > Math.abs(Math.cos(angle));

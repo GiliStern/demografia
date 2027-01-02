@@ -5,7 +5,9 @@ import { useSessionStore } from "@/store/sessionStore";
 import { useWeaponsStore } from "@/store/weaponsStore";
 import { useBossStore } from "@/store/bossStore";
 import { getEventWarning } from "@/utils/game/eventWarning";
-import { WaveId } from "@/data/config/waves";
+import { icons } from "@/assets/assetPaths";
+import { useMobileDetection } from "@/hooks/utils/useMobileDetection";
+import { RelicCompass } from "./RelicCompass";
 import { UI_STRINGS } from "@/data/config/ui";
 import { getWeapon } from "@/data/config/weaponsNormalized";
 import { getPassive } from "@/data/config/passivesNormalized";
@@ -51,6 +53,12 @@ const LevelBadge = styled.div`
   font-weight: 800;
   line-height: 1;
   text-shadow: none;
+
+  /* On a phone the HUD gives the screen back to the game. */
+  @media (max-width: 768px) {
+    padding: 2px calc(var(--px) * 2);
+    font-size: var(--fs-sm);
+  }
 `;
 
 const Items = styled.div`
@@ -72,6 +80,10 @@ const Timer = styled.div`
   font-weight: 800;
   line-height: 1;
   direction: ltr;
+
+  @media (max-width: 768px) {
+    font-size: var(--fs-md);
+  }
 `;
 
 const Stats = styled.div`
@@ -99,14 +111,18 @@ const Kills = styled.div`
     width: 0.9em;
     height: 0.9em;
   }
+
+  @media (max-width: 768px) {
+    font-size: var(--fs-sm);
+  }
 `;
 
 const PauseButton = styled.button`
   display: none;
   align-items: center;
   justify-content: center;
-  width: 48px;
-  height: 48px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
   background: var(--c-panel);
@@ -162,6 +178,30 @@ const Warning = styled.div`
   }
 `;
 
+/** A relic was found, or the player got back up. */
+const Notice = styled.div`
+  padding: var(--px) calc(var(--px) * 3);
+  background: var(--c-green);
+  box-shadow: 0 0 0 var(--px) var(--c-ink);
+  color: var(--c-ink);
+  font-size: var(--fs-md);
+  font-weight: 800;
+  line-height: 1.2;
+  text-shadow: none;
+`;
+
+const Revivals = styled.div`
+  display: flex;
+  justify-content: center;
+  gap: var(--px);
+  margin-bottom: var(--px);
+
+  img {
+    width: 20px;
+    height: 20px;
+  }
+`;
+
 /** Shown while the red light holds the enemies. */
 const Frozen = styled.div`
   padding: var(--px) calc(var(--px) * 3);
@@ -212,19 +252,27 @@ export const InGameHUD = () => {
   const bossName = useBossStore((state) => state.name);
   const bossHp = useBossStore((state) => state.hpRatio);
   const warning = useSessionStore((state) =>
-    getEventWarning(WaveId.TelAviv, state.runTimer),
+    getEventWarning(state.stageId, state.runTimer),
   );
+  const notice = useSessionStore((state) =>
+    state.runTimer < state.noticeEndTime ? state.notice : null,
+  );
+  const revivalsLeft = useSessionStore((state) => state.revivalsLeft);
+  const isMobile = useMobileDetection();
+  const weaponSize = isMobile ? 30 : 44;
+  const passiveSize = isMobile ? 24 : 36;
   const frozenSeconds = useSessionStore((state) =>
     Math.max(0, Math.ceil(state.freezeEndTime - state.runTimer)),
   );
 
   return (
     <Layer>
+      <RelicCompass />
       <XpRow>
         <LevelBadge>
           {UI_STRINGS.common.level} {level}
         </LevelBadge>
-        <Meter tone="xp" value={xp / nextLevelXp} height={16} />
+        <Meter tone="xp" value={xp / nextLevelXp} height={isMobile ? 10 : 16} />
       </XpRow>
 
       <Items>
@@ -234,7 +282,7 @@ export const InGameHUD = () => {
             return (
               <IconSlot
                 key={weaponId}
-                size={44}
+                size={weaponSize}
                 src={weapon?.spriteConfig.iconUrl}
                 alt={weapon?.name_he ?? ""}
                 badge={weaponLevels[weaponId] ?? 1}
@@ -248,7 +296,7 @@ export const InGameHUD = () => {
             return (
               <IconSlot
                 key={passiveId}
-                size={36}
+                size={passiveSize}
                 src={passive?.spriteConfig.iconUrl}
                 alt={passive?.name_he ?? ""}
                 badge={passiveLevels[passiveId] ?? 1}
@@ -284,6 +332,7 @@ export const InGameHUD = () => {
 
       <Status>
         {warning && <Warning role="status">{warning}</Warning>}
+        {notice && <Notice role="status">{notice}</Notice>}
         {frozenSeconds > 0 && (
           <Frozen>
             {UI_STRINGS.hud.frozen} {frozenSeconds}
@@ -292,11 +341,18 @@ export const InGameHUD = () => {
       </Status>
 
       <Health>
+        {revivalsLeft > 0 && (
+          <Revivals aria-label={`${UI_STRINGS.hud.revivals}: ${revivalsLeft}`}>
+            {Array.from({ length: revivalsLeft }, (_, index) => (
+              <img key={index} src={icons.revival} alt="" aria-hidden />
+            ))}
+          </Revivals>
+        )}
         <Meter
           tone="health"
           value={currentHealth / maxHealth}
           label={`${Math.ceil(currentHealth)} / ${Math.ceil(maxHealth)}`}
-          height={24}
+          height={isMobile ? 18 : 24}
         />
       </Health>
     </Layer>

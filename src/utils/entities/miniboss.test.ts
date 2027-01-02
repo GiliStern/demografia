@@ -9,8 +9,8 @@ const cat = getEnemy(EnemyId.StreetCats)!;
 
 describe("buildMinibossData", () => {
   it("makes the enemy much tougher, bigger and harder to push", () => {
-    const boss = buildMinibossData(cat, 0);
-    expect(boss.stats.hp).toBe(cat.stats.hp * MINIBOSS_TUNING.hpMultiplier);
+    const boss = buildMinibossData(cat, 4);
+    expect(boss.stats.hp).toBe(MINIBOSS_TUNING.hpPerLevel * 4);
     expect(boss.stats.damage).toBeGreaterThan(cat.stats.damage);
     expect(boss.stats.speed).toBeLessThan(cat.stats.speed);
     expect(boss.stats.xpDrop).toBe(cat.stats.xpDrop * MINIBOSS_TUNING.xpMultiplier);
@@ -21,15 +21,15 @@ describe("buildMinibossData", () => {
     expect(boss.spriteConfig.textureUrl).toBe(cat.spriteConfig.textureUrl);
   });
 
-  it("gets tougher the later it appears", () => {
-    expect(buildMinibossData(cat, 300).stats.hp).toBeGreaterThan(
-      buildMinibossData(cat, 60).stats.hp,
+  it("gets tougher with the level of the player", () => {
+    expect(buildMinibossData(cat, 10).stats.hp).toBeGreaterThan(
+      buildMinibossData(cat, 5).stats.hp,
     );
   });
 
   it("leaves the regular enemy untouched", () => {
     const hp = cat.stats.hp;
-    buildMinibossData(cat, 120);
+    buildMinibossData(cat, 5);
     expect(cat.stats.hp).toBe(hp);
   });
 });

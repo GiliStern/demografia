@@ -15,10 +15,12 @@ export interface WeaponRuntime {
 export const buildWeaponRuntime = (
   stats: WeaponStats,
   playerStats: PlayerStats,
+  /** Damage multiplier of the stage being played. */
+  stageDamage = 1,
 ): WeaponRuntime => ({
-  damage: stats.damage * (playerStats.might || 1),
+  damage: stats.damage * (playerStats.might || 1) * stageDamage,
   speed: stats.speed,
-  duration: stats.duration,
+  duration: stats.duration * playerStats.duration,
   amount: stats.amount,
   cooldown: (stats.cooldown ?? Number.POSITIVE_INFINITY) * playerStats.cooldown,
   pierce: stats.pierce ?? 0,

@@ -7,9 +7,13 @@
  */
 
 import { RANGED_ENEMIES, type RangedAttack } from "@/data/config/enemyScaling";
-import type { EnemyId } from "@/types";
+import type { EnemyId, WeaponId } from "@/types";
 import type { EnemyDataRuntime } from "@/data/normalizeConfig";
 import type { ViewportBounds } from "@/types";
+import { VIEWPORT_CONFIG } from "@/data/config/viewportConfig";
+
+/** World units past the screen edge a flyer must reach before it is removed. */
+const FLYER_EXIT_MARGIN = 1.5;
 import { getEnemySpriteIndex } from "@/utils/entities/enemyAnimation";
 
 const CONTACT_RADIUS = 0.5;
@@ -63,6 +67,8 @@ export interface EnemyRuntimeState {
   ranged: RangedAttack | null;
   /** Seconds until a ranged enemy may shoot again. */
   shotCooldown: number;
+  /** The weapon that hit it last; null for a shofar or no hit at all. */
+  lastHitBy: WeaponId | null;
 }
 
 export interface EnemySpawnOptions {
@@ -81,6 +87,8 @@ export interface EnemyDeathEvent {
   xpDrop: number;
   isMiniboss: boolean;
   isBoss: boolean;
+  /** The weapon that landed the killing hit, when a weapon did. */
+  killedBy?: WeaponId | null;
   /** True when removed for being beyond cull distance (no rewards) */
   wasCulled?: boolean;
 }
@@ -91,16 +99,6 @@ export interface EnemyTickContext {
   getCullDistance: () => number;
   /** Throttled internally; call every frame for enemies in contact range */
   reportContactDamage: (amount: number) => void;
-  /**
-   * Keeps a walking enemy out of solid scenery: moves `position` in place,
-   * steering it around what blocks the way to `toward`. `step` is how far the
-   * enemy walks this frame.
-   */
-  resolveObstacles?: (
-    position: EnemyPosition,
-    toward: EnemyPosition,
-    step: number,
-  ) => void;
   /** While true the enemies stand still and hurt nobody; a boss ignores it. */
   isFrozen?: () => boolean;
   /** A ranged enemy shoots from `from` along the unit vector `direction`. */
@@ -130,6 +128,7 @@ export interface EnemyManager {
     damage: number,
     knockback: number,
     hitDir: { x: number; y: number },
+    source?: WeaponId,
   ): boolean;
   /** True while the enemy exists and has HP left (a dying enemy is not alive). */
   isAlive(id: string): boolean;
@@ -160,13 +159,15 @@ export interface EnemyManager {
 
 function createThrottledContactDamage(
   takeDamage: (amount: number) => number | void,
+  getTime: () => number,
 ): (amount: number) => void {
   let lastTime = 0;
   let accumulated = 0;
   return (amount: number) => {
     accumulated += amount;
-    const now = performance.now() / 1000;
-    if (now - lastTime >= CONTACT_DAMAGE_INTERVAL) {
+    const now = getTime();
+    // A clock that went back means a new run.
+    if (now < lastTime || now - lastTime >= CONTACT_DAMAGE_INTERVAL) {
       if (accumulated > 0) {
         takeDamage(accumulated);
         accumulated = 0;
@@ -218,6 +219,7 @@ export function createEnemyManager(): EnemyManager {
         isBoss: options?.boss !== undefined,
         hitRadius: options?.boss?.hitRadius ?? CONTACT_RADIUS,
         isElite: options?.isElite ?? false,
+        lastHitBy: null,
         ranged: options?.flight ? null : (RANGED_ENEMIES[typeId] ?? null),
         // The first shot comes a beat after the enemy gets in range.
         shotCooldown: 1,
@@ -227,6 +229,7 @@ export function createEnemyManager(): EnemyManager {
     applyDamage(id, damage) {
       const enemy = roster.get(id);
       if (!enemy || enemy.hp <= 0) return false;
+      enemy.lastHitBy = null;
       const newHp = Math.max(0, enemy.hp - damage);
       enemy.hp = newHp;
       if (newHp <= 0) {
@@ -236,9 +239,10 @@ export function createEnemyManager(): EnemyManager {
       return true;
     },
 
-    applyHit(id, damage, knockback, hitDir) {
+    applyHit(id, damage, knockback, hitDir, source) {
       const enemy = roster.get(id);
       if (!enemy || enemy.hp <= 0) return false;
+      enemy.lastHitBy = source ?? null;
       const newHp = Math.max(0, enemy.hp - damage);
       enemy.hp = newHp;
       enemy.flashTimer = newHp <= 0 ? DEATH_ANIMATION_DURATION : FLASH_DURATION;
@@ -350,6 +354,7 @@ export function createEnemyManager(): EnemyManager {
               xpDrop: enemy.xpDrop,
               isMiniboss: enemy.isMiniboss,
               isBoss: enemy.isBoss,
+              killedBy: enemy.lastHitBy,
             });
             toRemove.push(enemy.id);
           }
@@ -411,15 +416,6 @@ export function createEnemyManager(): EnemyManager {
         enemy.knockbackVelocity.x *= KNOCKBACK_DAMPING;
         enemy.knockbackVelocity.y *= KNOCKBACK_DAMPING;
 
-        // Flyers pass over the scenery, and a boss ploughs through it.
-        if (!flight && !enemy.isBoss) {
-          ctx.resolveObstacles?.(
-            enemy.position,
-            playerPos,
-            enemy.speed * delta,
-          );
-        }
-
         enemy.flashTimer = Math.max(0, enemy.flashTimer - delta);
 
         enemy.spriteIndex = getEnemySpriteIndex(
@@ -436,9 +432,18 @@ export function createEnemyManager(): EnemyManager {
         }
 
         if (flight) {
-          // A flyer is not culled for distance: it leaves when its time is up.
+          // A flyer is not culled for distance: it leaves when its time is up,
+          // and only once it is off screen. A player walking along with a
+          // flock would otherwise see it vanish in mid-air.
           enemy.flightRemaining -= delta;
-          if (enemy.flightRemaining <= 0) {
+          const inView =
+            viewportBounds !== null &&
+            viewportBounds !== undefined &&
+            Math.abs(enemy.position.x - playerPos.x) <=
+              viewportBounds.halfWidth + FLYER_EXIT_MARGIN &&
+            Math.abs(enemy.position.y - playerPos.y) <=
+              viewportBounds.halfHeight + FLYER_EXIT_MARGIN;
+          if (enemy.flightRemaining <= 0 && !inView) {
             deathEvents.push({
               id: enemy.id,
               typeId: enemy.typeId,
@@ -452,7 +457,14 @@ export function createEnemyManager(): EnemyManager {
           }
         } else if (viewportBounds && !enemy.isMiniboss && !enemy.isBoss) {
           // A miniboss is never dropped for being far away: it keeps coming.
-          if (distToPlayer > cullDistance) {
+          // Anyone else is dropped a little way off screen and comes back at
+          // its edge, so the crowd stays around a player who runs.
+          const offScreen =
+            Math.abs(enemy.position.x - playerPos.x) >
+              viewportBounds.halfWidth + VIEWPORT_CONFIG.ENEMY_CULL_MARGIN ||
+            Math.abs(enemy.position.y - playerPos.y) >
+              viewportBounds.halfHeight + VIEWPORT_CONFIG.ENEMY_CULL_MARGIN;
+          if (offScreen || distToPlayer > cullDistance) {
             deathEvents.push({
               id: enemy.id,
               typeId: enemy.typeId,
@@ -490,10 +502,13 @@ export function resetEnemyManager(): void {
 
 /**
  * Creates a throttled contact damage reporter for use in EnemyTickContext.
- * Pass the result to tick context's reportContactDamage.
+ * Pass the result to tick context's reportContactDamage. `getTime` is the time
+ * of the run in seconds, not the wall clock, so that a run played faster than
+ * real time hurts the same.
  */
 export function createContactDamageReporter(
   takeDamage: (amount: number) => number | void,
+  getTime: () => number,
 ): (amount: number) => void {
-  return createThrottledContactDamage(takeDamage);
+  return createThrottledContactDamage(takeDamage, getTime);
 }

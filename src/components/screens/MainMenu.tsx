@@ -1,10 +1,10 @@
 import { styled } from "@linaria/react";
 import { useState, useSyncExternalStore } from "react";
-import { Download, Music, RefreshCw, Volume2 } from "lucide-react";
-import { useSessionStore } from "@/store/sessionStore";
-import { useSettingsStore } from "@/store/settingsStore";
+import { Download, Lock, RefreshCw } from "lucide-react";
 import { useProgressStore } from "@/store/progressStore";
 import { UI_STRINGS } from "@/data/config/ui";
+import { FeatureId } from "@/data/config/unlocks";
+import { getUnlockState } from "@/utils/meta/quests";
 import { banners } from "@/assets/assetPaths";
 import { forceReload } from "@/utils/app/freshBuild";
 import {
@@ -14,13 +14,16 @@ import {
 } from "@/utils/app/installApp";
 import { Button } from "../ui/Button";
 import { CoinCounter } from "../ui/CoinCounter";
-import { Panel, Title } from "../ui/Panel";
 import { Screen } from "../ui/Screen";
 
 interface MainMenuProps {
   onPlay: () => void;
   onOpenShop: () => void;
   onOpenLeaderboard: () => void;
+  onOpenUnlocks: () => void;
+  onOpenCollection: () => void;
+  onOpenBestiary: () => void;
+  onOpenOptions: () => void;
 }
 
 const Banner = styled.div`
@@ -89,23 +92,24 @@ const Column = styled.div`
   width: min(360px, 100%);
 `;
 
-const PausePanel = styled(Panel)`
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: calc(var(--px) * 6);
-  padding: calc(var(--px) * 8);
-`;
-
-const SoundRow = styled.div`
-  display: flex;
-  justify-content: center;
+/* The secondary screens sit two to a row so the menu fits a phone. */
+const Secondary = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: calc(var(--px) * 4);
 
-  /* A muted channel is shown struck through. */
-  button[aria-pressed="true"] svg {
-    opacity: 0.35;
+  button {
+    padding-inline: calc(var(--px) * 2);
+    font-size: var(--fs-sm);
   }
+`;
+
+const Badge = styled.span`
+  padding: 0 calc(var(--px) * 1.5);
+  background: var(--c-red);
+  color: var(--c-text);
+  font-size: var(--fs-xs);
+  font-weight: 800;
 `;
 
 /* The build id, and a tap on it loads the newest build past every cache. */
@@ -126,79 +130,27 @@ const Version = styled.button`
   direction: ltr;
 `;
 
-const SoundToggles = () => {
-  const musicMuted = useSettingsStore((state) => state.musicMuted);
-  const setMusicMuted = useSettingsStore((state) => state.setMusicMuted);
-  const sfxMuted = useSettingsStore((state) => state.sfxMuted);
-  const setSfxMuted = useSettingsStore((state) => state.setSfxMuted);
-
-  return (
-    <SoundRow>
-      <Button
-        size="sm"
-        aria-pressed={musicMuted}
-        aria-label={
-          musicMuted
-            ? UI_STRINGS.common.unmute_music
-            : UI_STRINGS.common.mute_music
-        }
-        onClick={() => setMusicMuted(!musicMuted)}
-      >
-        <Music aria-hidden />
-        {UI_STRINGS.common.music}
-      </Button>
-      <Button
-        size="sm"
-        aria-pressed={sfxMuted}
-        aria-label={
-          sfxMuted ? UI_STRINGS.common.unmute_sfx : UI_STRINGS.common.mute_sfx
-        }
-        onClick={() => setSfxMuted(!sfxMuted)}
-      >
-        <Volume2 aria-hidden />
-        {UI_STRINGS.common.sfx}
-      </Button>
-    </SoundRow>
-  );
-};
-
-/** The title screen, and the pause menu when a run is paused. */
+/** The title screen. */
 export const MainMenu = ({
   onPlay,
   onOpenShop,
   onOpenLeaderboard,
+  onOpenUnlocks,
+  onOpenCollection,
+  onOpenBestiary,
+  onOpenOptions,
 }: MainMenuProps) => {
-  const resumeGame = useSessionStore((state) => state.resumeGame);
-  const resetToMainMenu = useSessionStore((state) => state.resetToMainMenu);
-  const isPaused = useSessionStore(
-    (state) => state.isRunning && state.isPaused,
-  );
   const coins = useProgressStore((state) => state.coins);
+  const unseenQuests = useProgressStore((state) => state.unseenQuests.length);
+  const hasBestiary = useProgressStore((state) =>
+    getUnlockState(state.completedQuests).features.has(FeatureId.Bestiary),
+  );
   const installMode = useSyncExternalStore(
     subscribeInstall,
     readInstallMode,
     () => "none" as const,
   );
   const [showIosHint, setShowIosHint] = useState(false);
-
-  if (isPaused) {
-    return (
-      <Screen overlay focusKey="pause">
-        <PausePanel>
-          <Title data-size="md">{UI_STRINGS.common.paused}</Title>
-          <Column>
-            <Button tone="primary" size="lg" onClick={resumeGame}>
-              {UI_STRINGS.common.resume}
-            </Button>
-            <Button onClick={resetToMainMenu}>
-              {UI_STRINGS.common.main_menu}
-            </Button>
-          </Column>
-          <SoundToggles />
-        </PausePanel>
-      </Screen>
-    );
-  }
 
   return (
     <Screen corner={<CoinCounter amount={coins} />} focusKey="main">
@@ -211,10 +163,36 @@ export const MainMenu = ({
         <Button tone="primary" size="lg" onClick={onPlay}>
           {UI_STRINGS.menu.play}
         </Button>
-        <Button onClick={onOpenShop}>{UI_STRINGS.menu.meta_shop}</Button>
-        <Button onClick={onOpenLeaderboard}>
-          {UI_STRINGS.leaderboard.menu_button}
-        </Button>
+        <Secondary>
+          <Button onClick={onOpenShop}>{UI_STRINGS.shop.short_title}</Button>
+          <Button onClick={onOpenUnlocks}>
+            {UI_STRINGS.menu.unlocks}
+            {unseenQuests > 0 && <Badge>{unseenQuests}</Badge>}
+          </Button>
+          <Button onClick={onOpenCollection}>
+            {UI_STRINGS.menu.collection}
+          </Button>
+          {/* The bestiary is a find: until then the button keeps its secret. */}
+          <Button
+            onClick={onOpenBestiary}
+            disabled={!hasBestiary}
+            aria-label={
+              hasBestiary ? UI_STRINGS.menu.bestiary : UI_STRINGS.common.locked
+            }
+          >
+            {hasBestiary ? (
+              UI_STRINGS.bestiary.short_title
+            ) : (
+              <>
+                <Lock size={16} aria-hidden /> {UI_STRINGS.unlocks.secret}
+              </>
+            )}
+          </Button>
+          <Button onClick={onOpenLeaderboard}>
+            {UI_STRINGS.leaderboard.menu_button}
+          </Button>
+          <Button onClick={onOpenOptions}>{UI_STRINGS.menu.options}</Button>
+        </Secondary>
         {installMode !== "none" && (
           <Button
             onClick={() =>
@@ -230,7 +208,6 @@ export const MainMenu = ({
           <InstallHint role="status">{UI_STRINGS.menu.install_ios}</InstallHint>
         )}
       </Column>
-      <SoundToggles />
       <Version
         type="button"
         onClick={forceReload}

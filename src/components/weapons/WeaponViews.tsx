@@ -6,6 +6,7 @@ import {
 } from "@/data/config/weaponPatterns";
 import { useWeaponsStore } from "@/store/weaponsStore";
 import { AuraView } from "./AuraView";
+import { ColumnView } from "./ColumnView";
 import { OrbitView } from "./OrbitView";
 import { SlashView } from "./SlashView";
 
@@ -19,6 +20,7 @@ export interface WeaponViewProps {
  */
 const VIEWS: Partial<Record<WeaponPattern, ComponentType<WeaponViewProps>>> = {
   aura: AuraView,
+  column: ColumnView,
   melee_slash: SlashView,
   orbital: OrbitView,
 };

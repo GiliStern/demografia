@@ -22,13 +22,14 @@ export const createAuraSystem = (): AuraSystem => {
   const system: AuraSystem = {
     kind: "aura",
     radius: 0,
-    update({ ctx, runtime, time }) {
+    update({ ctx, runtime, time, weaponId }) {
       const radius = getAuraRadius(runtime.area);
       system.radius = radius;
       const center = ctx.getPlayerPosition();
 
       hitEverythingInArea({
         ctx,
+        weaponId,
         damage: runtime.damage,
         knockback: runtime.knockback,
         touches: (position, targetRadius) =>

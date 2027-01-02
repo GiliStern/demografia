@@ -1,19 +1,17 @@
 import { BOSSES } from "@/data/config/bosses";
 import { ENEMIES } from "@/data/config/enemies";
 import { MINIBOSSES } from "@/data/config/minibosses";
-import { SWARMS } from "@/data/config/swarms";
 import { UI_STRINGS } from "@/data/config/ui";
 import type { WaveId } from "@/data/config/waves";
 import { getDueBosses } from "@/simulation/bossSystem";
 import { getDueMinibosses } from "@/utils/entities/miniboss";
-import { getDueSwarms } from "@/utils/entities/swarm";
 
 /** How long before an event its warning goes up. */
 export const EVENT_WARNING_SECONDS = 3;
 
 /**
  * The warning to show at `time`: what arrives within the next few seconds.
- * A boss outranks a miniboss, which outranks a swarm. Null when nothing is
+ * A boss outranks a miniboss; swarms get no warning. Null when nothing is
  * about to happen.
  */
 export const getEventWarning = (
@@ -32,17 +30,6 @@ export const getEventWarning = (
     return `${strings.miniboss}: ${ENEMIES[miniboss.enemyId].name_he}`;
   }
 
-  const swarm = getDueSwarms(SWARMS[stage], time, until)[0];
-  if (swarm) {
-    const name = swarm.nameHe ?? ENEMIES[swarm.enemyId].name_he;
-    const label = {
-      ring: strings.swarm,
-      flyby: strings.flock,
-      wall: strings.wall,
-      charge: strings.charge,
-    }[swarm.kind];
-    return `${label}: ${name}`;
-  }
-
+  // Swarms of every kind arrive unannounced.
   return null;
 };

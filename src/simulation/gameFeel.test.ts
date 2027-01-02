@@ -76,36 +76,24 @@ describe("death particles", () => {
 
 describe("event warnings", () => {
   const stage = WaveId.TelAviv;
-  const firstSwarm = SWARMS[stage][0]!;
   const firstBoss = BOSSES[stage][0]!;
 
   it("is silent when nothing is about to happen", () => {
     expect(getEventWarning(stage, 5)).toBeNull();
   });
 
-  it("warns in the seconds before a swarm, and stops when it arrives", () => {
-    expect(getEventWarning(stage, firstSwarm.time - 4)).toBeNull();
-    expect(getEventWarning(stage, firstSwarm.time - 2)).toContain(
-      UI_STRINGS.warnings.swarm,
-    );
-    expect(getEventWarning(stage, firstSwarm.time)).toBeNull();
+  it("gives no warning before a swarm of any kind", () => {
+    for (const swarm of SWARMS[stage]) {
+      const boss = BOSSES[stage].some(
+        (due) => due.time > swarm.time - 2 && due.time <= swarm.time + 2,
+      );
+      if (!boss) expect(getEventWarning(stage, swarm.time - 1)).toBeNull();
+    }
   });
 
-  it("calls a flyby a flock", () => {
-    const flyby = SWARMS[stage].find((swarm) => swarm.kind === "flyby")!;
-    expect(getEventWarning(stage, flyby.time - 1)).toContain(
-      UI_STRINGS.warnings.flock,
-    );
-  });
-
-  it("names the boss, and a boss outranks a swarm", () => {
+  it("names the boss", () => {
     expect(getEventWarning(stage, firstBoss.time - 1)).toBe(
       `${UI_STRINGS.warnings.boss}: ${firstBoss.nameHe}`,
     );
-  });
-
-  it("names a one-off event by its own name", () => {
-    const protest = SWARMS[stage].find((swarm) => swarm.nameHe)!;
-    expect(getEventWarning(stage, protest.time - 1)).toContain(protest.nameHe);
   });
 });

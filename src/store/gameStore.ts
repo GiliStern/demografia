@@ -1,5 +1,6 @@
+import { getNextLevelXp } from "@/utils/progression/xpCurve";
 import { create } from "zustand";
-import { WEAPONS } from "../data/config/weaponsConfig";
+import { MAX_WEAPON_SLOTS, WEAPONS } from "../data/config/weaponsConfig";
 import { PASSIVES, MAX_PASSIVE_SLOTS } from "../data/config/passives";
 import {
   type GameStore,
@@ -39,6 +40,7 @@ const BASE_WEAPON_POOL: WeaponId[] = [
   WeaponId.StarOfDavid,
   WeaponId.Crowbar,
   WeaponId.Amba,
+  WeaponId.WomensSong,
 ];
 
 type UpgradeChoiceState = Pick<
@@ -75,7 +77,7 @@ export const resolveLevelProgression = ({
     remainingXp -= nextXpThreshold;
     nextLevel += 1;
     levelsGained += 1;
-    nextXpThreshold = Math.floor(nextXpThreshold * 1.2);
+    nextXpThreshold = getNextLevelXp(nextXpThreshold, nextLevel);
   }
 
   return {
@@ -86,8 +88,15 @@ export const resolveLevelProgression = ({
   };
 };
 
+/** The items the player has opened; locked ones are never offered as new. */
+export interface AvailableItems {
+  weapons: ReadonlySet<WeaponId>;
+  passives: ReadonlySet<PassiveId>;
+}
+
 export const collectUpgradeChoices = (
   state: UpgradeChoiceState,
+  available?: AvailableItems,
 ): UpgradeOption[] => {
   const choices: UpgradeOption[] = [];
 
@@ -115,9 +124,13 @@ export const collectUpgradeChoices = (
     }
   });
 
-  // New weapons (an evolved weapon's base form never comes back)
+  // New weapons, while a slot is free (an evolved weapon's base form never
+  // comes back)
+  const hasWeaponSlots = state.activeWeapons.length < MAX_WEAPON_SLOTS;
   BASE_WEAPON_POOL.filter(
     (id) =>
+      hasWeaponSlots &&
+      (!available || available.weapons.has(id)) &&
       !state.activeWeapons.includes(id) &&
       !hasEvolvedForm(id, state.activeWeapons),
   ).forEach((weaponId) => {
@@ -148,7 +161,11 @@ export const collectUpgradeChoices = (
   const hasPassiveSlots = state.activeItems.length < MAX_PASSIVE_SLOTS;
   if (hasPassiveSlots) {
     (Object.keys(PASSIVES) as PassiveId[])
-      .filter((id) => !state.activeItems.includes(id))
+      .filter(
+        (id) =>
+          !state.activeItems.includes(id) &&
+          (!available || available.passives.has(id)),
+      )
       .forEach((passiveId) =>
         choices.push({
           kind: ItemKind.Passive,
@@ -175,23 +192,57 @@ export const canBanish = (choice: UpgradeOption): boolean =>
 export const buildUpgradeChoices = (
   state: UpgradeChoiceState,
   banished: readonly string[] = [],
+  unlocked?: AvailableItems,
+  /** The level the player has just reached. */
+  level = 1,
 ): UpgradeOption[] => {
-  const available = collectUpgradeChoices(state).filter(
+  const available = collectUpgradeChoices(state, unlocked).filter(
     (choice) => !canBanish(choice) || !banished.includes(getBanishKey(choice)),
   );
-  // Shuffle and return 3 choices (or fewer if not enough available).
-  // An available evolution is always among them.
-  return pickUpgradeChoices(shuffleArray(available), 3);
+  return pickUpgradeChoices(orderChoices(available, level), CHOICE_COUNT);
 };
 
-/** Fisher-Yates shuffle */
-const shuffleArray = <T>(array: T[]): T[] => {
-  const result = [...array];
-  for (let i = result.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const temp = result[i];
-    result[i] = result[j] as T;
-    result[j] = temp as T;
+const CHOICE_COUNT = 3;
+/**
+ * In Vampire Survivors there are far more weapons than passive items in the
+ * draw, so the first level-ups are mostly weapons. We have few weapons, and
+ * each of them counts as this many passive items to get the same feeling.
+ */
+const WEAPON_WEIGHT = 8;
+/** Chance of each of the two checks that offer something already owned. */
+const OWNED_CHANCE = { oddLevel: 0.3, evenLevel: 0.6 } as const;
+const OWNED_CHECKS = 2;
+
+/**
+ * The order the choices are offered in, by the rule of Vampire Survivors: two
+ * checks may each put in an upgrade to something owned, and whatever is left
+ * is a weighted draw from everything.
+ */
+const orderChoices = (
+  available: readonly UpgradeOption[],
+  level: number,
+): UpgradeOption[] => {
+  const rest = [...available];
+  const ordered: UpgradeOption[] = [];
+  const take = (choice: UpgradeOption | undefined) => {
+    if (!choice) return;
+    ordered.push(choice);
+    rest.splice(rest.indexOf(choice), 1);
+  };
+
+  const chance =
+    level % 2 === 0 ? OWNED_CHANCE.evenLevel : OWNED_CHANCE.oddLevel;
+  for (let check = 0; check < OWNED_CHECKS; check++) {
+    if (Math.random() >= chance) continue;
+    const owned = rest.filter((choice) => !choice.isNew);
+    take(owned[Math.floor(Math.random() * owned.length)]);
   }
-  return result;
+
+  const weigh = (choice: UpgradeOption) =>
+    choice.kind === ItemKind.Weapon ? WEAPON_WEIGHT : 1;
+  while (rest.length > 0) {
+    let roll = Math.random() * rest.reduce((sum, c) => sum + weigh(c), 0);
+    take(rest.find((choice) => (roll -= weigh(choice)) < 0) ?? rest[0]);
+  }
+  return ordered;
 };

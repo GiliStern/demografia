@@ -60,8 +60,17 @@ export interface OrbitSystem extends SystemBase {
   orbiters: Orbiter[];
 }
 
+export interface ColumnSystem extends SystemBase {
+  kind: "column";
+  /** Half the width of the wave in world units; 0 between songs. */
+  halfWidth: number;
+  /** How far into the song, 0 to 1, for drawing. */
+  progress: number;
+}
+
 export type WeaponSystem =
   | ProjectileWeaponSystem
   | MeleeSlashSystem
   | AuraSystem
+  | ColumnSystem
   | OrbitSystem;

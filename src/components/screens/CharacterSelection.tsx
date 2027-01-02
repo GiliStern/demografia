@@ -7,6 +7,10 @@ import { UI_STRINGS } from "@/data/config/ui";
 import { Button } from "../ui/Button";
 import { IconSlot } from "../ui/IconSlot";
 import { Screen } from "../ui/Screen";
+import { SpriteFrame } from "../ui/SpriteFrame";
+import { useMemo } from "react";
+import { useProgressStore } from "@/store/progressStore";
+import { getUnlockState } from "@/utils/meta/quests";
 
 interface CharacterSelectionProps {
   onSelectCharacter: (characterId: CharacterId) => void;
@@ -34,7 +38,12 @@ const Card = styled.button`
   cursor: pointer;
   touch-action: manipulation;
 
-  &:hover,
+  &:disabled {
+    cursor: default;
+    background: var(--c-panel-lo);
+  }
+
+  &:hover:not(:disabled),
   &:focus-visible {
     background: var(--c-panel-hi);
     outline: var(--px) solid var(--c-gold);
@@ -66,6 +75,11 @@ const Description = styled.span`
   font-size: var(--fs-xs);
 `;
 
+const Bonus = styled.span`
+  color: var(--c-green);
+  font-size: var(--fs-xs);
+`;
+
 const StartingWeapon = styled.span`
   display: inline-flex;
   align-items: center;
@@ -82,7 +96,14 @@ const StartingWeapon = styled.span`
 export const CharacterSelection = ({
   onSelectCharacter,
   onBack,
-}: CharacterSelectionProps) => (
+}: CharacterSelectionProps) => {
+  const completedQuests = useProgressStore((state) => state.completedQuests);
+  const unlocked = useMemo(
+    () => getUnlockState(completedQuests).characters,
+    [completedQuests],
+  );
+
+  return (
   <Screen
     title={UI_STRINGS.character_select.title}
     footer={
@@ -94,6 +115,27 @@ export const CharacterSelection = ({
     <Grid>
       {Object.values(CHARACTERS).map((character) => {
         const weapon = getWeapon(character.starting_weapon_id);
+        // Who it is stays a secret until the quest that opens it is done.
+        if (!unlocked.has(character.id)) {
+          return (
+            <Card
+              key={character.id}
+              type="button"
+              disabled
+              aria-label={UI_STRINGS.common.locked}
+            >
+              <SpriteFrame
+                src={character.sprite_config.iconUrl}
+                size={96}
+                locked
+              />
+              <Text>
+                <Name>{UI_STRINGS.unlocks.secret}</Name>
+                <Description>{UI_STRINGS.common.locked}</Description>
+              </Text>
+            </Card>
+          );
+        }
         return (
           <Card
             key={character.id}
@@ -104,6 +146,7 @@ export const CharacterSelection = ({
             <Text>
               <Name>{character.name_he}</Name>
               <Description>{character.description_he}</Description>
+              <Bonus>{character.bonus_he}</Bonus>
               {weapon && (
                 <StartingWeapon>
                   {weapon.spriteConfig.iconUrl && (
@@ -118,4 +161,5 @@ export const CharacterSelection = ({
       })}
     </Grid>
   </Screen>
-);
+  );
+};

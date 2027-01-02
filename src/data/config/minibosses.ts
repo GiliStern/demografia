@@ -12,17 +12,15 @@ export interface MinibossSpawn {
  * outline. It drops a chest when it dies.
  */
 export const MINIBOSS_TUNING = {
-  /** HP multiplier at the start of a run… */
-  hpMultiplier: 20,
-  /** …growing by this much for every minute played. */
-  hpMultiplierPerMinute: 8,
+  /** HP for every level the player has when it walks in, whatever it is. */
+  hpPerLevel: 50,
   damageMultiplier: 2,
   speedMultiplier: 0.85,
   /**
    * A miniboss is never faster than this, however fast the enemy it is made
-   * from: it has to be possible to walk away from it (the player moves at 4).
+   * from: it has to be possible to walk away from it (the player moves at 3).
    */
-  maxSpeed: 2.8,
+  maxSpeed: 2.2,
   scaleMultiplier: 1.5,
   xpMultiplier: 5,
   /** Added to the enemy's own resistance; 1 means it cannot be pushed. */
@@ -31,11 +29,9 @@ export const MINIBOSS_TUNING = {
 
 export const MINIBOSSES: Record<WaveId, MinibossSpawn[]> = {
   [WaveId.TelAviv]: [
-    { time: 60, enemyId: EnemyId.StreetCats },
+    // Apart from the bosses of 5:00 and 10:00, so that two never meet.
     { time: 150, enemyId: EnemyId.Hipster },
-    { time: 240, enemyId: EnemyId.ScooterSwarm },
-    { time: 330, enemyId: EnemyId.TiktokStar },
-    { time: 420, enemyId: EnemyId.Tourist },
-    { time: 510, enemyId: EnemyId.TiktokStar },
+    { time: 420, enemyId: EnemyId.ScooterSwarm },
+    { time: 540, enemyId: EnemyId.Tourist },
   ],
 };

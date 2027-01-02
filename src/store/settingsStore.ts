@@ -11,13 +11,23 @@ export interface SettingsState {
   sfxMuted: boolean;
   /** Name last sent to the leaderboard, offered again next time. */
   playerName: string;
-  // Future: sfxVolume, musicVolume, language, fullscreen, etc.
+  /** Numbers that pop out of enemies when they are hit. */
+  damageNumbers: boolean;
+  screenShake: boolean;
+  /** Turns off the blinking and the white hit flash. */
+  reduceFlashes: boolean;
+  /** The flashing-lights warning was read and dismissed. */
+  flashWarningSeen: boolean;
 }
 
 export interface SettingsActions {
   setMusicMuted: (muted: boolean) => void;
   setSfxMuted: (muted: boolean) => void;
   setPlayerName: (name: string) => void;
+  setDamageNumbers: (shown: boolean) => void;
+  setScreenShake: (enabled: boolean) => void;
+  setReduceFlashes: (reduced: boolean) => void;
+  dismissFlashWarning: () => void;
 }
 
 export type SettingsStore = SettingsState & SettingsActions;
@@ -29,6 +39,10 @@ const defaultState: SettingsState = {
   musicMuted: false,
   sfxMuted: false,
   playerName: "",
+  damageNumbers: true,
+  screenShake: true,
+  reduceFlashes: false,
+  flashWarningSeen: false,
 };
 
 export const useSettingsStore = create<SettingsStore>()(
@@ -46,6 +60,10 @@ export const useSettingsStore = create<SettingsStore>()(
       setPlayerName: (name) => {
         set({ playerName: name });
       },
+      setDamageNumbers: (shown) => set({ damageNumbers: shown }),
+      setScreenShake: (enabled) => set({ screenShake: enabled }),
+      setReduceFlashes: (reduced) => set({ reduceFlashes: reduced }),
+      dismissFlashWarning: () => set({ flashWarningSeen: true }),
     }),
     {
       name: STORAGE_KEY,

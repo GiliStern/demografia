@@ -93,6 +93,11 @@ export const globalStyles = css`
       image-rendering: pixelated;
     }
 
+    /* The "reduce flashes" setting stops every blinking element. */
+    html[data-reduce-flashes="true"] * {
+      animation: none !important;
+    }
+
     @media (prefers-reduced-motion: reduce) {
       * {
         animation: none !important;

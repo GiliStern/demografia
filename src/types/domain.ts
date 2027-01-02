@@ -62,6 +62,10 @@ export enum FloorPickupId {
   Shofar = "shofar",
   /** רמזור אדום: the enemies stand still for a few seconds */
   RedLight = "red_light",
+  /** Stage relic: the lost sticker album */
+  StickerAlbum = "sticker_album",
+  /** Stage relic: the parked mitzvah tank */
+  MitzvahTank = "mitzvah_tank",
 }
 
 export interface PlayerStats {
@@ -70,6 +74,8 @@ export interface PlayerStats {
   might: number;
   area: number;
   cooldown: number;
+  /** How long weapons stay in action; multiplies their own duration. */
+  duration: number;
   recovery: number;
   luck: number;
   growth: number;
@@ -116,6 +122,8 @@ export interface FloorPickupData {
   goldAmount?: number;
   /** Sprite config for floor pickup rendering */
   sprite_config?: SpriteConfig;
+  /** A one-time stage find: it waits in place and no magnet pulls it. */
+  isRelic?: boolean;
 }
 
 export enum CharacterId {
@@ -125,6 +133,7 @@ export enum CharacterId {
   Shimi = "shimi",
   Mendel = "mendel",
   Hanmael = "hanmael",
+  Shira = "shira",
 }
 
 export enum WeaponId {
@@ -135,6 +144,7 @@ export enum WeaponId {
   StarOfDavid = "star_of_david",
   Crowbar = "crowbar",
   Amba = "amba",
+  WomensSong = "womens_song",
   HolyCactus = "holy_cactus",
   NoFuture = "no_future",
   UnholySelichot = "unholy_selichot",
@@ -171,6 +181,20 @@ export interface CharacterData {
   passive_id: PassiveId;
   stats: PlayerStats;
   sprite_config: SpriteConfig;
+  /** What sets the character apart, shown on its card. */
+  bonus_he: string;
+  /** A stat that grows as the character levels up during a run. */
+  growth?: CharacterGrowth;
+}
+
+export interface CharacterGrowth {
+  stat: keyof PlayerStats;
+  /** "percent": perStep of the base value; "add": perStep itself. */
+  mode: "add" | "percent";
+  perStep: number;
+  /** A step is gained every this many levels. */
+  everyLevels: number;
+  maxSteps: number;
 }
 
 interface EnemyStats {
@@ -206,7 +230,7 @@ export interface WaveData {
   enemies: {
     id: EnemyId;
     spawn_interval: number;
-    max_active: number;
+    min_alive: number;
     group_spawn?: boolean;
   }[];
 }

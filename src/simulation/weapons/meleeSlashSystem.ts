@@ -20,7 +20,10 @@ export const createMeleeSlashSystem = (): MeleeSlashSystem => {
   let pending: ScheduledSlash[] = [];
   let slashCount = 0;
 
-  const strike = (slash: ScheduledSlash, { ctx, runtime }: WeaponTickEnv) => {
+  const strike = (
+    slash: ScheduledSlash,
+    { ctx, runtime, weaponId }: WeaponTickEnv,
+  ) => {
     const rect = getSlashRect(
       ctx.getPlayerPosition(),
       slash.side,
@@ -29,6 +32,7 @@ export const createMeleeSlashSystem = (): MeleeSlashSystem => {
     );
     hitEverythingInArea({
       ctx,
+      weaponId,
       damage: runtime.damage,
       knockback: runtime.knockback,
       touches: (position, radius) => isInSlash(rect, position, radius),
