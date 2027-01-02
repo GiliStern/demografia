@@ -31,12 +31,3 @@ export const shouldFire = (
   lastFireTime: number,
   cooldown: number,
 ): boolean => time - lastFireTime > cooldown;
-
-export const filterByDuration = <T extends { birth: number }>(
-  items: T[],
-  duration: number,
-  time: number,
-): T[] => {
-  if (duration <= 0) return items;
-  return items.filter((item) => time - item.birth <= duration);
-};

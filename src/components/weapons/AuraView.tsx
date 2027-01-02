@@ -1,10 +1,10 @@
 import { useMemo, useRef } from "react";
-import * as THREE from "three";
-import type { WeaponComponentProps } from "@/types";
-import { useAuraWeapon } from "@/hooks/weapons/useAuraWeapon";
+import type * as THREE from "three";
 import { usePauseAwareFrame } from "@/hooks/game/usePauseAwareFrame";
 import { getGameplayContext } from "@/simulation/gameplayContext";
+import { getWeaponManager } from "@/simulation/weapons/weaponManager";
 import { getAuraPulse } from "@/utils/weapons/aura";
+import type { WeaponViewProps } from "./WeaponViews";
 
 // Above the ground (-2), below the characters (0).
 const AURA_Z = -1;
@@ -33,26 +33,23 @@ const fragmentShader = /* glsl */ `
   }
 `;
 
-/**
- * AuraWeapon - Garlic-style circle of stench around the player.
- * Damage is applied in the hook; this only draws the circle at the same radius.
- */
-export const AuraWeapon = ({ weaponId }: WeaponComponentProps) => {
-  const { radiusRef } = useAuraWeapon({ weaponId });
+/** The circle of stench around the player, drawn at the aura's hit radius. */
+export const AuraView = ({ weaponId }: WeaponViewProps) => {
   const meshRef = useRef<THREE.Mesh>(null);
   const timeRef = useRef(0);
   const uniforms = useMemo(() => ({ uOpacity: { value: 1 } }), []);
 
   usePauseAwareFrame((_, delta) => {
     const mesh = meshRef.current;
-    const radius = radiusRef.current;
-    if (!mesh || radius <= 0) return;
+    const radius = getWeaponManager().getSystem(weaponId, "aura")?.radius ?? 0;
+    if (!mesh) return;
+    mesh.visible = radius > 0;
+    if (radius <= 0) return;
 
     timeRef.current += delta;
     const player = getGameplayContext().getPlayerPosition();
     mesh.position.set(player.x, player.y, AURA_Z);
     mesh.scale.set(radius * 2, radius * 2, 1);
-    mesh.visible = true;
     uniforms.uOpacity.value = getAuraPulse(timeRef.current).opacity;
   });
 

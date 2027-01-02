@@ -34,11 +34,6 @@ export type {
 export { ItemKind } from "./types/upgrades";
 
 export type {
-  ActiveWeaponRenderItem,
-  ProjectileWeaponInstance,
-  WeaponComponent,
-  WeaponComponentRegistry,
-  WeaponComponentProps,
   WeaponDefinition,
   WeaponEvolution,
   WeaponLevel,

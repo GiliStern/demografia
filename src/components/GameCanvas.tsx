@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import { styled } from "@linaria/react";
 
 import { Player } from "./Player";
-import { ActiveWeapons } from "./weapons/ActiveWeapons";
+import { WeaponViews } from "./weapons/WeaponViews";
 import { WaveManager } from "./WaveManager";
 import { BatchedEnemyRenderer } from "./BatchedEnemyRenderer";
 import { InfiniteBackground } from "./InfiniteBackground";
@@ -63,7 +63,7 @@ export const GameCanvas = ({ interactive }: GameCanvasProps) => {
           <InfiniteBackground />
           <Physics gravity={[0, 0, 0]} paused={physicsPaused}>
             <Player />
-            <ActiveWeapons />
+            <WeaponViews />
             <WaveManager />
             <XpOrbsManager />
             <FloorPickupsManager />

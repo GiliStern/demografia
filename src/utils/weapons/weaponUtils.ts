@@ -1,42 +1,10 @@
 import type {
-  ActiveWeaponRenderItem,
-  WeaponComponentRegistry,
   WeaponStats,
   WeaponDefinition,
   SpriteConfig,
   WeaponStatDelta,
   WeaponId,
 } from "../../types";
-
-interface BuildWeaponRenderListParams {
-  activeWeaponIds: WeaponId[];
-  registry: WeaponComponentRegistry;
-}
-
-/**
- * Turns the current weapon ids into a renderable list while skipping any ids
- * that do not yet have an associated component. Keys include the index so the
- * same weapon can be rendered multiple times in the future (upgrades, stacks).
- */
-export const buildWeaponRenderList = ({
-  activeWeaponIds,
-  registry,
-}: BuildWeaponRenderListParams): ActiveWeaponRenderItem[] => {
-  return activeWeaponIds.reduce<ActiveWeaponRenderItem[]>(
-    (list, weaponId, index) => {
-      const WeaponComponent = registry[weaponId];
-      if (!WeaponComponent) return list;
-
-      list.push({
-        weaponId,
-        key: `${weaponId}-${index}`,
-        Component: WeaponComponent,
-      });
-      return list;
-    },
-    [],
-  );
-};
 
 export const DEFAULT_WEAPON_STATS: WeaponStats = {
   damage: 0,
